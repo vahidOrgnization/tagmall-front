@@ -74,7 +74,6 @@ export default function MessageContextMenu({
       {onReply && (
         <div
           onClick={(e) => {
-            console.log("Reply button clicked in menu");
             e.stopPropagation();
             onReply();
             onClose();

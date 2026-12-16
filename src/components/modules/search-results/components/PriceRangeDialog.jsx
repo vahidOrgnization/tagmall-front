@@ -10,7 +10,6 @@ function PriceRangeDialog({ isOpen, onClose }) {
   const [priceRange, setPriceRange] = useState([minPrice, maxPrice]);
 
   const handleConfirm = () => {
-    console.log("Selected price range:", priceRange);
     onClose();
   };
 

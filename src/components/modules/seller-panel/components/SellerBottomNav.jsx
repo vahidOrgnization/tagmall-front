@@ -9,7 +9,7 @@ import {
   MessageTextIcon,
   MenuBarsIcon,
 } from "@/icons";
-import { useSellerNavigation } from "../context/SellerNavigationContext";
+import { useSellerNavigation } from "@/context/SellerNavigationContext";
 
 /**
  * Mobile Bottom Navigation destinations matching Figma PWA design

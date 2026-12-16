@@ -33,7 +33,6 @@ function ProfileEmailContent({ email, setReceivedOtp, setEmail, onNext }) {
     });
 
     if (sendEmailOtpRes) {
-      console.log(sendEmailOtpRes);
       setReceivedOtp(sendEmailOtpRes?.otp);
       const resendSeconds = sendEmailOtpRes?.resend_remaining_seconds || 120;
       toast.success("کد تایید به ایمیل شما ارسال شد");

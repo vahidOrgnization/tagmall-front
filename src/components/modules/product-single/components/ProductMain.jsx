@@ -28,7 +28,7 @@ import { formatPrice, formatSecondsToTime } from "@/lib/client/utils";
 import Link from "next/link";
 import usePublicStore from "@/app/store/publicStore";
 import { createConversation } from "@/lib/server/actions/support";
-import { buildSellerConversation } from "@/components/modules/support/utils/conversation";
+import { buildSellerConversation } from "@/lib/client/conversation";
 import { addCartItem, getCart } from "@/lib/server/actions/cart";
 import { getToken } from "@/lib/server/cookies";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -40,7 +40,6 @@ import ProductOrderAccessoriesDrawer from "./ProductOrderAccessoriesDrawer";
 import ProductRelatedAccessoriesDrawer from "./ProductRelatedAccessoriesDrawer";
 
 export default function ProductMain({ product }) {
-  console.log(product);
   const [selectedAttributes, setSelectedAttributes] = useState({});
   const [deliveryMethod, setDeliveryMethod] = useState("shipping");
   const [quantity, setQuantity] = useState(1);

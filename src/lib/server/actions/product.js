@@ -5,10 +5,7 @@ import http from "@/app/api/axiosInstance";
 /** Plain serializable error for Server → Client Component props */
 function toPlainError(err) {
   return {
-    message:
-      err?.response?.data?.message ||
-      err?.message ||
-      "خطا در دریافت اطلاعات",
+    message: err?.response?.data?.message || err?.message || "خطا در دریافت اطلاعات",
     status: err?.response?.status || null,
   };
 }
@@ -22,7 +19,8 @@ export async function getProductById(productId) {
     });
     return { productRes: response.data };
   } catch (err) {
-    console.log("Error fetching product: ", err);
+    if (process.env.NODE_ENV === "development")
+      console.error("Error fetching product: ", { status: err?.response?.status, code: err?.code });
     return { productErr: toPlainError(err) };
   }
 }
@@ -37,8 +35,12 @@ export async function resolveVariant(bodyData) {
     });
     return { resolveVariantRes: response.data };
   } catch (err) {
-    console.log("Error resolving variant: ", err);
-    return { resolveVariantErr: err };
+    if (process.env.NODE_ENV === "development")
+      console.error("Error resolving variant: ", {
+        status: err?.response?.status,
+        code: err?.code,
+      });
+    return { resolveVariantErr: toPlainError(err) };
   }
 }
 
@@ -63,7 +65,11 @@ export async function getProductComments(productId, token = null) {
     const response = await http(config);
     return { commentsRes: response.data };
   } catch (err) {
-    console.log("Error fetching comments: ", err);
+    if (process.env.NODE_ENV === "development")
+      console.error("Error fetching comments: ", {
+        status: err?.response?.status,
+        code: err?.code,
+      });
     return { commentsErr: toPlainError(err) };
   }
 }
@@ -81,8 +87,9 @@ export async function createComment(token, bodyData) {
     });
     return { createCommentRes: response.data };
   } catch (err) {
-    console.log("Error creating comment: ", err);
-    return { createCommentErr: err };
+    if (process.env.NODE_ENV === "development")
+      console.error("Error creating comment: ", { status: err?.response?.status, code: err?.code });
+    return { createCommentErr: toPlainError(err) };
   }
 }
 
@@ -99,8 +106,9 @@ export async function updateComment(token, commentId, bodyData) {
     });
     return { updateCommentRes: response.data };
   } catch (err) {
-    console.log("Error updating comment: ", err);
-    return { updateCommentErr: err };
+    if (process.env.NODE_ENV === "development")
+      console.error("Error updating comment: ", { status: err?.response?.status, code: err?.code });
+    return { updateCommentErr: toPlainError(err) };
   }
 }
 
@@ -116,8 +124,9 @@ export async function deleteComment(token, commentId) {
     });
     return { deleteCommentRes: response.data };
   } catch (err) {
-    console.log("Error deleting comment: ", err);
-    return { deleteCommentErr: err };
+    if (process.env.NODE_ENV === "development")
+      console.error("Error deleting comment: ", { status: err?.response?.status, code: err?.code });
+    return { deleteCommentErr: toPlainError(err) };
   }
 }
 
@@ -133,7 +142,8 @@ export async function toggleCommentLike(token, commentId) {
     });
     return { likeRes: response.data };
   } catch (err) {
-    console.log("Error toggling like: ", err);
-    return { likeErr: err };
+    if (process.env.NODE_ENV === "development")
+      console.error("Error toggling like: ", { status: err?.response?.status, code: err?.code });
+    return { likeErr: toPlainError(err) };
   }
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import usePublicStore from "@/app/store/publicStore";
-import { dismissConversationHistory } from "../utils/conversation";
+import { dismissConversationHistory } from "@/lib/client/conversation";
 import SupportSingleChat from "./SupportSingleChat";
 
 function ConversationShell() {

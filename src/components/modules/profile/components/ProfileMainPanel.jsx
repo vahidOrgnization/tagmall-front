@@ -45,7 +45,6 @@ function ProfileMainPanel({
         "noopener,noreferrer",
       );
     } else if (sellerPanelErr) {
-      console.log(sellerPanelErr);
     }
   };
 

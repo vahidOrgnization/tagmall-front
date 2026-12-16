@@ -2,19 +2,20 @@ export function cn(...classes) {
   return classes.filter(Boolean).join(" ");
 }
 
+const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+
 export function toEnglishNumber(number) {
-  return number.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+  return String(number).replace(/[۰-۹]/g, (digit) => PERSIAN_DIGITS.indexOf(digit));
+}
+
+export function toPersianNumber(number) {
+  return String(number).replace(/\d/g, (digit) => PERSIAN_DIGITS[Number(digit)]);
 }
 
 export function formatPrice(price) {
   if (price === "" || price === null || price === undefined) return "";
 
-  // Convert to calculations
-  const toEnglishNumber = (str) => {
-    return str.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
-  };
-
-  const englishPrice = toEnglishNumber(price.toString());
+  const englishPrice = toEnglishNumber(price);
 
   if (Number(englishPrice) === 0) return "0";
 
@@ -74,12 +75,6 @@ export const formatPersianDate = (dateString) => {
     "اسفند",
   ];
 
-  // تبدیل اعداد انگلیسی به فارسی
-  const toPersianNumber = (num) => {
-    const persianDigits = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
-    return num.toString().replace(/\d/g, (digit) => persianDigits[digit]);
-  };
-
   // ابتدا اعداد فارسی را به انگلیسی تبدیل می‌کنیم
   const englishDateString = toEnglishNumber(dateString);
 
@@ -118,12 +113,6 @@ export const formatPersianDateTime = (isoDateString) => {
     "اسفند",
   ];
 
-  // تبدیل اعداد انگلیسی به فارسی
-  const toPersianNumber = (num) => {
-    const persianDigits = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
-    return num.toString().replace(/\d/g, (digit) => persianDigits[digit]);
-  };
-
   try {
     // تبدیل ISO string به Date object
     const date = new Date(isoDateString);
@@ -155,8 +144,7 @@ export const formatPersianDateTime = (isoDateString) => {
     const month = parseInt(dateComponents[1], 10);
     const day = parseInt(dateComponents[2], 10);
 
-    if (month < 1 || month > 12 || isNaN(month) || isNaN(day))
-      return isoDateString;
+    if (month < 1 || month > 12 || isNaN(month) || isNaN(day)) return isoDateString;
 
     const monthName = persianMonths[month - 1];
     const persianDay = toPersianNumber(day);
@@ -188,11 +176,6 @@ export const formatISOToPersianDate = (isoDateString) => {
     "اسفند",
   ];
 
-  const toPersianNumber = (num) => {
-    const persianDigits = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
-    return num.toString().replace(/\d/g, (digit) => persianDigits[digit]);
-  };
-
   try {
     const date = new Date(isoDateString);
 
@@ -213,8 +196,7 @@ export const formatISOToPersianDate = (isoDateString) => {
     const month = parseInt(dateComponents[1], 10);
     const day = parseInt(dateComponents[2], 10);
 
-    if (month < 1 || month > 12 || isNaN(month) || isNaN(day))
-      return isoDateString;
+    if (month < 1 || month > 12 || isNaN(month) || isNaN(day)) return isoDateString;
 
     const monthName = persianMonths[month - 1];
     const persianDay = toPersianNumber(day);
@@ -230,11 +212,6 @@ export const formatISOToPersianDate = (isoDateString) => {
 // تبدیل تاریخ ISO به ساعت فارسی
 export const formatISOToPersianTime = (isoDateString) => {
   if (!isoDateString) return "";
-
-  const toPersianNumber = (num) => {
-    const persianDigits = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
-    return num.toString().replace(/\d/g, (digit) => persianDigits[digit]);
-  };
 
   try {
     const date = new Date(isoDateString);
@@ -314,8 +291,7 @@ export const formatDateLabel = (dateString) => {
   const today = new Date();
   const messageDate = new Date(dateString);
 
-  const diffTime =
-    today.setHours(0, 0, 0, 0) - new Date(messageDate).setHours(0, 0, 0, 0);
+  const diffTime = today.setHours(0, 0, 0, 0) - new Date(messageDate).setHours(0, 0, 0, 0);
   const diffDays = diffTime / (1000 * 60 * 60 * 24);
 
   if (diffDays === 0) return "امروز";

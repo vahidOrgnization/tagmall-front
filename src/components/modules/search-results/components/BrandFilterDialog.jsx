@@ -16,7 +16,6 @@ function BrandFilterDialog({ isOpen, onClose }) {
   };
 
   const handleConfirm = () => {
-    console.log("Selected brands:", selectedBrands);
     onClose();
   };
 

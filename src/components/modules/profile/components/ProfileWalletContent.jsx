@@ -51,7 +51,6 @@ function ProfileWalletContent({ setIsOpen }) {
       payload,
     );
     if (chargeWalletRes) {
-      console.log(chargeWalletRes);
       setAmount("");
       window.open(
         chargeWalletRes?.data?.payment_url,
