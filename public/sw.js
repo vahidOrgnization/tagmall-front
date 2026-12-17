@@ -6,12 +6,8 @@
 const CACHE_VERSION = "tagmall-v1";
 const CACHE_STATIC = `${CACHE_VERSION}-static`;
 const CACHE_RUNTIME = `${CACHE_VERSION}-runtime`;
-const CACHE_IMAGES = `${CACHE_VERSION}-images`;
-const MAX_IMAGE_ENTRIES = 80;
-const IMAGE_FALLBACK_URL = "/assets/images/fallback/phone.png";
 
 const STATIC_ASSETS = [
-  "/",
   "/manifest.json",
   "/offline.html",
   "/assets/fonts/style.css",
@@ -40,11 +36,7 @@ self.addEventListener("activate", (event) => {
         Promise.all(
           keys
             .filter(
-              (key) =>
-                key.startsWith("tagmall-") &&
-                key !== CACHE_STATIC &&
-                key !== CACHE_RUNTIME &&
-                key !== CACHE_IMAGES,
+              (key) => key.startsWith("tagmall-") && key !== CACHE_STATIC && key !== CACHE_RUNTIME,
             )
             .map((key) => caches.delete(key)),
         ),
@@ -63,21 +55,23 @@ self.addEventListener("fetch", (event) => {
   // Same-origin only (skip cross-origin API in sw to keep cart/orders fresh)
   if (url.origin !== self.location.origin) return;
 
-  // Images: bounded cache + fallback on failure
-  if (
-    request.destination === "image" ||
-    /\.(png|jpg|jpeg|gif|webp|svg|ico)(\?|$)/i.test(url.pathname)
-  ) {
-    event.respondWith(imageWithFallback(request));
+  const isSensitivePath = ["/auth", "/cart", "/profile", "/seller"].some(
+    (path) => url.pathname === path || url.pathname.startsWith(`${path}/`),
+  );
+
+  if (isSensitivePath) {
+    event.respondWith(fetch(request));
     return;
   }
 
-  // Static assets (fonts, manifest): cache-first; images handled above
-  if (
-    url.pathname.startsWith("/assets/") ||
-    url.pathname === "/manifest.json"
-  ) {
-    event.respondWith(cacheFirst(request, CACHE_RUNTIME));
+  if (url.pathname.startsWith("/api/")) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
+
+  // Static assets: stale-while-revalidate; images are handled above.
+  if (url.pathname.startsWith("/assets/") || url.pathname === "/manifest.json") {
+    event.respondWith(staleWhileRevalidate(request, CACHE_RUNTIME));
     return;
   }
 
@@ -103,76 +97,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Other same-origin: network-first, no cache for fresh data
-  event.respondWith(networkFirst(request, CACHE_RUNTIME));
+  // Do not persist dynamic same-origin responses in the service worker cache.
+  event.respondWith(fetch(request));
 });
 
-function cacheFirst(request, cacheName) {
-  return caches.open(cacheName).then((cache) =>
-    cache.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((res) => {
-          if (res && res.status === 200) cache.put(request, res.clone());
-          return res;
-        }),
-    ),
-  );
-}
-
-// Image: cache-first with bounded image cache; on failure return fallback image
-function imageWithFallback(request) {
-  return caches
-    .open(CACHE_IMAGES)
-    .then((cache) =>
-      cache
-        .match(request)
-        .then((cached) => {
-          if (cached) return cached;
-          return fetch(request)
-            .then((res) => {
-              if (res && res.status === 200) {
-                cache
-                  .put(request, res.clone())
-                  .then(() => trimCache(CACHE_IMAGES, MAX_IMAGE_ENTRIES));
-                return res;
-              }
-              return fallbackImage();
-            })
-            .catch(() => fallbackImage());
-        })
-        .catch(() => fallbackImage()),
-    )
-    .catch(() => fallbackImage());
-}
-
-function fallbackImage() {
-  return caches
-    .match(IMAGE_FALLBACK_URL)
-    .then((r) => r || fetch(IMAGE_FALLBACK_URL));
-}
-
-// Keep cache size under maxEntries by removing oldest (first keys)
-function trimCache(cacheName, maxEntries) {
-  return caches.open(cacheName).then((cache) =>
-    cache.keys().then((keys) => {
-      if (keys.length <= maxEntries) return;
-      return Promise.all(
-        keys.slice(0, keys.length - maxEntries).map((key) => cache.delete(key)),
-      );
-    }),
-  );
-}
-
-function networkFirst(request, cacheName) {
-  return fetch(request)
-    .then((res) => {
-      if (res && res.status === 200) {
-        caches.open(cacheName).then((cache) => cache.put(request, res.clone()));
-      }
-      return res;
-    })
-    .catch(() => caches.open(cacheName).then((cache) => cache.match(request)));
+function networkFirst(request) {
+  return fetch(request);
 }
 
 function staleWhileRevalidate(request, cacheName) {

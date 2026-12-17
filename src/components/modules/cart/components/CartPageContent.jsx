@@ -64,7 +64,6 @@ function CartPageContent({ initialCartData }) {
 
     const { invoiceRes, invoiceErr } = await getCartInvoice(token);
     if (invoiceRes) {
-      console.log(invoiceRes);
       setInvoiceData(invoiceRes);
     } else if (invoiceErr) {
       toast.error("خطا در دریافت صورت‌حساب");

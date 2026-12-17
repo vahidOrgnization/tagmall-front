@@ -1,5 +1,7 @@
 "use server";
 
+import { logActionError, serializeActionError } from "@/lib/server/actionError";
+
 import http from "@/app/api/axiosInstance";
 
 // Get cart items list with financial summary
@@ -14,8 +16,8 @@ export async function getCart(token) {
     });
     return { cartRes: response.data };
   } catch (err) {
-    console.log("Error fetching cart: ", err);
-    return { cartErr: err };
+    logActionError("Error fetching cart: ", err);
+    return { cartErr: serializeActionError(err) };
   }
 }
 
@@ -32,8 +34,8 @@ export async function addCartItem(token, bodyData) {
     });
     return { addCartItemRes: response.data };
   } catch (err) {
-    console.log("Error adding cart item: ", err);
-    return { addCartItemErr: err.response?.data?.message || err };
+    logActionError("Error adding cart item: ", err);
+    return { addCartItemErr: serializeActionError(err) };
   }
 }
 
@@ -50,8 +52,8 @@ export async function updateCartItem(token, itemId, bodyData) {
     });
     return { updateCartItemRes: response.data };
   } catch (err) {
-    console.log("Error updating cart item: ", err);
-    return { updateCartItemErr: err };
+    logActionError("Error updating cart item: ", err);
+    return { updateCartItemErr: serializeActionError(err) };
   }
 }
 
@@ -67,8 +69,8 @@ export async function deleteCartItem(token, itemId) {
     });
     return { deleteCartItemRes: response.data };
   } catch (err) {
-    console.log("Error deleting cart item: ", err);
-    return { deleteCartItemErr: err };
+    logActionError("Error deleting cart item: ", err);
+    return { deleteCartItemErr: serializeActionError(err) };
   }
 }
 
@@ -84,8 +86,8 @@ export async function getCartInvoice(token) {
     });
     return { invoiceRes: response.data };
   } catch (err) {
-    console.log("Error fetching invoice: ", err);
-    return { invoiceErr: err };
+    logActionError("Error fetching invoice: ", err);
+    return { invoiceErr: serializeActionError(err) };
   }
 }
 
@@ -101,8 +103,8 @@ export async function getCartItemNotes(token, itemId) {
     });
     return { notesRes: response.data };
   } catch (err) {
-    console.log("Error fetching notes: ", err);
-    return { notesErr: err };
+    logActionError("Error fetching notes: ", err);
+    return { notesErr: serializeActionError(err) };
   }
 }
 
@@ -119,8 +121,8 @@ export async function createCartItemNote(token, itemId, bodyData) {
     });
     return { createNoteRes: response.data };
   } catch (err) {
-    console.log("Error creating note: ", err);
-    return { createNoteErr: err };
+    logActionError("Error creating note: ", err);
+    return { createNoteErr: serializeActionError(err) };
   }
 }
 
@@ -137,8 +139,8 @@ export async function updateCartItemNote(token, itemId, noteId, bodyData) {
     });
     return { updateNoteRes: response.data };
   } catch (err) {
-    console.log("Error updating note: ", err);
-    return { updateNoteErr: err };
+    logActionError("Error updating note: ", err);
+    return { updateNoteErr: serializeActionError(err) };
   }
 }
 
@@ -154,8 +156,8 @@ export async function deleteCartItemNote(token, itemId, noteId) {
     });
     return { deleteNoteRes: response.data };
   } catch (err) {
-    console.log("Error deleting note: ", err);
-    return { deleteNoteErr: err };
+    logActionError("Error deleting note: ", err);
+    return { deleteNoteErr: serializeActionError(err) };
   }
 }
 
@@ -172,8 +174,8 @@ export async function checkoutOrder(token, bodyData) {
     });
     return { checkoutRes: response.data };
   } catch (err) {
-    console.log("Error checking out: ", err);
-    return { checkoutErr: err };
+    logActionError("Error checking out: ", err);
+    return { checkoutErr: serializeActionError(err) };
   }
 }
 
@@ -189,8 +191,8 @@ export async function getUserOrders(token, page = 1) {
     });
     return { ordersRes: response.data };
   } catch (err) {
-    console.log("Error fetching orders: ", err);
-    return { ordersErr: err };
+    logActionError("Error fetching orders: ", err);
+    return { ordersErr: serializeActionError(err) };
   }
 }
 
@@ -206,8 +208,8 @@ export async function getOrderById(token, orderId) {
     });
     return { orderRes: response.data };
   } catch (err) {
-    console.log("Error fetching order: ", err);
-    return { orderErr: err };
+    logActionError("Error fetching order: ", err);
+    return { orderErr: serializeActionError(err) };
   }
 }
 
@@ -223,7 +225,7 @@ export async function cancelOrder(token, orderId) {
     });
     return { cancelOrderRes: response.data };
   } catch (err) {
-    console.log("Error cancelling order: ", err);
-    return { cancelOrderErr: err };
+    logActionError("Error cancelling order: ", err);
+    return { cancelOrderErr: serializeActionError(err) };
   }
 }

@@ -5,7 +5,6 @@ import SpecsFilterContent from "./SpecsFilterContent";
 
 function SpecsFilterDialog({ isOpen, onClose, selectedSpecs, onSpecToggle }) {
   const handleConfirm = () => {
-    console.log("Selected specs:", selectedSpecs);
     onClose();
   };
 

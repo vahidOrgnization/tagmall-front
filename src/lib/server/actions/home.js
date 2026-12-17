@@ -1,5 +1,7 @@
 "use server";
 
+import { logActionError, serializeActionError } from "@/lib/server/actionError";
+
 import http from "@/app/api/axiosInstance";
 
 /** Fetch regional home-page data filtered by map viewport (lat/lng/radius in km). */
@@ -18,7 +20,7 @@ export const getHomePageData = async (lat, lng, radius) => {
 
     return { homePageRes: response.data };
   } catch (err) {
-    console.log("Error getting home page data: ", err);
-    return { homePageErr: err };
+    logActionError("Error getting home page data: ", err);
+    return { homePageErr: serializeActionError(err) };
   }
 };

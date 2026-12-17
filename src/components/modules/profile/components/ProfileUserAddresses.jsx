@@ -16,7 +16,6 @@ import { Skeleton } from "@/components/ui/loading";
 import toast from "react-hot-toast";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
 
-import http from "@/app/api/axiosInstance";
 
 function ProfileUserAddresses() {
   const [addresses, setAddresses] = useState([]);
@@ -39,10 +38,9 @@ function ProfileUserAddresses() {
     setIsLoadingAddress(true);
     const { getAddressesRes, getAddressesErr } = await getUserAddresses(token);
     if (getAddressesRes) {
-      console.log(getAddressesRes);
       setAddresses(getAddressesRes?.data);
     } else if (getAddressesErr) {
-      console.log(getAddressesErr);
+      toast.error("خطا در دریافت آدرس‌ها");
     }
     setIsLoadingAddress(false);
   };
@@ -70,13 +68,11 @@ function ProfileUserAddresses() {
     );
 
     if (submitAddressRes) {
-      console.log(submitAddressRes);
       toast.success("آدرس جدید با موفقیت ثبت شد");
       setAddresses([submitAddressRes.data, ...addresses]);
       setShowAddAddressInput(false);
     } else if (submitAddressErr) {
       toast.error("خطا در ثبت آدرس جدید");
-      console.log(submitAddressErr);
     }
     setIsSubmittingAddress(false);
     setNewAddressText("");
@@ -102,7 +98,6 @@ function ProfileUserAddresses() {
     );
 
     if (updateAddressRes) {
-      console.log(updateAddressRes);
       const updated = [...addresses];
       updated[editingAddressIndex] = updateAddressRes.data;
       setAddresses(updated);
@@ -113,7 +108,7 @@ function ProfileUserAddresses() {
 
       setEditingAddressIndex(null);
     } else if (updateAddressErr) {
-      console.log(updateAddressErr);
+      toast.error("خطا در به‌روزرسانی آدرس");
     }
 
     setIsUpdatingAddress(false);
@@ -176,14 +171,13 @@ function ProfileUserAddresses() {
     );
 
     if (updateAddressRes) {
-      console.log(updateAddressRes);
       const refreshed = addresses.map((a) => ({
         ...a,
         is_default: a.id === address.id,
       }));
       setAddresses(refreshed);
     } else if (updateAddressErr) {
-      console.log(updateAddressErr);
+      toast.error("خطا در انتخاب آدرس پیش‌فرض");
     }
     setIsUpdatingAddress(false);
   };

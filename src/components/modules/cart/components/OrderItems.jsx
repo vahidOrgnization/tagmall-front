@@ -29,7 +29,6 @@ function OrderItems({ isMobile = false, orderId }) {
     const token = await getToken();
     const { orderRes, orderErr } = await getOrderById(token, orderId);
     if (orderRes) {
-      console.log(orderRes);
       setOrderData(orderRes.data);
     } else if (orderErr) {
       toast.error("خطا در نمایش سفارش");

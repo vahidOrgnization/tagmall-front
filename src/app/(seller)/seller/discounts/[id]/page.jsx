@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SellerCampaignEditor } from "@/components/modules/seller-panel";
-import { CAMPAIGN_PRODUCTS } from "@/components/modules/seller-panel/data/campaigns";
+import { CAMPAIGN_PRODUCTS } from "@/lib/client/sellerCampaigns";
 
 export const metadata = { title: "مشاهده و درخواست ویرایش کمپین | تگ مال" };
 

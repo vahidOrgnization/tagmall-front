@@ -34,7 +34,6 @@ function ProfilePhoneContent({ phone, setReceivedOtp, setPhone, onNext }) {
     });
 
     if (sendMobileOtpRes) {
-      console.log(sendMobileOtpRes);
       setReceivedOtp(sendMobileOtpRes?.data?.otp);
       const resendSeconds =
         sendMobileOtpRes.data?.resend_remaining_seconds || 120;

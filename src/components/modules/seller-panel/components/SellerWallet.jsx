@@ -23,7 +23,7 @@ import {
   CursorClickIcon,
   PlusSimpleIcon,
 } from "@/icons";
-import { WALLET_TRANSACTIONS, WALLET_STATUS } from "../data/wallet";
+import { WALLET_TRANSACTIONS, WALLET_STATUS } from "@/lib/client/sellerWallet";
 
 const NUMBER = new Intl.NumberFormat("fa-IR");
 const CONTROL =

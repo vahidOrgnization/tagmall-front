@@ -1,5 +1,7 @@
 "use server";
 
+import { logActionError, serializeActionError } from "@/lib/server/actionError";
+
 import http from "@/app/api/axiosInstance";
 
 // Get user chats list
@@ -14,8 +16,8 @@ export async function getConversations(token) {
     });
     return { conversationsRes: response.data };
   } catch (err) {
-    console.log("Error fetching conversations: ", err);
-    return { conversationsErr: err };
+    logActionError("Error fetching conversations: ", err);
+    return { conversationsErr: serializeActionError(err) };
   }
 }
 
@@ -32,8 +34,8 @@ export async function createConversation(token, bodyData) {
     });
     return { createConversationRes: response.data };
   } catch (err) {
-    console.log("Error creating conversation: ", err);
-    return { createConversationErr: err };
+    logActionError("Error creating conversation: ", err);
+    return { createConversationErr: serializeActionError(err) };
   }
 }
 
@@ -49,8 +51,8 @@ export async function getConversationMessages(token, conversationId) {
     });
     return { messagesRes: response.data };
   } catch (err) {
-    console.log("Error fetching messages: ", err);
-    return { messagesErr: err };
+    logActionError("Error fetching messages: ", err);
+    return { messagesErr: serializeActionError(err) };
   }
 }
 
@@ -68,8 +70,8 @@ export async function sendMessage(token, conversationId, bodyData) {
     });
     return { sendMessageRes: response.data };
   } catch (err) {
-    console.log("Error sending message: ", err);
-    return { sendMessageErr: err };
+    logActionError("Error sending message: ", err);
+    return { sendMessageErr: serializeActionError(err) };
   }
 }
 
@@ -85,8 +87,8 @@ export async function deleteMessage(token, messageId) {
     });
     return { deleteMessageRes: response.data };
   } catch (err) {
-    console.log("Error deleting message: ", err);
-    return { deleteMessageErr: err };
+    logActionError("Error deleting message: ", err);
+    return { deleteMessageErr: serializeActionError(err) };
   }
 }
 
@@ -103,8 +105,8 @@ export async function deleteConversations(token, bodyData) {
     });
     return { deleteConversationRes: response.data };
   } catch (err) {
-    console.log("Error deleting conversation: ", err);
-    return { deleteConversationErr: err };
+    logActionError("Error deleting conversation: ", err);
+    return { deleteConversationErr: serializeActionError(err) };
   }
 }
 
@@ -120,7 +122,7 @@ export async function getPresetMessages(token, userId) {
     });
     return { presetMessagesRes: response.data };
   } catch (err) {
-    console.log("Error fetching preset messages: ", err);
-    return { presetMessagesErr: err };
+    logActionError("Error fetching preset messages: ", err);
+    return { presetMessagesErr: serializeActionError(err) };
   }
 }

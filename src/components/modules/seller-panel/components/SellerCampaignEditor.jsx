@@ -37,7 +37,7 @@ import {
   CAMPAIGN_EVENTS,
   CAMPAIGN_PRODUCTS,
   formatCampaignNumber as number,
-} from "../data/campaigns";
+} from "@/lib/client/sellerCampaigns";
 
 const PRIORITIES = [
   {

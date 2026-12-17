@@ -1,5 +1,7 @@
 "use server";
 
+import { logActionError, serializeActionError } from "@/lib/server/actionError";
+
 import http from "@/app/api/axiosInstance";
 
 export const fetchSearchSuggestions = async (bodyData) => {
@@ -39,8 +41,8 @@ export const addToSearchHistory = async (bodyData, token, userSearchId) => {
 
     return { addToSearchHistoryRes: response.data };
   } catch (err) {
-    console.log("Error adding to search history: ", err);
-    return { addToSearchHistoryErr: err };
+    logActionError("Error adding to search history: ", err);
+    return { addToSearchHistoryErr: serializeActionError(err) };
   }
 };
 
@@ -61,16 +63,12 @@ export const fetchSearchHistory = async (token, userSearchId) => {
 
     return { searchHistoryRes: response.data };
   } catch (err) {
-    console.log("Error fetching search hsitory: ", err);
-    return { searchHistoryErr: err };
+    logActionError("Error fetching search hsitory: ", err);
+    return { searchHistoryErr: serializeActionError(err) };
   }
 };
 
-export const deleteSearchHistoryItem = async (
-  bodyData,
-  token,
-  userSearchId,
-) => {
+export const deleteSearchHistoryItem = async (bodyData, token, userSearchId) => {
   try {
     const headers = {};
     if (token) {
@@ -88,8 +86,8 @@ export const deleteSearchHistoryItem = async (
 
     return { deleteSearchHistoryItemRes: response.data };
   } catch (err) {
-    console.log("Error deleting history items: ", err);
-    return { deleteSearchHistoryItemErr: err };
+    logActionError("Error deleting history items: ", err);
+    return { deleteSearchHistoryItemErr: serializeActionError(err) };
   }
 };
 
@@ -110,7 +108,7 @@ export const deleteAllSearchHistory = async (token, userSearchId) => {
 
     return { deleteAllSearchHistoryRes: response.data };
   } catch (err) {
-    console.log("Error deleting all search history: ", err);
-    return { deleteAllSearchHistoryErr: err };
+    logActionError("Error deleting all search history: ", err);
+    return { deleteAllSearchHistoryErr: serializeActionError(err) };
   }
 };

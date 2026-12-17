@@ -69,8 +69,6 @@ function OrderSummary({
     };
 
     const { checkoutRes, checkoutErr } = await checkoutOrder(token, bodyData);
-
-    console.log(checkoutRes);
     if (checkoutRes) {
       // if (paymentMethod === "wallet" && !checkoutRes?.payment_url) {
       //   toast.success("سفارش با موفقیت ثبت شد");

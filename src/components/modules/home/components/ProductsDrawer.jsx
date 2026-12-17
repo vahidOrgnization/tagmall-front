@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/loading";
 import { getToken } from "@/lib/server/cookies";
 import { createConversation } from "@/lib/server/actions/support";
-import { buildSupportConversation } from "@/components/modules/support/utils/conversation";
+import { buildSupportConversation } from "@/lib/client/conversation";
 import toast from "react-hot-toast";
 
 const SHOP_IMAGES = [

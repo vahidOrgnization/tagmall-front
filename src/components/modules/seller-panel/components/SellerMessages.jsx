@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreSquareIcon, MessageTextIcon, SellerUserIcon } from "@/icons";
-import { MESSAGE_SECTIONS } from "../data/messageSections";
+import { MESSAGE_SECTIONS } from "@/lib/client/sellerMessageSections";
 
 const CITY_OPTIONS = ["تهران", "اصفهان", "مشهد", "شیراز"].map((city) => ({
   label: city,

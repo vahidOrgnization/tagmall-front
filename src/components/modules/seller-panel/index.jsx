@@ -19,7 +19,4 @@ export { default as SellerWallet } from "./components/SellerWallet";
 export { default as SellerBranches } from "./components/SellerBranches";
 export { default as SellerCampaigns } from "./components/SellerCampaigns";
 export { default as SellerCampaignEditor } from "./components/SellerCampaignEditor";
-export {
-  SellerNavigationProvider,
-  useSellerNavigation,
-} from "./context/SellerNavigationContext";
+export { SellerNavigationProvider, useSellerNavigation } from "@/context/SellerNavigationContext";
