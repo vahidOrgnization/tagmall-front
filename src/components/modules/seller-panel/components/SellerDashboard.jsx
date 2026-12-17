@@ -6,7 +6,6 @@ import SellerSalesChart from "./SellerSalesChart";
 import SellerTopProducts from "./SellerTopProducts";
 import SellerRecentOrders from "./SellerRecentOrders";
 
-
 const metricLabels = {
   total_sales: "کل فروش",
   total_reviews: "تعداد نظرها",
@@ -25,7 +24,9 @@ function SellerDashboard() {
           {Object.entries(metricLabels).map(([key, label]) => (
             <div key={key} className="rounded-xl bg-surface p-4">
               <dt className="text-sm text-text-secondary">{label}</dt>
-              <dd className="mt-2 text-h5">{metrics?.[key] == null ? "—" : Number(metrics[key]).toLocaleString("fa-IR")}</dd>
+              <dd className="mt-2 text-h5">
+                {metrics?.[key] == null ? "—" : Number(metrics[key]).toLocaleString("fa-IR")}
+              </dd>
             </div>
           ))}
         </dl>

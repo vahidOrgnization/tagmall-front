@@ -9,8 +9,17 @@ import {
   FigmaAuthHeader,
   FigmaAuthPrimaryButton,
 } from "@/components/ui/figma-auth";
-import { FigmaSellerOtpStep, FigmaSellerRegistrationStep, SellerRequestWait } from "./FigmaSellerAuthSteps";
-import { startSellerOtp, resendSellerOtp, verifySellerOtp, registerSeller } from "@/lib/server/actions/seller-auth";
+import {
+  FigmaSellerOtpStep,
+  FigmaSellerRegistrationStep,
+  SellerRequestWait,
+} from "./FigmaSellerAuthSteps";
+import {
+  startSellerOtp,
+  resendSellerOtp,
+  verifySellerOtp,
+  registerSeller,
+} from "@/lib/server/actions/seller-auth";
 import { isValidIranianMobile } from "@/lib/client/validations";
 import { toEnglishNumber } from "@/lib/client/utils";
 import styles from "./FigmaSellerLegalLoginPage.module.css";
@@ -151,7 +160,7 @@ export function FigmaSellerLegalLoginPage() {
   const router = useRouter();
   const [sellerType, setSellerType] = useState("legal");
   const [stage, setStage] = useState("credentials");
-  const [companyNationalId, setCompanyNationalId] = useState("");
+  const [companyNationalId, sestCompanyNationalId] = useState("");
   const [phone, setPhone] = useState("");
   const [challenge, setChallenge] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -252,7 +261,7 @@ export function FigmaSellerLegalLoginPage() {
       if (result.data.status === "REGISTRATION_REQUIRED") {
         setPreview(result.data.seller_preview);
         setStage("register");
-      } else router.replace("/seller");
+      } else router.push("/seller");
     });
   }
 
@@ -271,7 +280,10 @@ export function FigmaSellerLegalLoginPage() {
   function handleRegister(fields) {
     return runRequest(async () => {
       setError(null);
-      const result = await registerSeller(preview?.seller_type === "LEGAL" ? "legal" : "individual", fields);
+      const result = await registerSeller(
+        preview?.seller_type === "LEGAL" ? "legal" : "individual",
+        fields,
+      );
       if (result.ok) return router.replace("/seller");
       if (result.code === "REGISTRATION_TOKEN_INVALID") handleBackToCredentials();
       setError(result);
@@ -325,7 +337,14 @@ export function FigmaSellerLegalLoginPage() {
                 />
               </div>
 
-              <SellerTypeTabs disabled={isBusy} value={sellerType} onChange={(type) => { setSellerType(type); setError(null); }} />
+              <SellerTypeTabs
+                disabled={isBusy}
+                value={sellerType}
+                onChange={(type) => {
+                  setSellerType(type);
+                  setError(null);
+                }}
+              />
             </div>
 
             <div
@@ -371,7 +390,13 @@ export function FigmaSellerLegalLoginPage() {
               />
             </div>
 
-            {error && <p role="alert">{error.errors?.mobile?.[0] || error.errors?.company_national_id?.[0] || error.message}</p>}
+            {error && (
+              <p role="alert">
+                {error.errors?.mobile?.[0] ||
+                  error.errors?.company_national_id?.[0] ||
+                  error.message}
+              </p>
+            )}
             <SellerRequestWait until={retryUntil} />
             <div className={styles.submitArea}>
               <FigmaAuthPrimaryButton

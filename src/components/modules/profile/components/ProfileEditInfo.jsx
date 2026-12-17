@@ -76,9 +76,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
     // "bank",
   ]);
   const toggleExpand = (id) => {
-    setExpanded((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setExpanded((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   // Option selections
@@ -286,9 +284,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
         id: address.id,
         label: address.address,
         isDefault: address.is_default,
-        extra: address.postal_code
-          ? [{ label: "کد پستی", value: address.postal_code }]
-          : [],
+        extra: address.postal_code ? [{ label: "کد پستی", value: address.postal_code }] : [],
       }));
       setAddressList(addresses);
 
@@ -307,10 +303,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
   const handleSetDefaultEmail = async (emailId) => {
     const previousSelectedEmail = selectedEmailOption;
     const token = await getToken();
-    const { setDefaultEmailRes, setDefaultEmailErr } = await setDefaultEmail(
-      token,
-      emailId,
-    );
+    const { setDefaultEmailRes, setDefaultEmailErr } = await setDefaultEmail(token, emailId);
 
     if (setDefaultEmailRes) {
       await getUserEmailsList();
@@ -324,10 +317,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
   const handleSetDefaultMobile = async (mobileId) => {
     const previousSelectedMobile = selectedPhoneOption;
     const token = await getToken();
-    const { setDefaultMobileRes, setDefaultMobileErr } = await setDefaultMobile(
-      token,
-      mobileId,
-    );
+    const { setDefaultMobileRes, setDefaultMobileErr } = await setDefaultMobile(token, mobileId);
 
     if (setDefaultMobileRes) {
       await getUserMobilesList();
@@ -341,8 +331,10 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
   const handleSetDefaultAddress = async (addressId) => {
     const previousSelectedAddress = selectedAddressOption;
     const token = await getToken();
-    const { setDefaultAddressRes, setDefaultAddressErr } =
-      await setDefaultAddress(token, addressId);
+    const { setDefaultAddressRes, setDefaultAddressErr } = await setDefaultAddress(
+      token,
+      addressId,
+    );
 
     if (setDefaultAddressRes) {
       await getUserAddressesList();
@@ -356,8 +348,10 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
   const handleSetDefaultBankAccount = async (bankId) => {
     const previousSelectedBank = selectedBankOption;
     const token = await getToken();
-    const { setDefaultBankAccountRes, setDefaultBankAccountErr } =
-      await setDefaultBankAccount(token, bankId);
+    const { setDefaultBankAccountRes, setDefaultBankAccountErr } = await setDefaultBankAccount(
+      token,
+      bankId,
+    );
 
     if (setDefaultBankAccountRes) {
       await getUserBankAccountsList();
@@ -374,8 +368,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
       shaba_number: data.sheba,
     };
 
-    const { submitBankAccountRes, submitBankAccountErr } =
-      await submitBankAccount(token, bodyData);
+    const { submitBankAccountRes, submitBankAccountErr } = await submitBankAccount(token, bodyData);
 
     if (submitBankAccountRes) {
       toast.success("حساب بانکی با موفقیت اضافه شد");
@@ -396,10 +389,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
       use_verification: activeAddressAuth,
     };
 
-    const { submitAddressRes, submitAddressErr } = await submitUserAddress(
-      token,
-      bodyData,
-    );
+    const { submitAddressRes, submitAddressErr } = await submitUserAddress(token, bodyData);
 
     if (submitAddressRes) {
       toast.success("آدرس با موفقیت اضافه شد");
@@ -434,12 +424,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
                   onClick={() => setIsAvatarOpen(true)}
                 >
                   {profilePreview ? (
-                    <Image
-                      src={profilePreview}
-                      fill
-                      alt="پروفایل"
-                      className="object-cover"
-                    />
+                    <Image src={profilePreview} fill alt="پروفایل" className="object-cover" />
                   ) : (
                     <UserIcon size={20} />
                   )}
@@ -447,9 +432,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
               )}
             </div>
 
-            <h1 className="text-gray-600 text-base">
-              {fullName || "اسم کاربر"}
-            </h1>
+            <h1 className="text-gray-600 text-base">{fullName || "اسم کاربر"}</h1>
           </div>
 
           <LogoutIcon
@@ -487,8 +470,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
                 <Link href="#" className="text-primary font-iransans">
                   احراز هویت
                 </Link>{" "}
-                نشست‌های فعال را مدیریت کنید و از خدمات کیف پول اعتباری بهره مند
-                شوید
+                نشست‌های فعال را مدیریت کنید و از خدمات کیف پول اعتباری بهره مند شوید
               </p>
             </div>
           </div>
@@ -531,9 +513,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
                       handleSetDefaultMobile(value);
                     }}
                     bottomButtonText={
-                      phoneList.length > 0
-                        ? "به شماره دیگری دسترسی دارید؟"
-                        : "ثبت شماره تماس"
+                      phoneList.length > 0 ? "به شماره دیگری دسترسی دارید؟" : "ثبت شماره تماس"
                     }
                     buttonOnClick={() => setIsPhoneOpen(true)}
                     onItemClick={(item) => {
@@ -625,9 +605,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
                       handleSetDefaultAddress(value);
                     }}
                     bottomButtonText={
-                      addressList.length > 0
-                        ? "سفارشات به آدرس دیگری ارسال شود؟"
-                        : "ثبت آدرس"
+                      addressList.length > 0 ? "سفارشات به آدرس دیگری ارسال شود؟" : "ثبت آدرس"
                     }
                     buttonOnClick={() => setIsAddressOpen(true)}
                     options={addressList}
@@ -643,11 +621,8 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
                   className="bg-gray-200!"
                 />
                 <p className="font-iransans text-gray-600 text-justify">
-                  با{" "}
-                  <span className="text-primary font-iransans">
-                    احراز کد پستی
-                  </span>{" "}
-                  با اطمینان از خدمات ما بهره مند شوید
+                  با <span className="text-primary font-iransans">احراز کد پستی</span> با اطمینان از
+                  خدمات ما بهره مند شوید
                 </p>
               </div>
             </CustomAccordion>
@@ -692,9 +667,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
                       handleSetDefaultBankAccount(value);
                     }}
                     bottomButtonText={
-                      bankList.length > 0
-                        ? "به حساب دیگری واریز شود؟"
-                        : "ثبت حساب بانکی"
+                      bankList.length > 0 ? "به حساب دیگری واریز شود؟" : "ثبت حساب بانکی"
                     }
                     buttonOnClick={() => setIsBankOpen(true)}
                     options={bankList}
@@ -783,10 +756,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
       />
 
       {/* Address hint box */}
-      <DialogWrapper
-        isOpen={isAddressHintOpen}
-        onClose={() => setIsAddressHintOpen(false)}
-      >
+      <DialogWrapper isOpen={isAddressHintOpen} onClose={() => setIsAddressHintOpen(false)}>
         <p className="text-center">احراز کد پستی توسط اداره پست انجام می‌شود</p>
       </DialogWrapper>
 
@@ -806,10 +776,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
       />
 
       {/* Sessions hint modal */}
-      <ProfileSessionsHint
-        isOpen={isSessionsHintOpen}
-        setIsOpen={setIsSessionsHintOpen}
-      />
+      <ProfileSessionsHint isOpen={isSessionsHintOpen} setIsOpen={setIsSessionsHintOpen} />
     </>
   );
 };
