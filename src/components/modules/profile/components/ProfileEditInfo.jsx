@@ -253,7 +253,6 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
     const { getBankAccountsRes } = await getUserBankAccounts(token);
 
     if (getBankAccountsRes) {
-      console.log(getBankAccountsRes);
       const bankAccounts = getBankAccountsRes.data.map((account) => ({
         id: account.id,
         label: `بانک: ${account.bank_name}`,

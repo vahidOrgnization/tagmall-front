@@ -1,5 +1,6 @@
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import Script from "next/script";
 import AppShells from "@/components/layout/AppShells";
 
 export const metadata = {
@@ -21,6 +22,7 @@ export default function RootLayout({ children }) {
       <body className="antialiased">
         {children}
         <AppShells />
+        <Script src="/sw-register.js" strategy="afterInteractive" />
         <Toaster
           position="top-center"
           reverseOrder={false}

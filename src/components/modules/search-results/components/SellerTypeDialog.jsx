@@ -8,7 +8,6 @@ function SellerTypeDialog({ isOpen, onClose }) {
   const [sellerType, setSellerType] = useState("all");
 
   const handleConfirm = () => {
-    console.log("Selected seller type:", sellerType);
     onClose();
   };
 

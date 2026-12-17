@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import SearchHistory from "./SearchHistory";
 import SearchSuggestions from "./SearchSuggestions";
 import SearchInput from "./SearchInput";
-import http from "@/app/api/axiosInstance";
+import { fetchSearchSuggestions } from "@/lib/server/actions/search";
 import usePublicStore from "@/app/store/publicStore";
 
 function SearchBox({ isOpen, onClose, isHomePage = true }) {
@@ -23,27 +23,17 @@ function SearchBox({ isOpen, onClose, isHomePage = true }) {
     setIsLoadingSuggestions(true);
 
     try {
-      const response = await http({
-        url: "/search",
-        method: "POST",
-        data: { keyword },
-        headers: {
-          "Use-Random-Price-Range": 1,
-        },
-      });
-      const { products = [], categories = [] } = response.data.data;
-
-      const combinedData = [
-        ...categories.map((cat) => ({ ...cat, type: "category" })),
-        ...products.map((prod) => ({ ...prod, type: "product" })),
-      ];
-
-      setSuggestions(combinedData);
-    } catch (err) {
-      console.log("ERRRRRRRRRRR: ", err);
+      const { searchSuggestionsRes } = await fetchSearchSuggestions({ keyword });
+      const { products = [], categories = [] } = searchSuggestionsRes?.data ?? {};
+      setSuggestions([
+        ...categories.map((category) => ({ ...category, type: "category" })),
+        ...products.map((product) => ({ ...product, type: "product" })),
+      ]);
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setIsLoadingSuggestions(false);
     }
-
-    setIsLoadingSuggestions(false);
   };
 
   useEffect(() => {

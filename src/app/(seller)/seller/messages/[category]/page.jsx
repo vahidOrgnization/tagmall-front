@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SellerMessages } from "@/components/modules/seller-panel";
-import { MESSAGE_SECTIONS } from "@/components/modules/seller-panel/data/messageSections";
+import { MESSAGE_SECTIONS } from "@/lib/client/sellerMessageSections";
 
 export async function generateMetadata({ params }) {
   const { category } = await params;

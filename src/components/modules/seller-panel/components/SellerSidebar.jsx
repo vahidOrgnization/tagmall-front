@@ -18,9 +18,9 @@ import {
   MenuBarsIcon,
   EditIcon,
 } from "@/icons";
-import { useSellerNavigation } from "../context/SellerNavigationContext";
-import { MESSAGE_SECTIONS } from "../data/messageSections";
-import useSellerProfileSection from "../hooks/useSellerProfileSection";
+import { useSellerNavigation } from "@/context/SellerNavigationContext";
+import { MESSAGE_SECTIONS } from "@/lib/client/sellerMessageSections";
+import useSellerProfileSection from "@/hooks/useSellerProfileSection";
 
 /**
  * Sidebar navigation items configuration matching Figma design

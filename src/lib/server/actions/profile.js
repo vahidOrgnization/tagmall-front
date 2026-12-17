@@ -1,5 +1,7 @@
 "use server";
 
+import { logActionError, serializeActionError } from "@/lib/server/actionError";
+
 import http from "@/app/api/axiosInstance";
 
 export async function logoutUser(token) {
@@ -13,8 +15,8 @@ export async function logoutUser(token) {
     });
     return { logoutRes: response.data };
   } catch (err) {
-    console.log("Error logging out user: ", err);
-    return { logoutErr: err };
+    logActionError("Error logging out user: ", err);
+    return { logoutErr: serializeActionError(err) };
   }
 }
 
@@ -29,8 +31,8 @@ export async function getUserProfile(token) {
     });
     return { userProfileRes: response.data };
   } catch (err) {
-    console.log("Error getting user profile: ", err);
-    return { userProfileErr: err };
+    logActionError("Error getting user profile: ", err);
+    return { userProfileErr: serializeActionError(err) };
   }
 }
 
@@ -46,8 +48,8 @@ export async function updateUserProfileAvatar(token, bodyData) {
     });
     return { updateProfileRes: response.data };
   } catch (err) {
-    console.log("Error updating user profile: ", err);
-    return { updateProfileErr: err };
+    logActionError("Error updating user profile: ", err);
+    return { updateProfileErr: serializeActionError(err) };
   }
 }
 
@@ -62,8 +64,8 @@ export async function getWalletAmount(token) {
     });
     return { getWalletRes: response.data };
   } catch (err) {
-    console.log("Error getting wallet amount: ", err);
-    return { getWalletErr: err };
+    logActionError("Error getting wallet amount: ", err);
+    return { getWalletErr: serializeActionError(err) };
   }
 }
 
@@ -79,8 +81,8 @@ export async function chargeWalletAmount(token, bodyData) {
     });
     return { chargeWalletRes: response.data };
   } catch (err) {
-    console.log("Error charging wallet: ", err);
-    return { chargeWalletErr: err };
+    logActionError("Error charging wallet: ", err);
+    return { chargeWalletErr: serializeActionError(err) };
   }
 }
 
@@ -95,8 +97,8 @@ export async function sellerPanelUrl(token) {
     });
     return { sellerPanelRes: response.data };
   } catch (err) {
-    console.log("Error getting seller panel url: ", err);
-    return { sellerPanelErr: err };
+    logActionError("Error getting seller panel url: ", err);
+    return { sellerPanelErr: serializeActionError(err) };
   }
 }
 
@@ -111,8 +113,8 @@ export async function getUserAddresses(token) {
     });
     return { getAddressesRes: response.data };
   } catch (err) {
-    console.log("Error getting user addresses: ", err);
-    return { getAddressesErr: err };
+    logActionError("Error getting user addresses: ", err);
+    return { getAddressesErr: serializeActionError(err) };
   }
 }
 
@@ -128,8 +130,8 @@ export async function submitUserAddress(token, bodyData) {
     });
     return { submitAddressRes: response.data };
   } catch (err) {
-    console.log("Error submitting user address: ", err);
-    return { submitAddressErr: err };
+    logActionError("Error submitting user address: ", err);
+    return { submitAddressErr: serializeActionError(err) };
   }
 }
 
@@ -145,8 +147,8 @@ export async function updateUserAddress(token, bodyData, id) {
     });
     return { updateAddressRes: response.data };
   } catch (err) {
-    console.log("Error updating user addresses: ", err);
-    return { updateAddressErr: err };
+    logActionError("Error updating user addresses: ", err);
+    return { updateAddressErr: serializeActionError(err) };
   }
 }
 
@@ -162,8 +164,8 @@ export async function setDefaultAddress(token, id) {
     });
     return { setDefaultAddressRes: response.data };
   } catch (err) {
-    console.log("Error setting default address: ", err);
-    return { setDefaultAddressErr: err };
+    logActionError("Error setting default address: ", err);
+    return { setDefaultAddressErr: serializeActionError(err) };
   }
 }
 
@@ -178,8 +180,8 @@ export async function deleteUserAddress(token, id) {
     });
     return { deleteAddressRes: response.data };
   } catch (err) {
-    console.log("Error deleting user addresses: ", err);
-    return { deleteAddressErr: err };
+    logActionError("Error deleting user addresses: ", err);
+    return { deleteAddressErr: serializeActionError(err) };
   }
 }
 
@@ -194,8 +196,8 @@ export async function getUserEmails(token) {
     });
     return { getEmailsRes: response.data };
   } catch (err) {
-    console.log("Error getting user emails: ", err);
-    return { getEmailsErr: err };
+    logActionError("Error getting user emails: ", err);
+    return { getEmailsErr: serializeActionError(err) };
   }
 }
 
@@ -211,8 +213,8 @@ export async function sendEmailOtp(token, bodyData) {
     });
     return { sendEmailOtpRes: response.data };
   } catch (err) {
-    console.log("Error sending email otp: ", err);
-    return { sendEmailOtpErr: err };
+    logActionError("Error sending email otp: ", err);
+    return { sendEmailOtpErr: serializeActionError(err) };
   }
 }
 
@@ -228,8 +230,8 @@ export async function verifyEmailOtp(token, bodyData) {
     });
     return { verifyEmailOtpRes: response.data };
   } catch (err) {
-    console.log("Error verifying email otp: ", err);
-    return { verifyEmailOtpErr: err };
+    logActionError("Error verifying email otp: ", err);
+    return { verifyEmailOtpErr: serializeActionError(err) };
   }
 }
 
@@ -244,8 +246,8 @@ export async function setDefaultEmail(token, id) {
     });
     return { setDefaultEmailRes: response.data };
   } catch (err) {
-    console.log("Error setting default email: ", err);
-    return { setDefaultEmailErr: err };
+    logActionError("Error setting default email: ", err);
+    return { setDefaultEmailErr: serializeActionError(err) };
   }
 }
 
@@ -260,8 +262,8 @@ export async function getUserMobiles(token) {
     });
     return { getMobilesRes: response.data };
   } catch (err) {
-    console.log("Error getting user mobiles: ", err);
-    return { getMobilesErr: err };
+    logActionError("Error getting user mobiles: ", err);
+    return { getMobilesErr: serializeActionError(err) };
   }
 }
 
@@ -277,8 +279,8 @@ export async function sendMobileOtp(token, bodyData) {
     });
     return { sendMobileOtpRes: response.data };
   } catch (err) {
-    console.log("Error sending mobile otp: ", err);
-    return { sendMobileOtpErr: err };
+    logActionError("Error sending mobile otp: ", err);
+    return { sendMobileOtpErr: serializeActionError(err) };
   }
 }
 
@@ -294,8 +296,8 @@ export async function verifyMobileOtp(token, bodyData) {
     });
     return { verifyMobileOtpRes: response.data };
   } catch (err) {
-    console.log("Error verifying mobile otp: ", err);
-    return { verifyMobileOtpErr: err };
+    logActionError("Error verifying mobile otp: ", err);
+    return { verifyMobileOtpErr: serializeActionError(err) };
   }
 }
 
@@ -310,8 +312,8 @@ export async function setDefaultMobile(token, id) {
     });
     return { setDefaultMobileRes: response.data };
   } catch (err) {
-    console.log("Error setting default mobile: ", err);
-    return { setDefaultMobileErr: err };
+    logActionError("Error setting default mobile: ", err);
+    return { setDefaultMobileErr: serializeActionError(err) };
   }
 }
 
@@ -326,16 +328,14 @@ export async function deleteUserMobile(token, id) {
     });
     return { deleteMobileRes: response.data };
   } catch (err) {
-    console.log("Error deleting user mobile: ", err);
-    return { deleteMobileErr: err };
+    logActionError("Error deleting user mobile: ", err);
+    return { deleteMobileErr: serializeActionError(err) };
   }
 }
 
 export async function getUserSessions(token, mobile = null) {
   try {
-    const url = mobile
-      ? `/auth/profile/sessions?mobile=${mobile}`
-      : "/auth/profile/sessions";
+    const url = mobile ? `/auth/profile/sessions?mobile=${mobile}` : "/auth/profile/sessions";
     const response = await http({
       url,
       method: "GET",
@@ -345,8 +345,8 @@ export async function getUserSessions(token, mobile = null) {
     });
     return { getSessionsRes: response.data };
   } catch (err) {
-    console.log("Error getting user sessions: ", err);
-    return { getSessionsErr: err };
+    logActionError("Error getting user sessions: ", err);
+    return { getSessionsErr: serializeActionError(err) };
   }
 }
 
@@ -362,8 +362,8 @@ export async function deleteMultipleSessions(token, bodyData) {
     });
     return { deleteSessionsRes: response.data };
   } catch (err) {
-    console.log("Error deleting sessions: ", err);
-    return { deleteSessionsErr: err };
+    logActionError("Error deleting sessions: ", err);
+    return { deleteSessionsErr: serializeActionError(err) };
   }
 }
 
@@ -378,8 +378,8 @@ export async function getUserBankAccounts(token) {
     });
     return { getBankAccountsRes: response.data };
   } catch (err) {
-    console.log("Error getting user bank accounts: ", err);
-    return { getBankAccountsErr: err };
+    logActionError("Error getting user bank accounts: ", err);
+    return { getBankAccountsErr: serializeActionError(err) };
   }
 }
 
@@ -395,8 +395,8 @@ export async function submitBankAccount(token, bodyData) {
     });
     return { submitBankAccountRes: response.data };
   } catch (err) {
-    console.log("Error submitting bank account: ", err);
-    return { submitBankAccountErr: err };
+    logActionError("Error submitting bank account: ", err);
+    return { submitBankAccountErr: serializeActionError(err) };
   }
 }
 
@@ -411,8 +411,8 @@ export async function setDefaultBankAccount(token, id) {
     });
     return { setDefaultBankAccountRes: response.data };
   } catch (err) {
-    console.log("Error setting default bank account: ", err);
-    return { setDefaultBankAccountErr: err };
+    logActionError("Error setting default bank account: ", err);
+    return { setDefaultBankAccountErr: serializeActionError(err) };
   }
 }
 
@@ -427,7 +427,7 @@ export async function deleteUserBankAccount(token, id) {
     });
     return { deleteBankAccountRes: response.data };
   } catch (err) {
-    console.log("Error deleting user bank account: ", err);
-    return { deleteBankAccountErr: err };
+    logActionError("Error deleting user bank account: ", err);
+    return { deleteBankAccountErr: serializeActionError(err) };
   }
 }

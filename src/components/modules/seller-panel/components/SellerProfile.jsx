@@ -7,7 +7,7 @@ import { toEnglishNumber } from "@/lib/client/utils";
 import { extendTailwindMerge } from "tailwind-merge";
 import SellerFinancialReport from "./SellerFinancialReport";
 import SellerWallet from "./SellerWallet";
-import useSellerProfileSection from "../hooks/useSellerProfileSection";
+import useSellerProfileSection from "@/hooks/useSellerProfileSection";
 import SellerHeader from "./SellerHeader";
 import {
   FigmaDropdown,

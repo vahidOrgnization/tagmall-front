@@ -16,7 +16,7 @@ import { createConversation } from "@/lib/server/actions/support";
 import {
   buildSupportConversation,
   pushConversationHistory,
-} from "../utils/conversation";
+} from "@/lib/client/conversation";
 import { getUserOrders } from "@/lib/server/actions/cart";
 import { SupportOrdersSkeleton } from "@/components/ui/loading/support";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";

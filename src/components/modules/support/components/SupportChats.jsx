@@ -18,7 +18,7 @@ import { deleteConversations } from "@/lib/server/actions/support";
 import {
   buildSupportConversation,
   pushConversationHistory,
-} from "../utils/conversation";
+} from "@/lib/client/conversation";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
 import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
@@ -167,7 +167,6 @@ function SupportChats({ conversations, isMobile = false }) {
 
   const isConfirmDeleteEnabled = pendingDeletes.length > 0;
 
-  console.log(supportChat);
 
   return (
     <>

@@ -26,7 +26,7 @@ import {
   CAMPAIGN_STATUSES,
   CAMPAIGN_STATUS_STYLE,
   formatCampaignNumber as number,
-} from "../data/campaigns";
+} from "@/lib/client/sellerCampaigns";
 
 export const CAMPAIGN_CONTROL =
   "inline-flex items-center justify-center gap-2 rounded-lg text-small transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50";

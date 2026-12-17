@@ -24,6 +24,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
+import { toPersianNumber } from "@/lib/client/utils";
 import {
   ChevronDownIcon,
   EditIcon,
@@ -56,8 +57,6 @@ const TIME_OPTIONS = Array.from(
   (_, index) =>
     `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
 );
-const PERSIAN_DIGITS = (value) =>
-  value.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[digit]);
 const CONTROL =
   "transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none";
 const PRIMARY = `flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-small font-semibold text-text-on-primary hover:bg-primary-600 ${CONTROL}`;
@@ -395,7 +394,7 @@ export default function SellerBranches() {
                                 className={`flex h-11 w-full items-center justify-between gap-2 rounded-md border border-border-default bg-surface px-3 text-small ${CONTROL}`}
                               >
                                 <span dir="ltr">
-                                  {PERSIAN_DIGITS(
+                                  {toPersianNumber(
                                     hours[`${period.key}${edge}`],
                                   )}
                                 </span>
@@ -424,7 +423,7 @@ export default function SellerBranches() {
                                     key={time}
                                     value={time}
                                   >
-                                    {PERSIAN_DIGITS(time)}
+                                    {toPersianNumber(time)}
                                   </DropdownMenuRadioItem>
                                 ))}
                               </DropdownMenuRadioGroup>

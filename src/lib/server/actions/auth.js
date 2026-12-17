@@ -7,19 +7,26 @@ function serializeAuthError(error) {
     name: typeof error?.name === "string" ? error.name : "Error",
     message: typeof error?.message === "string" ? error.message : "درخواست ناموفق بود.",
   };
-  const response = error?.response;
+  const status = error?.response?.status;
+  const responseMessage = error?.response?.data?.message;
 
-  if (response) {
-    serialized.response = {};
-    if (Number.isInteger(response.status)) serialized.response.status = response.status;
-    if (response.data !== undefined) serialized.response.data = response.data;
+  if (Number.isInteger(status)) {
+    serialized.response = {
+      status,
+      data: typeof responseMessage === "string" ? { message: responseMessage } : {},
+    };
   }
 
   return serialized;
 }
 
 function logAuthError(message, error) {
-  if (process.env.NODE_ENV === "development") console.error(message, error);
+  if (process.env.NODE_ENV === "development") {
+    console.error(message, {
+      status: error?.response?.status,
+      code: error?.code,
+    });
+  }
 }
 
 export async function sendOtp(bodyData) {
