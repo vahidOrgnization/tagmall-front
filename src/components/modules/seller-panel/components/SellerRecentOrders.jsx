@@ -10,7 +10,7 @@ const STATUS_STYLES = {
     mobileWidth: "w-[87px]",
     desktopWidth: "lg:w-[95px]",
     bg: "bg-secondary-50",
-    color: "text-secondary-800",
+    color: "text-secondary",
   },
   confirmed: {
     mobileWidth: "w-[67px]",
@@ -21,12 +21,12 @@ const STATUS_STYLES = {
   reserved: { mobileWidth: "w-auto", bg: "bg-secondary-50", color: "text-secondary-800" },
   awaiting_payment: { mobileWidth: "w-auto", bg: "bg-secondary-50", color: "text-secondary-800" },
   processing: { mobileWidth: "w-auto", bg: "bg-primary-50", color: "text-primary" },
-  canceled: { mobileWidth: "w-[60px]", bg: "bg-error-light", color: "text-figma-error" },
-  cancelled: { mobileWidth: "w-[60px]", bg: "bg-error-light", color: "text-figma-error" },
+  canceled: { mobileWidth: "w-[60px]", bg: "bg-figma-error-surface", color: "text-figma-error" },
+  cancelled: { mobileWidth: "w-[60px]", bg: "bg-figma-error-surface", color: "text-figma-error" },
   shipped: { mobileWidth: "w-[72px]", bg: "bg-primary-50", color: "text-primary" },
-  delivered: { mobileWidth: "w-[102px]", bg: "bg-info-light", color: "text-info" },
+  delivered: { mobileWidth: "w-[102px]", bg: "bg-figma-info-surface", color: "text-info" },
   completed: { mobileWidth: "w-auto", bg: "bg-figma-success-surface", color: "text-success-strong" },
-  returned: { mobileWidth: "w-[75px]", bg: "bg-warning-light", color: "text-warning" },
+  returned: { mobileWidth: "w-[75px]", bg: "bg-figma-warning-surface", color: "text-figma-warning" },
   refunded: { mobileWidth: "w-auto", bg: "bg-warning-light", color: "text-warning" },
   suspended: { mobileWidth: "w-auto", bg: "bg-error-light", color: "text-figma-error" },
 };
@@ -88,7 +88,7 @@ function SellerRecentOrders({ orders }) {
         </h2>
         <Link
           href="/seller/orders"
-          className="flex h-11 items-center gap-1 text-[12px] leading-[18px] [font-weight:325] text-primary transition-colors hover:text-text-secondary"
+          className="flex h-11 items-center gap-1 text-[12px] leading-[18px] [font-weight:325] text-primary lg:text-text-muted transition-colors hover:text-text-secondary"
         >
           <span>مشاهده همه سفارشات</span>
           <AngleLeftIcon size={14} strokeWidth={0} />
@@ -113,7 +113,7 @@ function SellerRecentOrders({ orders }) {
                     {order.id}
                   </span>
                   <span
-                    className={`h-[26px] ${order.status.mobileWidth} sm:w-[100px] ${order.status.desktopWidth} shrink-0 whitespace-nowrap rounded-md px-2 py-1 sm:px-3 flex items-center justify-center text-[12px] leading-[18px] [font-weight:325] ${order.status.bg} ${order.status.color}`}
+                    className={`h-[26px] ${order.status.mobileWidth} shrink-0 whitespace-nowrap rounded-md px-2 py-1 flex items-center justify-center text-[12px] leading-[18px] [font-weight:325] ${order.status.bg} ${order.status.color}`}
                   >
                     {order.status.label}
                   </span>
@@ -121,7 +121,7 @@ function SellerRecentOrders({ orders }) {
 
                 {/* Row 2: Date & Product Count */}
                 <div className="flex h-[18px] items-center justify-between text-[12px] leading-[18px] [font-weight:325]">
-                  <span className="text-text-secondary">{order.date}</span>
+                  <span className="text-text-muted">{order.date}</span>
                   <span className="text-text-secondary">{order.productsCount}</span>
                 </div>
 
@@ -135,7 +135,7 @@ function SellerRecentOrders({ orders }) {
 
                 {/* Row 5: Total Amount */}
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] leading-[18px] [font-weight:325] text-text-secondary">
+                  <span className="text-[12px] leading-[18px] [font-weight:325] text-text-muted">
                     مبلغ کل
                   </span>
                   <span className="text-[14px] leading-[22px] [font-weight:325] text-text-primary">
@@ -254,7 +254,7 @@ function SellerRecentOrders({ orders }) {
                           <div className="flex w-[100px] shrink-0 justify-start" dir="ltr">
                             <span
                               className={`
-                          h-[26px] ${order.status.desktopWidth || "lg:w-[100px]"} rounded-md flex items-center justify-center text-caption [font-weight:325]
+                          h-[26px] ${order.status.desktopWidth || "lg:w-[100px]"} rounded-md px-3 py-1 flex items-center justify-center text-caption leading-[18px] [font-weight:325]
                           ${order.status.bg} ${order.status.color}
                         `}
                             >

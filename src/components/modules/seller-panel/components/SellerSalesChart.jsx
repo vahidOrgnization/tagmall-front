@@ -36,8 +36,7 @@ function ChartBar({ height, previous = false, className }) {
     <svg viewBox="0 0 32 200" preserveAspectRatio="none" aria-hidden="true" className={className}>
       <path
         d={`M0 200 V${top + radius} Q0 ${top} ${radius} ${top} H${32 - radius} Q32 ${top} 32 ${top + radius} V200 Z`}
-        className={previous ? "fill-primary-50 stroke-primary-400" : "fill-primary"}
-        vectorEffect="non-scaling-stroke"
+        className={previous ? "fill-primary-50" : "fill-primary"}
       />
     </svg>
   );
@@ -127,7 +126,7 @@ function SellerSalesChart({ variant = "default", chart }) {
               ({(chart?.months_count ?? 6).toLocaleString("fa-IR")} ماه اخیر)
             </span>
           </h2>
-          <p className="mt-[2px] text-[12px] leading-[18px] [font-weight:325] text-text-secondary sm:hidden">
+          <p className="mt-[2px] text-[12px] leading-[18px] [font-weight:325] text-text-muted sm:hidden">
             {(chart?.months_count ?? 6).toLocaleString("fa-IR")} ماه اخیر
           </p>
         </div>
@@ -139,10 +138,9 @@ function SellerSalesChart({ variant = "default", chart }) {
             <span>امسال</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-primary-100 ring-1 ring-primary-400 sm:bg-primary-50" />
+            <span className="w-2 h-2 rounded-full bg-primary-100 sm:bg-primary-50" />
             <span>سال گذشته</span>
           </div>
-          {items.length > 0 && <span className="text-text-secondary">({unit})</span>}
         </div>
       </div>
 
@@ -154,7 +152,7 @@ function SellerSalesChart({ variant = "default", chart }) {
         <>
           {/* Mobile chart: month order and value axis follow the PWA frame. */}
           <div className="relative flex h-[204px] w-full gap-2 max-[380px]:gap-1 sm:hidden" dir="rtl">
-            <div className="relative h-[176px] w-6 max-[380px]:w-4 shrink-0 text-caption [font-weight:325] text-text-secondary">
+            <div className="relative h-[176px] w-6 max-[380px]:w-4 shrink-0 text-caption [font-weight:325] text-text-muted">
               <div className="absolute inset-0 flex flex-col justify-between">
                 {steps.map((step) => (
                   <span key={step} className="relative">
@@ -189,7 +187,7 @@ function SellerSalesChart({ variant = "default", chart }) {
               <div className="pointer-events-none absolute inset-0 ml-[21px] flex flex-col justify-between">
                 {steps.map((step) => (
                   <div key={step} className="relative border-t border-primary-50">
-                    <span className="absolute right-full top-0 w-[21px] -translate-y-1/2 text-left text-[11px] leading-[13px] text-text-secondary [font-family:Inter,Arial,sans-serif]">{step}</span>
+                    <span className="absolute right-full top-0 w-[21px] -translate-y-1/2 text-left text-[11px] leading-[13px] font-normal text-text-primary [font-family:Inter,Arial,sans-serif]">{step}</span>
                   </div>
                 ))}
               </div>
@@ -202,7 +200,7 @@ function SellerSalesChart({ variant = "default", chart }) {
                 ))}
               </div>
             </div>
-            <div className="mt-3 flex pl-8 pr-4 text-center text-caption [font-weight:325] text-text-secondary" dir="ltr">
+            <div className="mt-3 flex pl-8 pr-4 text-center text-caption [font-weight:325] text-text-primary" dir="ltr">
               {items.map((item) => <span key={item.month} className="min-w-0 flex-1">{item.month}</span>)}
             </div>
           </div>

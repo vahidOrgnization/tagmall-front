@@ -93,6 +93,10 @@
   --color-figma-modal-border: #eaeaea;
   --color-figma-error: #ef4444;
   --color-figma-success-surface: #1089811a;
+  --color-figma-error-surface: #fee2e2;
+  --color-figma-info-surface: #dbeafe;
+  --color-figma-warning-surface: #fef3c7;
+  --color-figma-warning: #f59e0b;
 
   /* ------------------------------------------------------------------------
      6. Shadows

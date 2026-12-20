@@ -16,7 +16,7 @@ function SellerTopProducts({ products }) {
         <h2 className="text-[18px] leading-[26px] sm:text-body sm:leading-[25px] [font-weight:450] sm:[font-weight:600] text-text-primary">
           پرفروش‌ترین محصولات
         </h2>
-        <span className="text-[12px] leading-[18px] sm:text-caption text-text-secondary [font-weight:325] sm:[font-weight:325]">
+        <span className="text-[12px] leading-[18px] sm:text-caption text-text-muted [font-weight:325] sm:[font-weight:325]">
           پرفروش‌ترین کالاها
         </span>
       </div>
@@ -47,14 +47,14 @@ function SellerTopProducts({ products }) {
                   )}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 overflow-hidden sm:flex-row sm:items-center sm:gap-3">
-                  <span className="w-full truncate text-right text-[14px] leading-[22px] text-text-primary [font-weight:325] sm:text-caption sm:leading-[18px]">
+                  <span className="w-full truncate text-right text-[14px] leading-[22px] text-text-primary [font-weight:325] sm:text-caption sm:leading-[18px] sm:[font-weight:325]">
                     {product.name}
                   </span>
                   <div className="flex w-full min-w-0 flex-row-reverse items-center justify-between gap-0 sm:w-auto sm:shrink-0 sm:flex-col sm:items-start sm:gap-[2px]">
                     <span className="shrink-0 whitespace-nowrap text-left text-caption leading-[18px] [font-weight:325] sm:[font-weight:600] text-success-strong">
                       {product.sales_count == null ? "—" : formatPrice(product.sales_count)} فروش
                     </span>
-                    <span className="shrink-0 whitespace-nowrap text-left text-[12px] leading-[18px] text-text-secondary [font-weight:325] sm:text-[11px] sm:leading-[17px]">
+                    <span className="shrink-0 whitespace-nowrap text-left text-[12px] leading-[18px] text-text-muted [font-weight:325] sm:text-[11px] sm:leading-[17px]">
                       {product.currency === "IRR" && product.unit_price != null
                         ? formatPrice(Number(product.unit_price) / 10) + " تومان"
                         : "—"}

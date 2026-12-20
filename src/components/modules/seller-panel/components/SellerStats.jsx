@@ -103,7 +103,7 @@ function dashboardStat(item, stats) {
     : isSales ? raw / 10 : raw;
   const number = value === null ? "—" : value.toLocaleString("fa-IR");
   const change = data?.comparison_available === false ? null : finiteNumber(data?.change_percent);
-  const percent = change === null ? "—" : `${Math.abs(change).toLocaleString("fa-IR")}٪`;
+  const percent = change === null ? "—" : Math.abs(change).toLocaleString("fa-IR").replace("٫", ".");
   return {
     ...item,
     value: isSales || value === null ? number : `${number} ${item.unit}`,
@@ -124,7 +124,7 @@ function StatChange({ item, mobile = false, large = false }) {
       dir="ltr"
       className={`inline-flex items-center gap-1 ${large ? "text-small" : "text-caption"} [font-weight:325] ${color}`}
     >
-      <span>{mobile ? item.percent : `${sign}${item.percent}`}</span>
+      <span>{item.change === null ? item.percent : `${sign}${item.percent}${mobile ? "٪" : "%"}`}</span>
       {mobile && item.change !== null && item.change !== 0 && (
         <span className="sr-only">{item.change < 0 ? "کاهش" : "افزایش"}</span>
       )}
