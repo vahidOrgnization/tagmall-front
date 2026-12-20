@@ -4,7 +4,8 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { toEnglishNumber } from "@/lib/client/utils";
+import { formatPrice, toEnglishNumber } from "@/lib/client/utils";
+import { attachSellerInventory, getSellerStores, updateSellerInventories } from "@/lib/server/actions/seller-panel";
 import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
 import {
   Dialog,
@@ -106,7 +107,7 @@ const DRAFT_PRODUCTS = [
   },
 ];
 
-function SellerProductCreate({ detail = false, product, productStatus = "فعال", onChangeStatus }) {
+function SellerProductCreate({ detail = false, product, productStatus = "فعال", onChangeStatus, variant, locked = false, onSaved }) {
   const session = useSellerSession();
   // Phase 1: 'search' (Figma Node: 44:45285) vs Phase 2: 'configure' (Figma Node: 44:45502)
   const [activeStep, setActiveStep] = useState(detail ? "configure" : "search");
@@ -123,28 +124,67 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
   const [selectedProduct, setSelectedProduct] = useState(() => product ? {
     ...product, code: `شناسه محصول: ${product.code}`,
   } : SEARCH_RESULTS[1]);
-  const [capacity, setCapacity] = useState("۲۵۶ گیگابایت");
-  const [color, setColor] = useState("زرد تیتانیوم");
-  const [warranty, setWarranty] = useState("۲ ساله آونگ");
-  const [authenticity, setAuthenticity] = useState(detail ? "غیر اصل" : "اصل");
+  const inventory = variant?.inventories[0];
+  const attribute = pattern => variant?.attributes?.find(item => pattern.test(item.name || ""))?.value || "—";
+  const [saving, setSaving] = useState(false);
+  const [shippingMethod, setShippingMethod] = useState(String(inventory?.shipping_method_id ?? ""));
+  const [preparation, setPreparation] = useState(inventory?.preparation_days ?? 1);
+  const [capacity, setCapacity] = useState(detail ? attribute(/ظرفیت|حافظه|capacity|storage/i) : "۲۵۶ گیگابایت");
+  const [color, setColor] = useState(detail ? attribute(/رنگ|color/i) : "زرد تیتانیوم");
+  const [warranty, setWarranty] = useState(detail ? (inventory?.warranty_title || "") : "۲ ساله آونگ");
+  const [authenticity, setAuthenticity] = useState(detail && inventory?.authenticity === "non_original" ? "غیر اصل" : "اصل");
 
   // Pricing State
-  const [pricingType, setPricingType] = useState("free"); // free, printed, regulatory
-  const [sellingPrice, setSellingPrice] = useState("۸۹٬۵۰۰٬۰۰۰");
+  const [pricingType, setPricingType] = useState(detail ? ({ fixed_rate: "regulatory", mrp_rate: "printed" }[inventory?.pricing_type] || "free") : "free");
+  const [sellingPrice, setSellingPrice] = useState(detail ? formatPrice(Number(inventory?.unit_price || 0) / 10) : "۸۹٬۵۰۰٬۰۰۰");
 
   // Branches Stock State
-  const [branches, setBranches] = useState([
+  const [branches, setBranches] = useState(detail ? variant.inventories.map(item => ({ id: item.id, name: item.store_name, storeId: item.store_id, stock: String(item.available_quantity), reserved: item.reserved_quantity })) : [
     { id: 1, name: "تهران مرکزی", stock: "۳" },
     { id: 2, name: "تهران ونک", stock: "۲" },
   ]);
   const [branchDialogOpen, setBranchDialogOpen] = useState(false);
+  const [availableStores, setAvailableStores] = useState([]);
   const [branchName, setBranchName] = useState("");
   const [branchPostalCode, setBranchPostalCode] = useState("");
 
   // Delivery & Sale Method State
-  const [saleMethod, setSaleMethod] = useState("in_person"); // online, in_person, both
+  const [saleMethod, setSaleMethod] = useState(detail ? inventory?.sale_mode : "in_person");
   const [inPersonCommitment, setInPersonCommitment] = useState(true);
   const [onlineCommitment, setOnlineCommitment] = useState(true);
+
+  async function saveDetail() {
+    if (locked || saving) return;
+    const number = value => Number(toEnglishNumber(String(value)).replace(/[٬,]/g, ""));
+    const price = number(sellingPrice);
+    if (!sellingPrice.trim() || !Number.isFinite(price) || price < 0 ||
+        branches.some(branch => !String(branch.stock).trim() || !Number.isSafeInteger(number(branch.stock)) || number(branch.stock) < 0)) {
+      return toast.error("قیمت و موجودی معتبر وارد کنید.");
+    }
+    const pricing = { free: "free", printed: "mrp_rate", regulatory: "fixed_rate" }[pricingType];
+    const originalPricing = inventory.pricing_type;
+    const fields = {};
+    if (price * 10 !== Number(inventory.unit_price)) fields.unit_price = price * 10;
+    if (pricing !== originalPricing) fields.pricing_type = pricing;
+    if (warranty !== (inventory.warranty_title || "")) fields.warranty_title = warranty || null;
+    const original = authenticity === "اصل" ? "original" : "non_original";
+    if (original !== inventory.authenticity) fields.authenticity = original;
+    if (saleMethod !== inventory.sale_mode) fields.sale_mode = saleMethod;
+    if (shippingMethod !== String(inventory.shipping_method_id ?? "")) fields.shipping_method_id = shippingMethod ? Number(shippingMethod) : null;
+    if (Number(preparation) !== Number(inventory.preparation_days)) fields.preparation_days = Number(preparation);
+    if ((saleMethod !== "online" && !inPersonCommitment) || (saleMethod !== "in_person" && !onlineCommitment)) {
+      return toast.error("تعهدات تحویل را تأیید کنید.");
+    }
+    setSaving(true);
+    try {
+      const result = await updateSellerInventories(branches.map(branch => ({
+        id: branch.id, available_quantity: number(branch.stock), ...fields,
+      })));
+      if (!result.ok) return toast.error(result.message || "ذخیره تغییرات انجام نشد.");
+      toast.success("تغییرات ذخیره شد.");
+      onSaved();
+    } finally { setSaving(false); }
+  }
 
   const handleSelectProduct = (product) => {
     setDraftsOpen(false);
@@ -153,14 +193,31 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleAddBranch = () => {
+  const handleAddBranch = async () => {
+    if (detail) {
+      const result = await getSellerStores();
+      if (!result.ok) return toast.error(result.message || "دریافت شعب ناموفق بود.");
+      setAvailableStores(result.data.stores.filter(store => !branches.some(branch => branch.storeId === store.id)));
+    }
     setBranchName("");
     setBranchPostalCode("");
     setBranchDialogOpen(true);
   };
 
-  const submitBranch = (event) => {
+  const submitBranch = async (event) => {
     event.preventDefault();
+    if (detail) {
+      setSaving(true);
+      try {
+        const result = await attachSellerInventory({ source_inventory_id: inventory.id, store_id: Number(branchName) });
+        if (!result.ok) return toast.error(result.message || "افزودن شعبه ناموفق بود.");
+        const item = result.data.inventory;
+        setBranches(previous => [...previous, { id: item.id, name: item.store_name, storeId: item.store_id, stock: String(item.available_quantity), reserved: item.reserved_quantity }]);
+        setBranchDialogOpen(false);
+        toast.success("شعبه اضافه شد.");
+      } finally { setSaving(false); }
+      return;
+    }
     if (!branchName.trim() || !/^\d{10}$/.test(toEnglishNumber(branchPostalCode).trim())) {
       toast.error("نام شعبه و کد پستی ۱۰ رقمی را وارد کنید.");
       return;
@@ -491,7 +548,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
               </div>
 
               {/* Left: Change / Re-search Link */}
-              {detail ? <span className="text-caption text-text-muted">آخرین به‌روزرسانی: ثبت نشده</span> : <button
+              {detail ? <span className="text-caption text-text-muted">آخرین به‌روزرسانی: {product.updated_at ? new Date(product.updated_at).toLocaleDateString("fa-IR") : "—"}</span> : <button
                 type="button"
                 onClick={() => setActiveStep("search")}
                 className="text-[13px] text-primary hover:underline [font-weight:325] cursor-pointer"
@@ -505,13 +562,14 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
               <div className="flex items-center gap-4">
                 {/* Image 72x72 on Right (Figma: Rectangle 72x72 @ 884,0 r:12) */}
                 <div className={detail ? "relative size-14 lg:size-18 rounded-xl overflow-hidden shrink-0 bg-surface p-1 flex items-center justify-center" : "relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 bg-surface border border-border-subtle p-1 flex items-center justify-center"}>
-                  <Image
+                  {selectedProduct.image && <Image
+                    unoptimized={detail}
                     src={selectedProduct.image}
                     alt={selectedProduct.title}
                     fill
                     sizes="72px"
                     className="object-contain"
-                  />
+                  />}
                 </div>
 
                 {/* Text Block (Figma: Frame 872x70) */}
@@ -556,15 +614,17 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                   <label className="text-[16px] text-text-secondary [font-weight:325]">ظرفیت</label>
                   <div className="relative">
                     <select
+                      disabled={detail}
                       aria-label="ظرفیت"
                       value={capacity}
                       onChange={(e) => setCapacity(e.target.value)}
                       className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] bg-surface text-text-primary appearance-none cursor-pointer focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                       dir="rtl"
                     >
-                      <option value="۲۵۶ گیگابایت">۲۵۶ گیگابایت</option>
-                      <option value="۵۱۲ گیگابایت">۵۱۲ گیگابایت</option>
-                      <option value="۱ ترابایت">۱ ترابایت</option>
+                      {detail && <option value={capacity}>{capacity}</option>}
+                      <option hidden={detail} value="۲۵۶ گیگابایت">۲۵۶ گیگابایت</option>
+                      <option hidden={detail} value="۵۱۲ گیگابایت">۵۱۲ گیگابایت</option>
+                      <option hidden={detail} value="۱ ترابایت">۱ ترابایت</option>
                     </select>
                     <ChevronDownIcon
                       size={20}
@@ -578,15 +638,17 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                   <label className="text-[16px] text-text-secondary [font-weight:325]">رنگ</label>
                   <div className="relative">
                     <select
+                      disabled={detail}
                       aria-label="رنگ"
                       value={color}
                       onChange={(e) => setColor(e.target.value)}
                       className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] bg-surface text-text-primary appearance-none cursor-pointer focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                       dir="rtl"
                     >
-                      <option value="زرد تیتانیوم">زرد تیتانیوم</option>
-                      <option value="مشکی ذغالی">مشکی ذغالی</option>
-                      <option value="خاکستری تیتانیوم">خاکستری تیتانیوم</option>
+                      {detail && <option value={color}>{color}</option>}
+                      <option hidden={detail} value="زرد تیتانیوم">زرد تیتانیوم</option>
+                      <option hidden={detail} value="مشکی ذغالی">مشکی ذغالی</option>
+                      <option hidden={detail} value="خاکستری تیتانیوم">خاکستری تیتانیوم</option>
                     </select>
                     <ChevronDownIcon
                       size={20}
@@ -599,7 +661,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                 <div className="flex flex-col gap-2">
                   <label className="text-[16px] text-text-secondary [font-weight:325]">گارانتی</label>
                   <div className="relative">
-                    <select
+                    {detail ? <input aria-label="گارانتی" value={warranty} onChange={event => setWarranty(event.target.value)} className="w-full h-12 rounded-xl border border-border-default px-4 bg-surface" /> : <select
                       aria-label="گارانتی"
                       value={warranty}
                       onChange={(e) => setWarranty(e.target.value)}
@@ -609,7 +671,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                       <option value="۲ ساله آونگ">۲ ساله آونگ</option>
                       <option value="۱۸ماهه شرکت آوای پارس">۱۸ماهه شرکت آوای پارس</option>
                       <option value="گارانتی شرکتی">گارانتی شرکتی</option>
-                    </select>
+                    </select>}
                     <ChevronDownIcon
                       size={20}
                       className="absolute left-4 top-1/2 -translate-y-1/2 text-text-primary pointer-events-none"
@@ -821,7 +883,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
             <div className="w-full h-10 rounded-lg bg-success-strong/10 px-4 flex items-center justify-center gap-2 text-right">
               <ChartLineDownSquareIcon size={24} className="text-success-strong" />
               <span className="text-[16px] [font-weight:325] text-success-strong">
-                اطلاعات قیمت سایر فروشندگان در دسترس نیست.
+                {detail && variant.competitor_price != null ? "کم ترین قیمت اعلام شده توسط سایر فروشندگان " + formatPrice(Number(variant.competitor_price) / 10) + " تومان" : "اطلاعات قیمت سایر فروشندگان در دسترس نیست."}
               </span>
             </div>
           </section>
@@ -856,17 +918,19 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                     <label className="text-[16px] text-text-secondary [font-weight:325]">شعبه</label>
                     <div className="relative">
                       <select
+                        disabled={detail}
                         aria-label="شعبه"
                         defaultValue={branch.name}
                         onChange={(event) => setBranches((previous) => previous.map((item) => item.id === branch.id ? { ...item, name: event.target.value } : item))}
                         className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] text-text-primary bg-surface appearance-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer"
                         dir="rtl"
                       >
-                        <option value="تهران مرکزی">تهران مرکزی</option>
-                        <option value="تهران ونک">تهران ونک</option>
-                        <option value="تهران غرب">تهران غرب</option>
-                        <option value="اصفهان">اصفهان</option>
-                        <option value="شیراز">شیراز</option>
+                        {detail && <option value={branch.name}>{branch.name}</option>}
+                        <option hidden={detail} value="تهران مرکزی">تهران مرکزی</option>
+                        <option hidden={detail} value="تهران ونک">تهران ونک</option>
+                        <option hidden={detail} value="تهران غرب">تهران غرب</option>
+                        <option hidden={detail} value="اصفهان">اصفهان</option>
+                        <option hidden={detail} value="شیراز">شیراز</option>
                         {branch.postalCode && !["تهران مرکزی", "تهران ونک", "تهران غرب", "اصفهان", "شیراز"].includes(branch.name) && <option value={branch.name}>{branch.name}</option>}
                       </select>
                       <ChevronDownIcon
@@ -892,7 +956,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                   </div>
 
                   {/* Far Left: Trash icon (Figma: trash 16x16 @ 16,50 fill:#ef4444) */}
-                  <div className={detail && branch.id <= 2 ? "hidden shrink-0" : "pt-7 shrink-0"}>
+                  <div className={detail ? "hidden shrink-0" : "pt-7 shrink-0"}>
                     <button
                       type="button"
                       onClick={() => handleRemoveBranch(branch.id)}
@@ -918,6 +982,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
               {/* Left: Add Branch Button (Figma: Action 168x50 @ 0,0 r:12 fill:#ffffff stroke:#e5e7eb) */}
               <button
                 type="button"
+                disabled={locked || saving}
                 onClick={handleAddBranch}
                 className={`h-[50px] px-6 rounded-xl border border-border-default bg-surface text-primary text-[16px] [font-weight:325] hover:bg-surface-subtle transition-colors flex items-center gap-2 cursor-pointer ${detail ? "max-lg:w-full max-lg:justify-center" : ""}`}
               >
@@ -1003,13 +1068,16 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                   </label>
                   <div className="relative">
                     <select
+                      value={detail ? preparation : undefined}
+                      onChange={event => setPreparation(Number(event.target.value))}
                       aria-label="زمان آماده‌سازی برای تحویل"
                       className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] bg-surface text-text-primary appearance-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer"
                       dir="rtl"
                     >
-                      <option>همان روز · در ساعات کاری شعبه</option>
-                      <option>آماده‌سازی: ۱ روز کاری</option>
-                      <option>آماده‌سازی: ۲ روز کاری</option>
+                      <option value="0">همان روز · در ساعات کاری شعبه</option>
+                      <option value="1">آماده‌سازی: ۱ روز کاری</option>
+                      <option value="2">آماده‌سازی: ۲ روز کاری</option>
+                      {detail && preparation > 2 && <option value={preparation}>{preparation} روز کاری</option>}
                     </select>
                     <ChevronDownIcon
                       size={20}
@@ -1050,13 +1118,16 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                     </label>
                     <div className="relative">
                       <select
+                        value={detail ? preparation : undefined}
+                        onChange={event => setPreparation(Number(event.target.value))}
                         aria-label="آماده‌سازی و ارسال"
                         className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] bg-surface text-text-primary appearance-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer"
                         dir="rtl"
                       >
-                        <option>۱ روز کاری</option>
-                        <option>ارسال تا ۲۴ ساعت</option>
-                        <option>ارسال همان روز</option>
+                        <option value="1">۱ روز کاری</option>
+                        <option value="2">۲ روز کاری</option>
+                        <option value="0">ارسال همان روز</option>
+                        {detail && preparation > 2 && <option value={preparation}>{preparation} روز کاری</option>}
                       </select>
                       <ChevronDownIcon
                         size={20}
@@ -1070,13 +1141,17 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                     <label className="text-[16px] text-text-secondary [font-weight:325]">روش ارسال</label>
                     <div className="relative">
                       <select
+                        value={detail ? shippingMethod : undefined}
+                        onChange={event => setShippingMethod(event.target.value)}
                         aria-label="روش ارسال"
                         className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] bg-surface text-text-primary appearance-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer"
                         dir="rtl"
                       >
-                        <option>پست پیشتاز</option>
-                        <option>تیپاکس</option>
-                        <option>پیک اختصاصی</option>
+                        {detail && <option value="">انتخاب روش ارسال</option>}
+                        {detail && product.shipping_methods.map(method => <option key={method.id} value={method.id}>{method.name}</option>)}
+                        <option hidden={detail}>پست پیشتاز</option>
+                        <option hidden={detail}>تیپاکس</option>
+                        <option hidden={detail}>پیک اختصاصی</option>
                       </select>
                       <ChevronDownIcon
                         size={20}
@@ -1209,8 +1284,8 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
           </div>}
           {detail && <footer className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-2 lg:flex-row">
-              <button type="button" onClick={() => toast.error("ذخیره تغییرات به سرویس متصل نشده است؛ تغییری در حساب ثبت نشد.")} className="h-12 rounded-xl bg-primary px-6 text-text-on-primary hover:bg-primary-600">ذخیره تغییرات</button>
-              <button type="button" onClick={onChangeStatus} className="h-12 rounded-xl border border-border-default bg-surface px-6 text-text-secondary hover:bg-surface-subtle">تغییر وضعیت محصول</button>
+              <button type="button" disabled={locked || saving} onClick={saveDetail} className="h-12 rounded-xl bg-primary px-6 text-text-on-primary hover:bg-primary-600">ذخیره تغییرات</button>
+              <button type="button" disabled={locked || saving} onClick={onChangeStatus} className="h-12 rounded-xl border border-border-default bg-surface px-6 text-text-secondary hover:bg-surface-subtle">تغییر وضعیت محصول</button>
             </div>
             <Link href="/seller/products" className="flex h-12 items-center justify-center rounded-xl border border-border-default bg-surface px-6 text-text-secondary hover:bg-surface-subtle">انصراف</Link>
           </footer>}
@@ -1218,19 +1293,22 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
             <DialogContent dir="rtl" overlayClassName="theme-new yekan-bakh-ui" className="theme-new yekan-bakh-ui max-w-lg bg-surface [&>button]:left-4 [&>button]:right-auto">
               <DialogHeader>
                 <DialogTitle>افزودن شعبه</DialogTitle>
-                <DialogDescription>لطفاً نام و آدرس شعبه را جهت مدیریت موجودی محصول ثبت کنید</DialogDescription>
+                <DialogDescription>{detail ? "شعبه موجود را برای عرضه این تنوع انتخاب کنید." : "لطفاً نام و آدرس شعبه را جهت مدیریت موجودی محصول ثبت کنید"}</DialogDescription>
               </DialogHeader>
               <form onSubmit={submitBranch} className="flex flex-col gap-5 border-t border-border-subtle pt-5">
                 <label className="flex flex-col gap-2 text-small text-text-secondary">
                   <span>نام شعبه <span className="text-error">*</span></span>
-                  <input required value={branchName} onChange={(event) => setBranchName(event.target.value)} placeholder="نام شعبه را بنویسید" className="h-14 rounded-xl border border-border-default bg-surface px-3 text-text-primary placeholder:text-text-disabled" />
+                  {detail ? <select required value={branchName} onChange={event => setBranchName(event.target.value)} className="h-14 rounded-xl border border-border-default bg-surface px-3 text-text-primary">
+                    <option value="">انتخاب شعبه</option>
+                    {availableStores.map(store => <option key={store.id} value={store.id}>{store.name}</option>)}
+                  </select> : <input required value={branchName} onChange={(event) => setBranchName(event.target.value)} placeholder="نام شعبه را بنویسید" className="h-14 rounded-xl border border-border-default bg-surface px-3 text-text-primary placeholder:text-text-disabled" />}
                 </label>
-                <label className="flex flex-col gap-2 text-small text-text-secondary">
+                {!detail && <label className="flex flex-col gap-2 text-small text-text-secondary">
                   <span>آدرس شعبه <span className="text-error">*</span></span>
                   <input required inputMode="numeric" value={branchPostalCode} onChange={(event) => setBranchPostalCode(event.target.value)} placeholder="کد پستی شعبه" className="h-14 rounded-xl border border-border-default bg-surface px-3 text-text-primary placeholder:text-text-disabled" />
-                </label>
+                </label>}
                 <div className="grid grid-cols-2 gap-3 pt-4">
-                  <button type="submit" className="h-12 rounded-xl bg-primary text-text-on-primary">افزودن شعبه</button>
+                  <button type="submit" disabled={saving} className="h-12 rounded-xl bg-primary text-text-on-primary">افزودن شعبه</button>
                   <button type="button" onClick={() => setBranchDialogOpen(false)} className="h-12 rounded-xl border border-border-default text-text-secondary">انصراف</button>
                 </div>
               </form>

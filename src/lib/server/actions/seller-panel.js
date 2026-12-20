@@ -64,6 +64,14 @@ export async function getSellerProducts(params) {
   return requestPanel("GET", "/products", { params });
 }
 
+export async function attachSellerInventory(data) {
+  return requestPanel("POST", "/inventories", { data });
+}
+
+export async function updateSellerInventories(inventories) {
+  return requestPanel("PATCH", "/inventories", { data: { inventories } });
+}
+
 export async function updateSellerInventory(inventory, data) {
   return requestPanel("PATCH", itemPath("/inventories", inventory), { data });
 }
