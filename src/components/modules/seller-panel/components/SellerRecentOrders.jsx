@@ -247,11 +247,11 @@ function SellerRecentOrders({ orders }) {
                         else element.scrollTop += event.key === "ArrowDown" ? 58 : -58;
                       }
                     }}
-                    className="absolute left-0 top-0 bottom-0 w-3 cursor-grab touch-none"
+                    className="group absolute left-0 top-0 bottom-0 w-3 cursor-grab touch-none outline-none focus:outline-none focus-visible:outline-none"
                   >
                     <span className="absolute left-0 top-0 h-full w-[2px] bg-primary-50" />
                     <span
-                      className="absolute left-0 w-[2px] bg-primary-400"
+                      className="absolute left-0 w-[2px] bg-primary-400 group-focus-visible:w-1 group-focus-visible:bg-primary"
                       style={{ height: `${scrollMetrics.thumbSize * 100}%`, top: `${scrollMetrics.progress * (1 - scrollMetrics.thumbSize) * 100}%` }}
                     />
                   </div>}
@@ -301,8 +301,9 @@ function SellerRecentOrders({ orders }) {
                           {/* Order Status Badge */}
                           <div className="flex w-[100px] shrink-0 justify-start" dir="ltr">
                             <span
+                              dir="rtl"
                               className={`
-                          h-[26px] ${order.status.desktopWidth || "lg:w-[100px]"} rounded-md px-3 py-1 flex items-center justify-center text-caption leading-[18px] [font-weight:325]
+                          h-[26px] ${order.status.desktopWidth || (order.status.mobileWidth === "w-auto" ? "w-max min-w-[100px]" : "lg:w-[100px]")} shrink-0 whitespace-nowrap rounded-md px-3 py-1 flex items-center justify-center text-center text-caption leading-[18px] [font-weight:325]
                           ${order.status.bg} ${order.status.color}
                         `}
                             >
