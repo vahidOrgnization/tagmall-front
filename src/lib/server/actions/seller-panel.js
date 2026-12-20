@@ -60,6 +60,10 @@ export async function generateSellerOrderLabels(order) {
 }
 
 
+export async function requestSellerProductEdit(product) {
+  return requestPanel("POST", itemPath("/products", product, "/edit-request"));
+}
+
 export async function getSellerProducts(params) {
   return requestPanel("GET", "/products", { params });
 }

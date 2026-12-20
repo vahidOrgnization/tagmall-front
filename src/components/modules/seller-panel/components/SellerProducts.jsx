@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   PlusSimpleIcon,
@@ -10,13 +9,14 @@ import {
   MessagesTextIcon,
   CursorClickIcon,
   CloseIcon,
-  BarcodeReadIcon,
   ListIcon,
   HintIcon,
   StrokeSearchIcon,
 } from "@/icons";
 import { Input } from "@/components/ui/input";
 import SellerHeader from "./SellerHeader";
+import SellerProductThumbnail from "./SellerProductThumbnail";
+import SellerProductStatusDialog from "./SellerProductStatusDialog";
 import { ProductMetricsDialog } from "./SellerProductMetrics";
 import { getSellerProductImage } from "@/lib/client/sellerSummaryProducts";
 import { getSellerProducts } from "@/lib/server/actions/seller-panel";
@@ -57,6 +57,8 @@ const SORTS = ["جدیدترین", "ارزان‌ترین", "گران‌ترین
 
 function SellerProducts() {
   const [sourceProducts, setSourceProducts] = useState([]);
+  const [statusProduct, setStatusProduct] = useState(null);
+  const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   useEffect(() => {
@@ -85,7 +87,7 @@ function SellerProducts() {
     }
     load();
     return () => { active = false; };
-  }, []);
+  }, [revision]);
   const [metricsProduct, setMetricsProduct] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSort, setSelectedSort] = useState("جدیدترین");
@@ -219,7 +221,7 @@ function SellerProducts() {
 
       {/* 2. Filters & Search Bar */}
       {/* Desktop Filter Bar (Figma Node: 44:44046) */}
-      <div className="hidden min-[1400px]:flex h-[72px] bg-surface rounded-2xl p-4 border border-border-subtle shadow-card items-center justify-between gap-3">
+      <div className="hidden min-[1400px]:flex h-[72px] bg-surface rounded-xl p-4 items-center justify-between gap-3">
         {/* Right side in RTL: Search Input (Figma Node: 44:44052 x=636) */}
         <div className="relative flex-1 min-w-0">
           <Input
@@ -441,27 +443,18 @@ function SellerProducts() {
           <span className="font-semibold text-text-primary">
             لیست محصولات من
           </span>
-          <span className="text-[12px] text-text-muted">{filteredProducts.length.toLocaleString("fa-IR")} کالا</span>
+          <span className="text-[12px] text-text-muted">{filteredProducts.length ? ((currentPage - 1) * 8 + 1).toLocaleString("fa-IR") : "۰"} تا {Math.min(currentPage * 8, filteredProducts.length).toLocaleString("fa-IR")} از {filteredProducts.length.toLocaleString("fa-IR")} کالا</span>
         </div>
 
         {/* Product Cards */}
         {pageProducts.map((product) => (
           <div
             key={`mobile-${product.id}`}
-            className="bg-surface rounded-xl p-3.5 border border-border-subtle shadow-card flex flex-col gap-3"
+            className="bg-surface rounded-xl p-3.5 flex flex-col gap-3"
           >
             {/* Row 1: Image on RIGHT (Figma: x=266), Title & SKU on LEFT (Figma: x=0) */}
             <div className="flex items-start gap-3">
-              <div className="relative w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-surface border border-border-subtle shadow-xs">
-                {product.image ? <Image
-                  src={product.image}
-                  unoptimized
-                  alt={product.title}
-                  fill
-                  sizes="64px"
-                  className="object-cover"
-                /> : <BarcodeReadIcon size={24} className="m-auto text-text-muted" />}
-              </div>
+              <SellerProductThumbnail src={product.image} alt={product.title} className="size-16 ring-1 ring-inset ring-border-default" sizes="64px" cover />
 
               <div className="flex-1 min-w-0 flex flex-col gap-1 text-right">
                 <h3 className="text-[14px] [font-weight:325] text-text-primary line-clamp-2 leading-[22px]">
@@ -479,11 +472,11 @@ function SellerProducts() {
                 {product.category}
               </span>
 
-              <span
+              <button type="button" onClick={() => setStatusProduct(product)} aria-label={`تغییر وضعیت ${product.title}`}
                 className={`h-[26px] px-2.5 rounded-md whitespace-nowrap text-[12px] [font-weight:325] flex items-center justify-center ${product.status.bg} ${product.status.color}`}
               >
                 {product.status.label}
-              </span>
+              </button>
             </div>
 
             {/* Row 3: Price range on RIGHT (Figma: x=107), Stock on LEFT (Figma: x=10) */}
@@ -551,7 +544,7 @@ function SellerProducts() {
       <div className="min-[1400px]:hidden rounded-xl bg-surface px-3 pb-3">{pagination}</div>
 
       {/* 4. Desktop Products Table (Figma Node: 44:44055) */}
-      <div className="hidden min-[1400px]:block bg-surface rounded-2xl p-6 border border-border-subtle shadow-card">
+      <div className="hidden min-[1400px]:block bg-surface rounded-card p-6">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-[18px] leading-[28px] [font-weight:600] text-text-primary">لیست محصولات من</h2>
           <Link href="/seller/products/new" className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-small [font-weight:450] text-text-on-primary hover:bg-primary-600">
@@ -577,16 +570,7 @@ function SellerProducts() {
             >
               {/* Product Info & Thumb */}
               <div className="flex items-center gap-3 overflow-hidden pr-2">
-                <div className="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-surface border border-border-subtle shadow-xs">
-                  {product.image ? <Image
-                    src={product.image}
-                  unoptimized
-                    alt={product.title}
-                    fill
-                    sizes="44px"
-                    className="object-cover"
-                  /> : <BarcodeReadIcon size={24} className="m-auto text-text-muted" />}
-                </div>
+                <SellerProductThumbnail src={product.image} alt={product.title} className="size-11 rounded-md ring-1 ring-inset ring-border-default" sizes="44px" cover />
                 <div className="flex flex-col gap-0.5 truncate text-right">
                   <span className="text-[14px] leading-[22px] [font-weight:325] text-text-primary truncate">
                     {product.title}
@@ -619,11 +603,11 @@ function SellerProducts() {
 
               {/* Status */}
               <div className="flex items-center justify-center">
-                <span
+                <button type="button" onClick={() => setStatusProduct(product)} aria-label={`تغییر وضعیت ${product.title}`}
                   className={`h-[26px] w-[100px] whitespace-nowrap rounded-md text-[12px] leading-[18px] [font-weight:325] inline-flex items-center justify-center ${product.status.bg} ${product.status.color}`}
                 >
                   {product.status.label}
-                </span>
+                </button>
               </div>
 
               {/* Operations (3 icons matching Figma: cursor-click on RIGHT (x=88), messages-text in MIDDLE (x=44), pen-line on LEFT (x=0)) */}
@@ -850,6 +834,7 @@ function SellerProducts() {
           </div>
         </div>
       )}
+      {statusProduct && <SellerProductStatusDialog product={statusProduct} onOpenChange={open => !open && setStatusProduct(null)} onSaved={() => setRevision(value => value + 1)} />}
       <ProductMetricsDialog product={metricsProduct || undefined} open={Boolean(metricsProduct)} onOpenChange={(open) => !open && setMetricsProduct(null)} />
     </div>
   );
