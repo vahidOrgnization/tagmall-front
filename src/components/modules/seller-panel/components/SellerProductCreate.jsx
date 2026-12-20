@@ -2,6 +2,17 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import toast from "react-hot-toast";
+import { toEnglishNumber } from "@/lib/client/utils";
+import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -10,6 +21,7 @@ import {
   PlusIcon,
   ChartLineDownSquareIcon,
   CheckCircleIcon,
+  GridSquareCircleIcon,
   HintIcon,
 } from "@/icons";
 
@@ -94,20 +106,27 @@ const DRAFT_PRODUCTS = [
   },
 ];
 
-function SellerProductCreate() {
+function SellerProductCreate({ detail = false, product, productStatus = "فعال", onChangeStatus }) {
+  const session = useSellerSession();
   // Phase 1: 'search' (Figma Node: 44:45285) vs Phase 2: 'configure' (Figma Node: 44:45502)
-  const [activeStep, setActiveStep] = useState("search");
+  const [activeStep, setActiveStep] = useState(detail ? "configure" : "search");
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("گوشی موبایل سامسونگ Galaxy S24 Ultra");
-  const [showDraftsEmpty, setShowDraftsEmpty] = useState(false);
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  const results = SEARCH_RESULTS.filter((item) =>
+    `${item.title} ${item.code} ${item.category}`.toLowerCase().includes(appliedSearch.trim().toLowerCase()),
+  );
 
   // Configure Form State (Screen 2)
-  const [selectedProduct, setSelectedProduct] = useState(SEARCH_RESULTS[1]);
+  const [selectedProduct, setSelectedProduct] = useState(() => product ? {
+    ...product, code: `شناسه محصول: ${product.code}`,
+  } : SEARCH_RESULTS[1]);
   const [capacity, setCapacity] = useState("۲۵۶ گیگابایت");
   const [color, setColor] = useState("زرد تیتانیوم");
   const [warranty, setWarranty] = useState("۲ ساله آونگ");
-  const [authenticity, setAuthenticity] = useState("اصل"); // اصل vs غیر اصل
+  const [authenticity, setAuthenticity] = useState(detail ? "غیر اصل" : "اصل");
 
   // Pricing State
   const [pricingType, setPricingType] = useState("free"); // free, printed, regulatory
@@ -118,6 +137,9 @@ function SellerProductCreate() {
     { id: 1, name: "تهران مرکزی", stock: "۳" },
     { id: 2, name: "تهران ونک", stock: "۲" },
   ]);
+  const [branchDialogOpen, setBranchDialogOpen] = useState(false);
+  const [branchName, setBranchName] = useState("");
+  const [branchPostalCode, setBranchPostalCode] = useState("");
 
   // Delivery & Sale Method State
   const [saleMethod, setSaleMethod] = useState("in_person"); // online, in_person, both
@@ -125,13 +147,28 @@ function SellerProductCreate() {
   const [onlineCommitment, setOnlineCommitment] = useState(true);
 
   const handleSelectProduct = (product) => {
+    setDraftsOpen(false);
     setSelectedProduct(product);
     setActiveStep("configure");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleAddBranch = () => {
-    setBranches((prev) => [...prev, { id: Date.now(), name: "شعبه جدید", stock: "۰" }]);
+    setBranchName("");
+    setBranchPostalCode("");
+    setBranchDialogOpen(true);
+  };
+
+  const submitBranch = (event) => {
+    event.preventDefault();
+    if (!branchName.trim() || !/^\d{10}$/.test(toEnglishNumber(branchPostalCode).trim())) {
+      toast.error("نام شعبه و کد پستی ۱۰ رقمی را وارد کنید.");
+      return;
+    }
+    setBranches((previous) => [...previous, {
+      id: Date.now(), name: branchName.trim(), postalCode: branchPostalCode, stock: "۰",
+    }]);
+    setBranchDialogOpen(false);
   };
 
   const handleRemoveBranch = (id) => {
@@ -142,21 +179,21 @@ function SellerProductCreate() {
 
   return (
     <div
-      className="w-full flex-1 flex flex-col px-4 sm:px-6 lg:px-10 py-6 lg:py-10 pb-24 lg:pb-12 max-w-[1440px] mx-auto gap-6 select-text"
+      className={detail ? "w-full flex flex-col gap-3 select-text" : "w-full flex-1 flex flex-col px-4 sm:px-6 lg:px-10 py-6 lg:py-10 pb-24 lg:pb-12 max-w-[1440px] mx-auto gap-6 select-text"}
       dir="rtl"
     >
       {/* Top Header Bar (Desktop - Figma Node: 44:45287) */}
-      <header className="hidden lg:flex items-center justify-between">
+      {!detail && <header className="hidden lg:flex items-center justify-between">
         <div className="flex flex-col gap-1 text-right">
-          <h1 className="text-[22px] leading-[30px] font-semibold text-text-primary">
+          <h1 className="text-[22px] leading-[30px] [font-weight:450] text-text-primary">
             پنل فروشگاه تگ مال
           </h1>
           <p className="text-[12px] leading-[18px] text-text-muted">
-            امروز ۳۰ مرداد ماه ۱۴۰۵ ساعت ۱۲:۲۴
+            {session?.summary?.server_time?.jalali_formatted}
           </p>
         </div>
 
-      </header>
+      </header>}
 
       {/* ========================================================================= */}
       {/* SCREEN 1: Search & Select Product (Figma Node: 44:45285) */}
@@ -173,7 +210,7 @@ function SellerProductCreate() {
               </div>
 
               {/* Title on the LEFT of Icon in RTL (Figma: TEXT @ 813,9) */}
-              <h2 className="text-[16px] leading-[26px] font-normal text-text-primary">
+              <h2 className="text-[16px] leading-[26px] [font-weight:325] text-text-primary">
                 جست‌وجوی محصول
               </h2>
             </div>
@@ -182,7 +219,10 @@ function SellerProductCreate() {
             <div className="w-full h-px bg-surface-muted mt-4 mb-4" />
 
             {/* SearchRow: Input on Right, Button on Left in RTL */}
-            <div className="flex items-center gap-3 w-full">
+            <form className="flex items-center gap-3 w-full" onSubmit={(event) => {
+              event.preventDefault();
+              setAppliedSearch(searchQuery);
+            }}>
               {/* SearchBarContainer (Figma: 903x50 @ 101,0 r:16 fill:#f9fafb) */}
               <div className="relative flex-1">
                 <input
@@ -198,12 +238,12 @@ function SellerProductCreate() {
 
               {/* Search Button on far left (Figma: Frame 89x50 @ 0,0 r:12 fill:#f9fafb) */}
               <button
-                type="button"
-                className="w-[89px] h-[50px] rounded-xl bg-surface-subtle text-text-muted text-[16px] font-normal hover:bg-primary-50 hover:text-primary transition-colors shrink-0 flex items-center justify-center cursor-pointer"
+                type="submit"
+                className="w-[89px] h-[50px] rounded-xl bg-surface-subtle text-text-muted text-[16px] [font-weight:325] hover:bg-primary-50 hover:text-primary transition-colors shrink-0 flex items-center justify-center cursor-pointer"
               >
                 جست‌وجو
               </button>
-            </div>
+            </form>
           </div>
 
           {/* Section 2: Search Results Grid (6 Results) */}
@@ -211,15 +251,15 @@ function SellerProductCreate() {
             {/* ResultsHeader (Figma: 1004x26) */}
             <div className="flex items-center justify-between">
               {/* Right: نتایج جست‌وجو (size 16, weight 325, #1a1a2e) */}
-              <h3 className="text-[16px] font-normal text-text-primary">نتایج جست‌وجو</h3>
+              <h3 className="text-[16px] [font-weight:325] text-text-primary">نتایج جست‌وجو</h3>
 
               {/* Left: ۶ نتیجه (size 14, weight 325, #4a4a68) */}
-              <span className="text-[14px] text-text-secondary">۶ نتیجه</span>
+              <span className="text-[14px] text-text-secondary">{results.length.toLocaleString("fa-IR")} نتیجه</span>
             </div>
 
             {/* ResultsGrid (Figma: 3 columns, 2 rows, gap 16px) */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {SEARCH_RESULTS.map((product) => {
+              {results.map((product) => {
                 const isSelectedBorder = product.buttonType === "primary";
                 return (
                   <div
@@ -245,13 +285,13 @@ function SellerProductCreate() {
 
                       {/* Text on Left (Figma: Frame 208x96 @ 0,0) */}
                       <div className="flex-1 min-w-0 flex flex-col gap-1">
-                        <h4 className="text-[14px] leading-snug font-normal text-text-primary line-clamp-2">
+                        <h4 className="text-[14px] leading-[22px] [font-weight:325] text-text-primary line-clamp-2">
                           {product.title}
                         </h4>
-                        <span className="text-[14px] text-text-secondary font-normal">
+                        <span className="text-[14px] text-text-secondary [font-weight:325]">
                           {product.code}
                         </span>
-                        <span className="text-[14px] text-text-muted font-normal">
+                        <span className="text-[14px] text-text-muted [font-weight:325]">
                           {product.category}
                         </span>
                       </div>
@@ -262,7 +302,7 @@ function SellerProductCreate() {
                       <button
                         type="button"
                         onClick={() => handleSelectProduct(product)}
-                        className="w-full h-[46px] rounded-lg bg-primary text-white text-[14px] font-normal hover:bg-primary-600 transition-colors cursor-pointer"
+                        className="w-full h-[46px] rounded-lg bg-primary text-white text-small [font-weight:325] max-lg:text-body max-lg:leading-[22px] max-lg:[font-weight:325] hover:bg-primary-600 transition-colors cursor-pointer"
                       >
                         {product.buttonText}
                       </button>
@@ -270,7 +310,7 @@ function SellerProductCreate() {
                       <button
                         type="button"
                         onClick={() => handleSelectProduct(product)}
-                        className="w-full h-[50px] rounded-xl bg-success-strong text-white text-[16px] font-normal hover:bg-success transition-colors cursor-pointer"
+                        className="w-full h-[50px] rounded-xl bg-success-strong text-white text-small [font-weight:325] max-lg:text-body max-lg:leading-[22px] max-lg:[font-weight:325] hover:bg-success transition-colors cursor-pointer"
                       >
                         {product.buttonText}
                       </button>
@@ -278,7 +318,7 @@ function SellerProductCreate() {
                       <button
                         type="button"
                         onClick={() => handleSelectProduct(product)}
-                        className="w-full h-[46px] rounded-lg bg-surface-muted text-text-secondary text-[14px] font-normal hover:bg-border-default hover:text-text-primary transition-colors cursor-pointer"
+                        className="w-full h-[46px] rounded-lg bg-surface-muted text-text-secondary text-small [font-weight:325] max-lg:text-body max-lg:leading-[22px] max-lg:[font-weight:325] hover:bg-border-default hover:text-text-primary transition-colors cursor-pointer"
                       >
                         {product.buttonText}
                       </button>
@@ -287,6 +327,7 @@ function SellerProductCreate() {
                 );
               })}
             </div>
+            {!results.length && <p role="status" className="text-small text-text-muted">محصولی با این مشخصات پیدا نشد.</p>}
 
             {/* NoResultState Banner (Figma: 1004x110 @ 0,520 r:16 fill:#f9fafb stroke:#e5e7eb p:24) */}
             <div className="rounded-2xl bg-surface-subtle border border-dashed border-border-default p-6 min-h-[110px] flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -298,7 +339,7 @@ function SellerProductCreate() {
                 </div>
 
                 <div className="flex flex-col">
-                  <span className="text-[18px] leading-[28px] font-normal text-text-primary">
+                  <span className="text-[18px] leading-[28px] [font-weight:325] max-lg:text-body max-lg:[font-weight:325] text-text-primary">
                     محصول موردنظر را پیدا نکردید؟
                   </span>
                   <span className="text-[14px] leading-[22px] text-text-secondary mt-0.5">
@@ -310,7 +351,7 @@ function SellerProductCreate() {
               {/* Left block: Action Button (Figma: Frame 252x50 r:12 fill:#3d3183) */}
               <button
                 type="button"
-                className="h-[50px] px-6 rounded-xl bg-primary text-white text-[16px] font-normal flex items-center gap-2 hover:bg-primary-600 transition-colors shrink-0 cursor-pointer"
+                className="h-[50px] px-6 rounded-xl bg-primary text-white text-[16px] [font-weight:325] flex items-center gap-2 hover:bg-primary-600 transition-colors shrink-0 cursor-pointer"
               >
                 <MessageTextIcon size={24} />
                 <span>درخواست معرفی محصول</span>
@@ -327,13 +368,13 @@ function SellerProductCreate() {
                 <div className="w-11 h-11 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
                   <Image src="/assets/icons/seller/receipt-pen.svg" alt="" width={24} height={24} />
                 </div>
-                <h3 className="text-[16px] font-normal text-text-primary">محصولات پیش نویس شده</h3>
+                <h3 className="text-[16px] [font-weight:325] text-text-primary">محصولات پیش نویس شده</h3>
               </div>
 
               {/* The view-all action uses the primary link color. */}
               <button
                 type="button"
-                onClick={() => setShowDraftsEmpty(!showDraftsEmpty)}
+                onClick={() => setDraftsOpen(true)}
                 className="min-h-11 text-[12px] text-text-primary hover:text-primary transition-colors flex items-center gap-1 select-none cursor-pointer"
               >
                 <span>مشاهده همه</span>
@@ -342,7 +383,7 @@ function SellerProductCreate() {
             </div>
 
             {/* Draft Cards */}
-            {!showDraftsEmpty ? (
+            {DRAFT_PRODUCTS.length > 0 ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {DRAFT_PRODUCTS.map((draft) => (
                   <div
@@ -363,13 +404,13 @@ function SellerProductCreate() {
 
                       {/* Text on Left */}
                       <div className="flex-1 min-w-0 flex flex-col gap-1">
-                        <h4 className="text-[16px] font-normal text-text-primary leading-snug line-clamp-2">
+                        <h4 className="text-[16px] leading-[26px] [font-weight:325] text-text-primary line-clamp-2">
                           {draft.title}
                         </h4>
-                        <span className="text-[14px] text-text-secondary font-normal">
+                        <span className="text-[14px] text-text-secondary [font-weight:325]">
                           {draft.code}
                         </span>
-                        <span className="text-[14px] text-text-muted font-normal">
+                        <span className="text-[14px] text-text-muted [font-weight:325]">
                           {draft.category}
                         </span>
                       </div>
@@ -379,7 +420,7 @@ function SellerProductCreate() {
                     <button
                       type="button"
                       onClick={() => handleSelectProduct(draft)}
-                      className="w-full md:w-40 lg:w-full h-[46px] rounded-xl bg-surface-muted text-text-primary text-[16px] font-normal hover:bg-border-default transition-colors cursor-pointer shrink-0"
+                      className="w-full md:w-40 lg:w-full h-[46px] rounded-xl bg-surface-muted text-text-primary text-[16px] [font-weight:325] hover:bg-border-default transition-colors cursor-pointer shrink-0"
                     >
                       ادامه و تکمیل
                     </button>
@@ -389,12 +430,12 @@ function SellerProductCreate() {
             ) : null}
 
             {/* Empty Drafts State (Figma Node: 44:45374) */}
-            <div className="flex items-center gap-3 mt-2">
+            {DRAFT_PRODUCTS.length === 0 && <><div className="flex items-center gap-3 mt-2">
               <div className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
                 <Image src="/assets/icons/seller/receipt-pen.svg" alt="" width={24} height={24} />
               </div>
-              <h3 className="text-[16px] font-normal text-text-primary">محصولات پیش نویس شده</h3>
-            </div>
+              <h3 className="text-[16px] [font-weight:325] text-text-primary">محصولات پیش نویس شده</h3>
+            </div></>}
             <div className="flex flex-col items-center justify-center gap-3 text-center">
               <div className="relative w-44 h-36">
                 <Image
@@ -406,13 +447,29 @@ function SellerProductCreate() {
                   className="object-contain"
                 />
               </div>
-              <p className="text-[14px] text-text-muted font-normal">
+              <p className="text-[14px] text-text-muted [font-weight:325]">
                 محصولات پیش نویس شده وجود ندارد
               </p>
             </div>
           </div>
         </div>
       )}
+
+      <Dialog open={draftsOpen} onOpenChange={setDraftsOpen}>
+        <DialogContent dir="rtl" overlayClassName="theme-new yekan-bakh-ui" className="theme-new yekan-bakh-ui bg-surface">
+          <DialogHeader>
+            <DialogTitle>محصولات پیش‌نویس شده</DialogTitle>
+            <DialogDescription>پیش‌نویس موردنظر را برای ادامه انتخاب کنید.</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            {DRAFT_PRODUCTS.map((draft) => (
+              <button key={draft.id} type="button" onClick={() => handleSelectProduct(draft)} className="rounded-lg border border-border-default p-3 text-right text-small hover:bg-surface-subtle">
+                {draft.title} · {draft.code}
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* ========================================================================= */}
       {/* SCREEN 2: Configure & Submit Product (Figma Node: 44:45502) */}
@@ -422,32 +479,32 @@ function SellerProductCreate() {
           {/* ===================================================================== */}
           {/* Section 1: Product and authenticity (Figma: 1060x665 r:20 fill:#ffffff p:28) */}
           {/* ===================================================================== */}
-          <section className="bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs">
+          <section className={detail ? "bg-surface rounded-card p-4 lg:p-7 flex flex-col gap-4 lg:gap-6" : "bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs"}>
             {/* CardHeader (Figma: 1004x40) */}
             <div className="flex items-center justify-between">
               {/* Right: Icon 40x40 + "محصول انتخاب‌شده" (size 18, #1a1a2e) */}
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
-                  <CheckCircleIcon size={20} />
+                  {detail ? <GridSquareCircleIcon size={20} /> : <CheckCircleIcon size={20} />}
                 </div>
-                <h2 className="text-[18px] font-normal text-text-primary">محصول انتخاب‌شده</h2>
+                <h2 className="text-[18px] leading-[26px] [font-weight:450] text-text-primary lg:leading-[28px] lg:[font-weight:325]">{detail ? "محصول" : "محصول انتخاب‌شده"}</h2>
               </div>
 
               {/* Left: Change / Re-search Link */}
-              <button
+              {detail ? <span className="text-caption text-text-muted">آخرین به‌روزرسانی: ثبت نشده</span> : <button
                 type="button"
                 onClick={() => setActiveStep("search")}
-                className="text-[13px] text-primary hover:underline font-normal cursor-pointer"
+                className="text-[13px] text-primary hover:underline [font-weight:325] cursor-pointer"
               >
                 تغییر یا جست‌وجوی مجدد محصول
-              </button>
+              </button>}
             </div>
 
             {/* Selected product card (Figma: 1004x120 r:16 fill:#ffffff stroke:#e5e7eb p:24) */}
-            <div className="rounded-2xl border border-border-default p-6 flex items-center justify-between bg-surface">
+            <div className={detail ? "rounded-2xl border border-border-default p-3 lg:p-6 flex items-center justify-between bg-surface" : "rounded-2xl border border-border-default p-6 flex items-center justify-between bg-surface"}>
               <div className="flex items-center gap-4">
                 {/* Image 72x72 on Right (Figma: Rectangle 72x72 @ 884,0 r:12) */}
-                <div className="relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 bg-surface border border-border-subtle p-1 flex items-center justify-center">
+                <div className={detail ? "relative size-14 lg:size-18 rounded-xl overflow-hidden shrink-0 bg-surface p-1 flex items-center justify-center" : "relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 bg-surface border border-border-subtle p-1 flex items-center justify-center"}>
                   <Image
                     src={selectedProduct.image}
                     alt={selectedProduct.title}
@@ -459,15 +516,17 @@ function SellerProductCreate() {
 
                 {/* Text Block (Figma: Frame 872x70) */}
                 <div className="flex flex-col gap-1 text-right">
-                  <h3 className="text-[14px] font-normal text-text-primary leading-snug">
+                  <h3 className="text-[14px] [font-weight:325] text-text-primary leading-snug">
                     {selectedProduct.title}
                   </h3>
-                  <span className="text-[14px] text-text-secondary font-normal">
+                  <span className="text-[14px] text-text-secondary [font-weight:325]">
                     شناسه محصول: <bdi dir="ltr" className="inline-block whitespace-nowrap">{selectedProduct.code.split(": ")[1]}</bdi>
                   </span>
                 </div>
               </div>
+              {detail && <span className={`hidden rounded-lg px-3 py-2 text-small lg:inline-flex ${productStatus === "فعال" ? "bg-success-strong/10 text-success-strong" : "bg-error-light text-error"}`}>وضعیت محصول: {productStatus}</span>}
             </div>
+            {detail && <span className={`rounded-lg px-3 py-2 text-center text-small lg:hidden ${productStatus === "فعال" ? "bg-success-strong/10 text-success-strong" : "bg-error-light text-error"}`}>وضعیت محصول: {productStatus}</span>}
 
             {/* Section Divider (Figma: Section divider 1004x1 fill:#f3f4f6) */}
             <div className="w-full h-px bg-surface-muted" />
@@ -481,8 +540,8 @@ function SellerProductCreate() {
                 </div>
 
                 <div className="flex flex-col text-right">
-                  <h3 className="text-[18px] leading-[28px] font-normal text-text-primary">
-                    انتخاب تنوع محصول
+                  <h3 className="text-[18px] leading-[26px] [font-weight:450] text-text-primary lg:leading-[28px] lg:[font-weight:325]">
+                    {detail ? "تنوع محصول" : "انتخاب تنوع محصول"}
                   </h3>
                   <span className="text-[14px] leading-[22px] text-text-secondary mt-0.5">
                     اطلاعات این بخش برای خریدار نمایش داده می‌شود. انتخاب اصالت الزامی است.
@@ -493,8 +552,8 @@ function SellerProductCreate() {
               {/* Form Grid: 4 fields (Figma: Variation fields + Product declarations) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* 1. Capacity (Figma: Capacity field @ 514,0 on RIGHT in RTL) */}
-                <div className="flex flex-col gap-2">
-                  <label className="text-[16px] text-text-secondary font-normal">ظرفیت</label>
+                <div className={detail ? "order-2 flex flex-col gap-2 sm:order-none" : "flex flex-col gap-2"}>
+                  <label className="text-[16px] text-text-secondary [font-weight:325]">ظرفیت</label>
                   <div className="relative">
                     <select
                       aria-label="ظرفیت"
@@ -515,8 +574,8 @@ function SellerProductCreate() {
                 </div>
 
                 {/* 2. Color (Figma: Color field @ 0,0 on LEFT in RTL) */}
-                <div className="flex flex-col gap-2">
-                  <label className="text-[16px] text-text-secondary font-normal">رنگ</label>
+                <div className={detail ? "order-1 flex flex-col gap-2 sm:order-none" : "flex flex-col gap-2"}>
+                  <label className="text-[16px] text-text-secondary [font-weight:325]">رنگ</label>
                   <div className="relative">
                     <select
                       aria-label="رنگ"
@@ -538,7 +597,7 @@ function SellerProductCreate() {
 
                 {/* 3. Warranty (Figma: Form field Warranty @ 514,0 on RIGHT in RTL) */}
                 <div className="flex flex-col gap-2">
-                  <label className="text-[16px] text-text-secondary font-normal">گارانتی</label>
+                  <label className="text-[16px] text-text-secondary [font-weight:325]">گارانتی</label>
                   <div className="relative">
                     <select
                       aria-label="گارانتی"
@@ -560,10 +619,10 @@ function SellerProductCreate() {
 
                 {/* 4. Authenticity (Figma: Authenticity @ 0,0 on LEFT in RTL) */}
                 <div className="flex flex-col gap-2">
-                  <label className="text-[16px] text-text-secondary font-normal">
+                  <label className="text-[16px] text-text-secondary [font-weight:325]">
                     اصالت کالا (الزامی)
                   </label>
-                  <div className="flex items-center justify-end gap-6 h-12 px-4 rounded-xl border border-border-default bg-surface">
+                  <div className={detail ? "flex items-center justify-start gap-6 h-12" : "flex items-center justify-end gap-6 h-12 px-4 rounded-xl border border-border-default bg-surface"}>
                     <label className="flex items-center gap-2 cursor-pointer select-none">
                       <span className="text-[14px] text-text-primary">غیر اصل</span>
                       <input
@@ -592,13 +651,13 @@ function SellerProductCreate() {
               </div>
 
               {/* Help box: تنوع محصول مورد نظر را پیدا نکردید ؟ (Figma: 1004x110 r:16 fill:#f9fafb) */}
-              <div className="rounded-2xl bg-surface-subtle border border-border-default p-6 flex flex-col sm:flex-row items-center justify-between gap-4 mt-2">
+              {!detail && <div className="rounded-2xl bg-surface-subtle border border-border-default p-6 flex flex-col sm:flex-row items-center justify-between gap-4 mt-2">
                 <div className="flex items-center gap-3 text-right">
                   <div className="w-11 h-11 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
                     <HintIcon size={24} />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[18px] leading-[28px] font-normal text-text-primary">
+                    <span className="text-[18px] leading-[28px] [font-weight:325] text-text-primary">
                       تنوع محصول مورد نظر را پیدا نکردید ؟
                     </span>
                     <span className="text-[14px] leading-[22px] text-text-secondary mt-0.5">
@@ -609,25 +668,25 @@ function SellerProductCreate() {
 
                 <button
                   type="button"
-                  className="h-[50px] px-6 rounded-xl bg-primary text-white text-[16px] font-normal flex items-center gap-2 hover:bg-primary-600 transition-colors shrink-0 cursor-pointer"
+                  className="h-[50px] px-6 rounded-xl bg-primary text-white text-[16px] [font-weight:325] flex items-center gap-2 hover:bg-primary-600 transition-colors shrink-0 cursor-pointer"
                 >
                   <MessageTextIcon size={24} />
                   <span>درخواست معرفی تنوع</span>
                 </button>
-              </div>
+              </div>}
             </div>
           </section>
 
           {/* ===================================================================== */}
           {/* Section 2: Form section - قیمت‌گذاری (Figma: 1060x437 r:20 fill:#ffffff p:28) */}
           {/* ===================================================================== */}
-          <section className="bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs">
+          <section className={detail ? "bg-surface rounded-card p-4 lg:p-7 flex flex-col gap-4 lg:gap-6" : "bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs"}>
             <div className="flex items-start justify-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary font-medium text-[16px] flex items-center justify-center shrink-0">
                 ۲
               </div>
               <div className="flex flex-col text-right">
-                <h3 className="text-[18px] leading-[28px] font-normal text-text-primary">
+                <h3 className="text-[18px] leading-[26px] [font-weight:450] text-text-primary lg:leading-[28px] lg:[font-weight:325]">
                   قیمت‌گذاری
                 </h3>
                 <span className="text-[14px] leading-[22px] text-text-secondary mt-0.5">
@@ -642,14 +701,14 @@ function SellerProductCreate() {
               <button
                 type="button"
                 onClick={() => setPricingType("regulatory")}
-                className={`p-4 rounded-xl border text-right flex flex-col gap-2 transition-all cursor-pointer ${
+                className={`p-4 rounded-xl border text-right flex flex-col gap-2 transition-colors motion-reduce:transition-none cursor-pointer ${
                   pricingType === "regulatory"
                     ? "bg-primary-50 border-primary"
                     : "border-border-default bg-surface hover:border-border-hover"
                 }`}
               >
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-[16px] font-normal text-text-primary">
+                <div className={detail ? "flex w-full items-center gap-2 [&>span:last-child]:order-first" : "flex w-full items-center justify-between"}>
+                  <span className="text-[16px] [font-weight:325] text-text-primary">
                     قیمت مصوب نظارتی
                   </span>
                   <span
@@ -673,14 +732,14 @@ function SellerProductCreate() {
               <button
                 type="button"
                 onClick={() => setPricingType("printed")}
-                className={`p-4 rounded-xl border text-right flex flex-col gap-2 transition-all cursor-pointer ${
+                className={`p-4 rounded-xl border text-right flex flex-col gap-2 transition-colors motion-reduce:transition-none cursor-pointer ${
                   pricingType === "printed"
                     ? "bg-primary-50 border-primary"
                     : "border-border-default bg-surface hover:border-border-hover"
                 }`}
               >
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-[16px] font-normal text-text-primary">
+                <div className={detail ? "flex w-full items-center gap-2 [&>span:last-child]:order-first" : "flex w-full items-center justify-between"}>
+                  <span className="text-[16px] [font-weight:325] text-text-primary">
                     قیمت مصوب روی کالا
                   </span>
                   <span
@@ -704,15 +763,15 @@ function SellerProductCreate() {
               <button
                 type="button"
                 onClick={() => setPricingType("free")}
-                className={`p-4 rounded-xl border text-right flex flex-col gap-2 transition-all cursor-pointer ${
+                className={`p-4 rounded-xl border text-right flex flex-col gap-2 transition-colors motion-reduce:transition-none cursor-pointer ${
                   pricingType === "free"
                     ? "bg-primary-50 border-primary-200"
                     : "border-border-default bg-surface hover:border-border-hover"
                 }`}
               >
-                <div className="flex items-center justify-between w-full">
+                <div className={detail ? "flex w-full items-center gap-2 [&>span:last-child]:order-first" : "flex w-full items-center justify-between"}>
                   <span
-                    className={`text-[16px] font-normal ${
+                    className={`text-[16px] [font-weight:325] ${
                       pricingType === "free" ? "text-primary" : "text-text-primary"
                     }`}
                   >
@@ -738,7 +797,7 @@ function SellerProductCreate() {
 
             {/* Price Input (Figma: Form field 327x108 @ 677,0 on RIGHT in RTL) */}
             <div className="flex flex-col gap-2 max-w-sm ml-auto w-full">
-              <label className="text-[16px] text-text-secondary font-normal">
+              <label className="text-[16px] text-text-secondary [font-weight:325]">
                 قیمت فروش (الزامی) · تومان
               </label>
               <input
@@ -747,7 +806,7 @@ function SellerProductCreate() {
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
                 placeholder="مبلغ را به تومان وارد کنید"
-                className="w-full h-12 rounded-xl border border-border-default px-4 text-right text-[16px] text-text-primary font-normal focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                className="w-full h-12 rounded-xl border border-border-default px-4 text-right text-[16px] text-text-primary [font-weight:325] focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                 dir="rtl"
               />
               <span className="text-[12px] text-text-muted">
@@ -760,9 +819,9 @@ function SellerProductCreate() {
 
             {/* Competitor Price Alert Banner (Figma: status-badge 1004x40 r:8 fill:#108981 with 0.1 opacity) */}
             <div className="w-full h-10 rounded-lg bg-success-strong/10 px-4 flex items-center justify-center gap-2 text-right">
-              <ChartLineDownSquareIcon size={24} color="#108981" />
-              <span className="text-[16px] font-normal text-success-strong">
-                کم ترین قیمت اعلام شده توسط سایر فروشندگان ۲۳.۰۰۰.۰۰۰ تومان
+              <ChartLineDownSquareIcon size={24} className="text-success-strong" />
+              <span className="text-[16px] [font-weight:325] text-success-strong">
+                اطلاعات قیمت سایر فروشندگان در دسترس نیست.
               </span>
             </div>
           </section>
@@ -770,13 +829,13 @@ function SellerProductCreate() {
           {/* ===================================================================== */}
           {/* Section 3: Form section - موجودی در شعب (Figma: 1060x478 r:20 fill:#ffffff p:28) */}
           {/* ===================================================================== */}
-          <section className="bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs">
+          <section className={detail ? "bg-surface rounded-card p-4 lg:p-7 flex flex-col gap-4 lg:gap-6" : "bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs"}>
             <div className="flex items-start justify-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary font-medium text-[16px] flex items-center justify-center shrink-0">
                 ۳
               </div>
               <div className="flex flex-col text-right">
-                <h3 className="text-[18px] leading-[28px] font-normal text-text-primary">
+                <h3 className="text-[18px] leading-[26px] [font-weight:450] text-text-primary lg:leading-[28px] lg:[font-weight:325]">
                   موجودی در شعب
                 </h3>
                 <span className="text-[14px] leading-[22px] text-text-secondary mt-0.5">
@@ -790,15 +849,16 @@ function SellerProductCreate() {
               {branches.map((branch) => (
                 <div
                   key={branch.id}
-                  className="rounded-xl bg-surface-subtle p-4 flex items-center gap-4"
+                  className={detail ? "rounded-xl bg-surface-subtle p-4 flex flex-col items-stretch gap-4 lg:flex-row lg:items-end" : "rounded-xl bg-surface-subtle p-4 flex items-center gap-4"}
                 >
                   {/* Far Right: Branch field (Figma: 696x82) */}
                   <div className="flex-1 flex flex-col gap-2">
-                    <label className="text-[16px] text-text-secondary font-normal">شعبه</label>
+                    <label className="text-[16px] text-text-secondary [font-weight:325]">شعبه</label>
                     <div className="relative">
                       <select
                         aria-label="شعبه"
                         defaultValue={branch.name}
+                        onChange={(event) => setBranches((previous) => previous.map((item) => item.id === branch.id ? { ...item, name: event.target.value } : item))}
                         className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] text-text-primary bg-surface appearance-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer"
                         dir="rtl"
                       >
@@ -807,6 +867,7 @@ function SellerProductCreate() {
                         <option value="تهران غرب">تهران غرب</option>
                         <option value="اصفهان">اصفهان</option>
                         <option value="شیراز">شیراز</option>
+                        {branch.postalCode && !["تهران مرکزی", "تهران ونک", "تهران غرب", "اصفهان", "شیراز"].includes(branch.name) && <option value={branch.name}>{branch.name}</option>}
                       </select>
                       <ChevronDownIcon
                         size={20}
@@ -816,26 +877,28 @@ function SellerProductCreate() {
                   </div>
 
                   {/* Middle: Available stock field (Figma: 220x82) */}
-                  <div className="w-44 sm:w-56 flex flex-col gap-2">
-                    <label className="text-[16px] text-text-secondary font-normal">
+                  <div className={detail ? "w-full lg:w-56 flex flex-col gap-2" : "w-44 sm:w-56 flex flex-col gap-2"}>
+                    <label className="text-[16px] text-text-secondary [font-weight:325]">
                       موجودی قابل فروش
                     </label>
                     <input
                       aria-label={`موجودی قابل فروش در ${branch.name}`}
                       type="text"
                       defaultValue={branch.stock}
-                      className="h-12 rounded-xl border border-border-default px-4 text-center text-[16px] text-text-primary bg-surface focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                      onChange={(event) => setBranches((previous) => previous.map((item) => item.id === branch.id ? { ...item, stock: event.target.value } : item))}
+                      className="h-12 w-full rounded-xl border border-border-default px-4 text-center text-[16px] text-text-primary bg-surface focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                       dir="rtl"
                     />
                   </div>
 
                   {/* Far Left: Trash icon (Figma: trash 16x16 @ 16,50 fill:#ef4444) */}
-                  <div className="pt-7 shrink-0">
+                  <div className={detail && branch.id <= 2 ? "hidden shrink-0" : "pt-7 shrink-0"}>
                     <button
                       type="button"
                       onClick={() => handleRemoveBranch(branch.id)}
                       className="p-2 text-error hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                       title="حذف شعبه"
+                      aria-label={`حذف شعبه ${branch.name}`}
                     >
                       <TrashIcon size={18} />
                     </button>
@@ -845,40 +908,40 @@ function SellerProductCreate() {
             </div>
 
             {/* Inventory actions (Figma: 1004x50 @ 28,362) */}
-            <div className="flex items-center justify-between pt-1">
+            <div className={detail ? "flex flex-col items-stretch justify-between gap-3 pt-1 lg:flex-row lg:items-center" : "flex items-center justify-between pt-1"}>
               {/* Right: Total stock badge (Figma: Inventory total 255x42 @ 749,4 r:8 fill:#eeeff6) */}
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-50">
-                <span className="text-[14px] text-text-secondary font-normal">مجموع موجودی:</span>
-                <span className="text-[16px] font-normal text-primary">۵ عدد در ۲ شعبه</span>
+              <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-50 ${detail ? "max-lg:w-full" : ""}`}>
+                <span className="text-[14px] text-text-secondary [font-weight:325]">مجموع موجودی:</span>
+                <span className="text-[16px] [font-weight:325] text-primary">{detail ? `${branches.reduce((total, branch) => total + Number(toEnglishNumber(branch.stock).replace(/[^0-9]/g, "")), 0).toLocaleString("fa-IR")} عدد در ${branches.length.toLocaleString("fa-IR")} شعبه` : "۵ عدد در ۲ شعبه"}</span>
               </div>
 
               {/* Left: Add Branch Button (Figma: Action 168x50 @ 0,0 r:12 fill:#ffffff stroke:#e5e7eb) */}
               <button
                 type="button"
                 onClick={handleAddBranch}
-                className="h-[50px] px-6 rounded-xl border border-border-default bg-surface text-primary text-[16px] font-normal hover:bg-surface-subtle transition-colors flex items-center gap-2 cursor-pointer"
+                className={`h-[50px] px-6 rounded-xl border border-border-default bg-surface text-primary text-[16px] [font-weight:325] hover:bg-surface-subtle transition-colors flex items-center gap-2 cursor-pointer ${detail ? "max-lg:w-full max-lg:justify-center" : ""}`}
               >
                 <PlusIcon size={20} />
                 <span>افزودن شعبه</span>
               </button>
             </div>
 
-            <p className="text-[12px] text-text-muted leading-relaxed">
+            {!detail && <p className="text-[12px] text-text-muted leading-relaxed">
               برای شعبه بدون موجودی، عدد صفر وارد کنید یا آن شعبه را حذف کنید. موجودی آنلاین و حضوری
               مشترک است؛ یک کالا را دو بار نشمارید.
-            </p>
+            </p>}
           </section>
 
           {/* ===================================================================== */}
           {/* Section 4: Form section - روش فروش و تعهدات تحویل (Figma: 1060x458 r:20 fill:#ffffff p:28) */}
           {/* ===================================================================== */}
-          <section className="bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs">
+          <section className={detail ? "bg-surface rounded-card p-4 lg:p-7 flex flex-col gap-4 lg:gap-6" : "bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs"}>
             <div className="flex items-start justify-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary font-medium text-[16px] flex items-center justify-center shrink-0">
                 ۴
               </div>
               <div className="flex flex-col text-right">
-                <h3 className="text-[18px] leading-[28px] font-normal text-text-primary">
+                <h3 className="text-[18px] leading-[28px] [font-weight:325] text-text-primary">
                   روش فروش و تعهدات تحویل
                 </h3>
                 <span className="text-[14px] leading-[22px] text-text-secondary mt-0.5">
@@ -888,8 +951,8 @@ function SellerProductCreate() {
             </div>
 
             {/* Sales channels: Order in RTL: آنلاین, حضوری, آنلاین و حضوری */}
-            <div className="flex items-center justify-start gap-8 py-1">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+            <div className={detail ? "flex flex-col items-stretch gap-2 py-1 lg:flex-row lg:items-center lg:gap-8" : "flex items-center justify-start gap-8 py-1"}>
+              <label className={detail ? `flex items-center gap-2 cursor-pointer select-none rounded-lg p-3 lg:p-0 ${saleMethod === "online" ? "bg-primary-50 text-primary" : "bg-surface-subtle"}` : "flex items-center gap-2 cursor-pointer select-none"}>
                 <input
                   type="radio"
                   name="saleMethod"
@@ -901,7 +964,7 @@ function SellerProductCreate() {
                 <span className="text-[14px] text-text-primary">آنلاین</span>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+              <label className={detail ? `flex items-center gap-2 cursor-pointer select-none rounded-lg p-3 lg:p-0 ${saleMethod === "in_person" ? "bg-primary-50 text-primary" : "bg-surface-subtle"}` : "flex items-center gap-2 cursor-pointer select-none"}>
                 <input
                   type="radio"
                   name="saleMethod"
@@ -913,7 +976,7 @@ function SellerProductCreate() {
                 <span className="text-[14px] text-text-primary">حضوری</span>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+              <label className={detail ? `flex items-center gap-2 cursor-pointer select-none rounded-lg p-3 lg:p-0 ${saleMethod === "both" ? "bg-primary-50 text-primary" : "bg-surface-subtle"}` : "flex items-center gap-2 cursor-pointer select-none"}>
                 <input
                   type="radio"
                   name="saleMethod"
@@ -929,13 +992,13 @@ function SellerProductCreate() {
             {/* 2 Subsections: Pickup conditions (Right) + Shipping conditions (Left) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Box A: Pickup conditions (Figma: 492x260 @ 512,0 on RIGHT in RTL) */}
-              <div className="rounded-xl bg-surface-subtle p-5 flex flex-col gap-4">
-                <h4 className="text-[18px] font-normal text-text-primary">
+              <fieldset disabled={detail && saleMethod === "online"} className="min-w-0 rounded-xl bg-surface-subtle p-5 flex flex-col gap-4">
+                <h4 className="text-[18px] [font-weight:325] text-text-primary">
                   فروش حضوری · تحویل در شعبه
                 </h4>
 
                 <div className="flex flex-col gap-2">
-                  <label className="text-[16px] text-text-secondary font-normal">
+                  <label className="text-[16px] text-text-secondary [font-weight:325]">
                     زمان آماده‌سازی برای تحویل
                   </label>
                   <div className="relative">
@@ -971,18 +1034,18 @@ function SellerProductCreate() {
                     دهم.
                   </span>
                 </label>
-              </div>
+              </fieldset>
 
               {/* Box B: Shipping conditions (Figma: 492x260 @ 0,0 on LEFT in RTL) */}
-              <div className="rounded-xl bg-surface-subtle p-5 flex flex-col gap-4">
-                <h4 className="text-[18px] font-normal text-text-primary">
+              <fieldset disabled={detail && saleMethod === "in_person"} className="min-w-0 rounded-xl bg-surface-subtle p-5 flex flex-col gap-4">
+                <h4 className="text-[18px] [font-weight:325] text-text-primary">
                   فروش آنلاین · ارسال سفارش
                 </h4>
 
                 <div className="grid grid-cols-2 gap-3">
                   {/* Right: آماده‌سازی و ارسال */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-[16px] text-text-secondary font-normal">
+                    <label className="text-[16px] text-text-secondary [font-weight:325]">
                       آماده‌سازی و ارسال
                     </label>
                     <div className="relative">
@@ -1004,7 +1067,7 @@ function SellerProductCreate() {
 
                   {/* Left: روش ارسال */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-[16px] text-text-secondary font-normal">روش ارسال</label>
+                    <label className="text-[16px] text-text-secondary [font-weight:325]">روش ارسال</label>
                     <div className="relative">
                       <select
                         aria-label="روش ارسال"
@@ -1039,22 +1102,22 @@ function SellerProductCreate() {
                     سفارش ثبت کنم.
                   </span>
                 </label>
-              </div>
+              </fieldset>
             </div>
           </section>
 
           {/* ===================================================================== */}
           {/* Section 5: Review and submission (Figma: 1060x378) */}
           {/* ===================================================================== */}
-          <div className="w-full flex flex-col gap-6">
+          {!detail && <div className="w-full flex flex-col gap-6">
             {/* Form Section Card (Figma: 1060x308 r:20 fill:#ffffff p:28) */}
-            <section className="bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs">
+            <section className={detail ? "bg-surface rounded-card p-4 lg:p-7 flex flex-col gap-4 lg:gap-6" : "bg-surface rounded-card p-6 lg:p-[28px] border border-border-default/60 flex flex-col gap-6 shadow-xs"}>
               <div className="flex items-start justify-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary font-medium text-[16px] flex items-center justify-center shrink-0">
                   ۵
                 </div>
                 <div className="flex flex-col text-right">
-                  <h3 className="text-[18px] leading-[28px] font-normal text-text-primary">
+                  <h3 className="text-[18px] leading-[28px] [font-weight:325] text-text-primary">
                     مرور و ثبت محصول
                   </h3>
                   <span className="text-[14px] leading-[22px] text-text-secondary mt-0.5">
@@ -1068,7 +1131,7 @@ function SellerProductCreate() {
                 {/* 1. Far Right: اصالت و گارانتی */}
                 <div className="flex flex-col gap-1 text-right">
                   <span className="text-[12px] text-text-muted">اصالت و گارانتی</span>
-                  <span className="text-[16px] font-normal text-text-primary">
+                  <span className="text-[16px] [font-weight:325] text-text-primary">
                     {authenticity} · {warranty}
                   </span>
                 </div>
@@ -1076,7 +1139,7 @@ function SellerProductCreate() {
                 {/* 2. قیمت هر دستگاه */}
                 <div className="flex flex-col gap-1 text-right">
                   <span className="text-[12px] text-text-muted">قیمت هر دستگاه · آزاد</span>
-                  <span className="text-[16px] font-normal text-text-primary">
+                  <span className="text-[16px] [font-weight:325] text-text-primary">
                     {sellingPrice} تومان
                   </span>
                 </div>
@@ -1084,13 +1147,13 @@ function SellerProductCreate() {
                 {/* 3. موجودی قابل فروش */}
                 <div className="flex flex-col gap-1 text-right">
                   <span className="text-[12px] text-text-muted">موجودی قابل فروش</span>
-                  <span className="text-[16px] font-normal text-text-primary">۵ عدد · ۲ شعبه</span>
+                  <span className="text-[16px] [font-weight:325] text-text-primary">۵ عدد · ۲ شعبه</span>
                 </div>
 
                 {/* 4. Far Left: روش فروش */}
                 <div className="flex flex-col gap-1 text-right">
                   <span className="text-[12px] text-text-muted">روش فروش</span>
-                  <span className="text-[16px] font-normal text-text-primary">
+                  <span className="text-[16px] [font-weight:325] text-text-primary">
                     {saleMethod === "both"
                       ? "آنلاین و حضوری"
                       : saleMethod === "online"
@@ -1119,14 +1182,16 @@ function SellerProductCreate() {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  className="h-[50px] px-6 rounded-xl bg-primary text-white text-[16px] font-normal hover:bg-primary-600 transition-colors shadow-xs cursor-pointer"
+                  onClick={() => toast.error("ثبت محصول هنوز به سرویس متصل نیست؛ محصولی ثبت نشد.")}
+                  className="h-[50px] px-6 rounded-xl bg-primary text-white text-[16px] [font-weight:325] hover:bg-primary-600 transition-colors shadow-xs cursor-pointer"
                 >
                   ثبت نهایی محصول
                 </button>
 
                 <button
                   type="button"
-                  className="h-[50px] px-6 rounded-lg border border-primary bg-transparent text-primary text-[14px] font-normal hover:bg-primary-50 transition-colors cursor-pointer"
+                  onClick={() => toast.error("ذخیره پیش‌نویس هنوز به سرویس متصل نیست.")}
+                  className="h-[50px] px-6 rounded-lg border border-primary bg-transparent text-primary text-[14px] [font-weight:325] hover:bg-primary-50 transition-colors cursor-pointer"
                 >
                   پیش نویس محصول
                 </button>
@@ -1136,12 +1201,41 @@ function SellerProductCreate() {
               <button
                 type="button"
                 onClick={() => setActiveStep("search")}
-                className="h-[50px] px-6 rounded-xl border border-border-default bg-surface text-text-secondary text-[16px] font-normal hover:bg-surface-muted transition-colors cursor-pointer"
+                className="h-[50px] px-6 rounded-xl border border-border-default bg-surface text-text-secondary text-[16px] [font-weight:325] hover:bg-surface-muted transition-colors cursor-pointer"
               >
                 انصراف
               </button>
             </div>
-          </div>
+          </div>}
+          {detail && <footer className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-2 lg:flex-row">
+              <button type="button" onClick={() => toast.error("ذخیره تغییرات به سرویس متصل نشده است؛ تغییری در حساب ثبت نشد.")} className="h-12 rounded-xl bg-primary px-6 text-text-on-primary hover:bg-primary-600">ذخیره تغییرات</button>
+              <button type="button" onClick={onChangeStatus} className="h-12 rounded-xl border border-border-default bg-surface px-6 text-text-secondary hover:bg-surface-subtle">تغییر وضعیت محصول</button>
+            </div>
+            <Link href="/seller/products" className="flex h-12 items-center justify-center rounded-xl border border-border-default bg-surface px-6 text-text-secondary hover:bg-surface-subtle">انصراف</Link>
+          </footer>}
+      <Dialog open={branchDialogOpen} onOpenChange={setBranchDialogOpen}>
+            <DialogContent dir="rtl" overlayClassName="theme-new yekan-bakh-ui" className="theme-new yekan-bakh-ui max-w-lg bg-surface [&>button]:left-4 [&>button]:right-auto">
+              <DialogHeader>
+                <DialogTitle>افزودن شعبه</DialogTitle>
+                <DialogDescription>لطفاً نام و آدرس شعبه را جهت مدیریت موجودی محصول ثبت کنید</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={submitBranch} className="flex flex-col gap-5 border-t border-border-subtle pt-5">
+                <label className="flex flex-col gap-2 text-small text-text-secondary">
+                  <span>نام شعبه <span className="text-error">*</span></span>
+                  <input required value={branchName} onChange={(event) => setBranchName(event.target.value)} placeholder="نام شعبه را بنویسید" className="h-14 rounded-xl border border-border-default bg-surface px-3 text-text-primary placeholder:text-text-disabled" />
+                </label>
+                <label className="flex flex-col gap-2 text-small text-text-secondary">
+                  <span>آدرس شعبه <span className="text-error">*</span></span>
+                  <input required inputMode="numeric" value={branchPostalCode} onChange={(event) => setBranchPostalCode(event.target.value)} placeholder="کد پستی شعبه" className="h-14 rounded-xl border border-border-default bg-surface px-3 text-text-primary placeholder:text-text-disabled" />
+                </label>
+                <div className="grid grid-cols-2 gap-3 pt-4">
+                  <button type="submit" className="h-12 rounded-xl bg-primary text-text-on-primary">افزودن شعبه</button>
+                  <button type="button" onClick={() => setBranchDialogOpen(false)} className="h-12 rounded-xl border border-border-default text-text-secondary">انصراف</button>
+                </div>
+              </form>
+            </DialogContent>
+      </Dialog>
         </div>
       )}
     </div>

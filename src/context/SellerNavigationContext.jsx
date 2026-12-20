@@ -4,6 +4,13 @@ import { createContext, useContext, useState, useMemo } from "react";
 
 const SellerNavigationContext = createContext(null);
 
+export function usesSellerMenuHeader(pathname) {
+  return (
+    ["/seller", "/seller/users", "/seller/orders", "/seller/profile", "/seller/discounts"].includes(pathname) ||
+    pathname?.startsWith("/seller/messages")
+  );
+}
+
 export function SellerNavigationProvider({ children }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 

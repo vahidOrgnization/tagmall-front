@@ -1,13 +1,20 @@
 "use server";
 
-import { cookies } from "next/headers";
-import http from "@/app/api/axiosInstance";
-
-// Session cookie identifiers and in-flight refresh deduplication map
-const ACCESS_COOKIE = "tagmall_seller_access";
-const REFRESH_COOKIE = "tagmall_seller_refresh";
-const REGISTRATION_COOKIE = "tagmall_seller_registration";
-const refreshes = new Map();
+import { cookies, headers } from "next/headers";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  REGISTRATION_COOKIE,
+  clearSession,
+  handleUnexpectedSellerAuthError,
+  invalid,
+  requestSellerAuth,
+  saveSession,
+  unavailable,
+  withSession,
+  writeCookie,
+} from "@/lib/server/sellerSession";
 
 // Check whether any seller session cookie is present
 export async function hasSellerSession() {
@@ -17,90 +24,6 @@ export async function hasSellerSession() {
   } catch (err) {
     handleUnexpectedSellerAuthError("hasSellerSession", err);
     return false;
-  }
-}
-
-function writeCookie(cookieStore, name, value, maxAge) {
-  cookieStore.set(name, value, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge,
-  });
-}
-
-// Standardized fallback responses and dev-only error logging
-const unavailable = { ok: false, message: "ارتباط با سامانهٔ فروشندگان برقرار نشد." };
-const invalid = { ok: false, status: 401, message: "لطفاً دوباره وارد شوید." };
-
-function logSellerAuthError(action, details) {
-  if (process.env.NODE_ENV === "development") {
-    // Avoid logging request payloads, mobile numbers, OTPs, or authentication headers.
-    console.error("[seller-auth] " + action, details);
-  }
-}
-
-function handleUnexpectedSellerAuthError(action, error) {
-  logSellerAuthError(action, { name: error?.name || "Error" });
-  return unavailable;
-}
-
-function serializeSellerAuthError(error) {
-  const response = error?.response;
-  if (!response) return unavailable;
-
-  const { data, status, headers } = response;
-  return {
-    ok: false,
-    status,
-    message: data?.message || unavailable.message,
-    code: data?.error_code,
-    errors: data?.errors,
-    attempts: data?.remaining_attempts,
-    retryAfter: Number(data?.retry_after ?? headers?.["retry-after"]) || 0,
-  };
-}
-
-// Core HTTP client for seller authentication endpoints
-async function requestSellerAuth({ url, method, data, accessToken, deviceId }) {
-  const baseURL =
-    process.env.SELLER_API_BASE_URL?.replace(/\/+$/, "") ||
-    (process.env.NODE_ENV === "production" ? "" : "http://backend.tagmall.ir/api/v1/seller");
-
-  if (!baseURL || (process.env.NODE_ENV === "production" && !baseURL.startsWith("https://"))) {
-    return unavailable;
-  }
-
-  const headers = { Accept: "application/json", "Accept-Language": "fa-IR" };
-  if (method === "POST") headers["Content-Type"] = "application/json";
-  if (accessToken) headers.Authorization = "Bearer " + accessToken;
-  if (typeof deviceId === "string" && /^[a-f0-9-]{36}$/i.test(deviceId)) {
-    headers["X-Device-Id"] = deviceId;
-  }
-
-  try {
-    const response = await http({
-      baseURL,
-      url,
-      method,
-      data,
-      headers,
-      timeout: 12000,
-      maxRedirects: 0,
-    });
-    const responseData = response.data;
-    if (responseData?.success !== true) return unavailable;
-    return { ok: true, data: responseData.data };
-  } catch (err) {
-    const serialized = serializeSellerAuthError(err);
-    logSellerAuthError(`${method} ${url}`, {
-      status: serialized.status,
-      code: serialized.code,
-      errorKeys: serialized.errors ? Object.keys(serialized.errors) : undefined,
-      name: err?.name,
-    });
-    return serialized;
   }
 }
 
@@ -121,6 +44,68 @@ function publicChallenge(result) {
     ok: true,
     data: { challenge_id, code_length, resend_after, expires_in, mobile_masked, seller_type },
   };
+}
+
+// TEMP-DEV-OTP: local-only test code lookup, see TEMP-DEV-OTP.md at repo root.
+const DEV_OTP_COOKIE = "tagmall_local_otp_challenge";
+
+function isLoopbackHost(hostname) {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+}
+
+async function localDevOtpAllowed() {
+  if (process.env.NODE_ENV !== "development" || !process.env.SELLER_API_BASE_URL) return false;
+  try {
+    const backend = new URL(process.env.SELLER_API_BASE_URL);
+    const host = (await headers()).get("host");
+    const frontend = new URL(`http://${host}`);
+    return Boolean(host && isLoopbackHost(backend.hostname) && isLoopbackHost(frontend.hostname));
+  } catch {
+    return false;
+  }
+}
+
+function devOtpSignature(payload) {
+  globalThis.__tagmallLocalOtpKey ??= randomBytes(32);
+  return createHmac("sha256", globalThis.__tagmallLocalOtpKey).update(payload).digest("base64url");
+}
+
+async function rememberDevOtp(challenge, mobile) {
+  // A resend can become available when the original code expires.
+  const retention = Math.min(600, Math.max(challenge.expires_in, challenge.resend_after) + 120);
+  const payload = Buffer.from(JSON.stringify({
+    challenge: challenge.challenge_id,
+    mobile,
+    expires: Date.now() + retention * 1000,
+  })).toString("base64url");
+  (await cookies()).set(DEV_OTP_COOKIE, `${payload}.${devOtpSignature(payload)}`, {
+    httpOnly: true, sameSite: "strict", path: "/", maxAge: retention,
+  });
+}
+
+async function readDevOtpMobile(challengeId) {
+  const value = (await cookies()).get(DEV_OTP_COOKIE)?.value;
+  if (!value) return undefined;
+  try {
+    const [payload, signature] = value.split(".");
+    const actual = Buffer.from(signature || "");
+    const expected = Buffer.from(devOtpSignature(payload));
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return undefined;
+    const saved = JSON.parse(Buffer.from(payload, "base64url").toString());
+    return saved.challenge === challengeId && saved.expires > Date.now() ? saved.mobile : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function fetchDevOtp(mobile) {
+  if (!mobile || !(await localDevOtpAllowed())) return undefined;
+  const result = await requestSellerAuth({
+    url: "/auth/otp/test-code",
+    method: "POST",
+    data: { mobile },
+  });
+  return result.ok && typeof result.data?.code === "string" ? result.data.code : undefined;
 }
 
 // OTP request, resend, and verification actions
@@ -149,6 +134,11 @@ export async function startSellerOtp({
 
     const cookieStore = await cookies();
     cookieStore.delete(REGISTRATION_COOKIE);
+    const devOtp = await fetchDevOtp(mobile); // TEMP-DEV-OTP
+    if (devOtp) {
+      await rememberDevOtp(result.data, mobile);
+      result.data.devOtp = devOtp;
+    }
     return result;
   } catch (err) {
     return handleUnexpectedSellerAuthError("startSellerOtp", err);
@@ -157,7 +147,8 @@ export async function startSellerOtp({
 
 export async function resendSellerOtp({ challenge_id, captcha_token, deviceId }) {
   try {
-    return publicChallenge(
+    const result = publicChallenge(
+      // TEMP-DEV-OTP
       await requestSellerAuth({
         url: "/auth/otp/resend",
         method: "POST",
@@ -168,25 +159,18 @@ export async function resendSellerOtp({ challenge_id, captcha_token, deviceId })
         deviceId,
       }),
     );
+    if (result.ok && await localDevOtpAllowed()) {
+      const mobile = await readDevOtpMobile(challenge_id);
+      const devOtp = await fetchDevOtp(mobile);
+      if (devOtp) {
+        await rememberDevOtp(result.data, mobile);
+        result.data.devOtp = devOtp;
+      }
+    } // TEMP-DEV-OTP
+    return result;
   } catch (err) {
     return handleUnexpectedSellerAuthError("resendSellerOtp", err);
   }
-}
-
-function saveSession(cookieStore, data) {
-  if (
-    !data?.access_token ||
-    !data.refresh_token ||
-    !Number.isInteger(data.expires_in) ||
-    data.expires_in <= 0 ||
-    !Number.isInteger(data.refresh_expires_in) ||
-    data.refresh_expires_in <= 0
-  )
-    return false;
-
-  writeCookie(cookieStore, ACCESS_COOKIE, data.access_token, data.expires_in);
-  writeCookie(cookieStore, REFRESH_COOKIE, data.refresh_token, data.refresh_expires_in);
-  return true;
 }
 
 export async function verifySellerOtp({ challenge_id, code, deviceId }) {
@@ -213,6 +197,7 @@ export async function verifySellerOtp({ challenge_id, code, deviceId }) {
       return unavailable;
     }
     cookieStore.delete(REGISTRATION_COOKIE);
+    cookieStore.delete(DEV_OTP_COOKIE);
     return { ok: true, data: { status: data.status } };
   } catch (err) {
     return handleUnexpectedSellerAuthError("verifySellerOtp", err);
@@ -250,47 +235,6 @@ export async function registerSeller(type, fields) {
   }
 }
 
-function refreshSession(token) {
-  if (!refreshes.has(token)) {
-    const pending = requestSellerAuth({
-      url: "/auth/token/refresh",
-      method: "POST",
-      data: { refresh_token: token },
-    });
-    refreshes.set(token, pending);
-    const release = () => refreshes.delete(token);
-    void pending.then(release, release);
-  }
-  return refreshes.get(token);
-}
-
-function clearSession(cookieStore) {
-  cookieStore.delete(ACCESS_COOKIE);
-  cookieStore.delete(REFRESH_COOKIE);
-  cookieStore.delete(REGISTRATION_COOKIE);
-}
-
-async function withSession(operation) {
-  const cookieStore = await cookies();
-  const access = cookieStore.get(ACCESS_COOKIE)?.value;
-  if (access) {
-    const result = await operation(access);
-    if (result.status !== 401) return result;
-  }
-  const token = cookieStore.get(REFRESH_COOKIE)?.value;
-  if (!token) {
-    clearSession(cookieStore);
-    return invalid;
-  }
-  const result = await refreshSession(token);
-  if (!result.ok) {
-    if (result.status === 401 || result.status === 403) clearSession(cookieStore);
-    return result;
-  }
-  if (!saveSession(cookieStore, result.data)) return unavailable;
-  return operation(result.data.access_token);
-}
-
 export async function getSellerPanelSession() {
   try {
     return await withSession(async (access) => {
@@ -298,6 +242,10 @@ export async function getSellerPanelSession() {
       if (!me.ok) return me;
       if (!me.data?.seller?.status) return unavailable;
       const active = me.data.seller.status === "ACTIVE";
+      // TEMP-DEV-ONBOARDING: allow authenticated local UI review without changing seller status.
+      if (!active && await localDevOtpAllowed()) {
+        return { ok: true, data: { ...me.data, summary: null, localOnboardingPreview: true } };
+      }
       const panel = await requestSellerAuth({
         url: active ? "/dashboard/summary" : "/onboarding/state",
         method: "GET",
@@ -311,6 +259,23 @@ export async function getSellerPanelSession() {
     });
   } catch (err) {
     return handleUnexpectedSellerAuthError("getSellerPanelSession", err);
+  }
+}
+
+export async function getSellerRecentOrders() {
+  try {
+    return await withSession(async (access) => {
+      const result = await requestSellerAuth({
+        url: "/dashboard/summary?recent_orders_limit=50&top_products_limit=1&months=1",
+        method: "GET",
+        accessToken: access,
+      });
+      if (!result.ok) return result;
+      if (!Array.isArray(result.data?.recent_orders)) return unavailable;
+      return { ok: true, data: result.data.recent_orders };
+    });
+  } catch (err) {
+    return handleUnexpectedSellerAuthError("getSellerRecentOrders", err);
   }
 }
 

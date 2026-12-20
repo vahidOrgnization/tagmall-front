@@ -2,6 +2,14 @@ export function cn(...classes) {
   return classes.filter(Boolean).join(" ");
 }
 
+export function decodeRouteSegment(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 
 export function toEnglishNumber(number) {

@@ -6,6 +6,7 @@ export const metadata = { title: "مشاهده و درخواست ویرایش ک
 
 export default async function CampaignDetailPage({ params }) {
   const { id } = await params;
-  if (!CAMPAIGN_PRODUCTS.some((product) => product.id === id)) notFound();
-  return <SellerCampaignEditor initialMode="combined" readOnly />;
+  const campaign = CAMPAIGN_PRODUCTS.find((product) => product.id === id);
+  if (!campaign) notFound();
+  return <SellerCampaignEditor initialMode="combined" readOnly campaign={campaign} />;
 }

@@ -4,12 +4,9 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import SellerHeader from "./SellerHeader";
-import {
-  ProfileCard,
-  SectionHeader,
-  mergeProfileClasses,
-} from "./SellerProfile";
-import ProfileAddressContent from "@/components/modules/profile/components/ProfileAddressContent";
+import { ProfileCard, SectionHeader, mergeProfileClasses } from "./SellerProfile";
+import { FigmaTextInput, FigmaToggle } from "@/components/ui/figma-inputs";
+import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
 import {
   Dialog,
   DialogContent,
@@ -27,50 +24,72 @@ import {
 import { toPersianNumber } from "@/lib/client/utils";
 import {
   ChevronDownIcon,
+  ClockIcon,
   EditIcon,
-  LocationPinLineIcon,
   MessagesTextIcon,
   PlusSimpleIcon,
   ReceiptIcon,
 } from "@/icons";
 
-const INITIAL_ADDRESS =
-  "خیابان ولیعصر، تقاطع بزرگمهر، مجتمع تجاری بزرگمهر، طبقه دوم، واحد ۲۴";
-const INITIAL_IMAGES = [
-  {
-    src: "/assets/images/seller/branches/interior.png",
-    alt: "نمای داخلی شعبه",
-  },
-  {
-    src: "/assets/images/seller/branches/exterior.png",
-    alt: "نمای بیرونی شعبه",
-  },
-];
+const INITIAL_IMAGES = [];
 const INITIAL_HOURS = {
-  firstFrom: "16:00",
-  firstTo: "21:00",
-  secondFrom: "16:00",
-  secondTo: "21:00",
+  firstFrom: "",
+  firstTo: "",
+  secondFrom: "",
+  secondTo: "",
 };
 const TIME_OPTIONS = Array.from(
   { length: 48 },
-  (_, index) =>
-    `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
+  (_, index) => `${String(Math.floor(index / 2)).padStart(2, "0")}:${index % 2 ? "30" : "00"}`,
 );
 const CONTROL =
   "transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none";
 const PRIMARY = `flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-small font-semibold text-text-on-primary hover:bg-primary-600 ${CONTROL}`;
 
 export default function SellerBranches() {
-  const [images, setImages] = useState(INITIAL_IMAGES);
-  const [logo, setLogo] = useState(
-    "/assets/images/seller/profile/store-logo.png",
-  );
-  const [addresses, setAddresses] = useState([
-    { address: INITIAL_ADDRESS, postalCode: "" },
-  ]);
-  const [address, setAddress] = useState(INITIAL_ADDRESS);
-  const [hours, setHours] = useState(INITIAL_HOURS);
+  const session = useSellerSession();
+  const stores = session?.summary?.stores ?? [];
+  const [logo, setLogo] = useState(null);
+  const [draftBranches, setDraftBranches] = useState([]);
+  const branches = [
+    ...stores.map(({ id, name, is_primary }) => ({ id: String(id), name, is_primary })),
+    ...draftBranches,
+  ];
+  const [selectedBranch, setSelectedBranch] = useState("");
+  const [branchName, setBranchName] = useState("");
+  const [branchAddress, setBranchAddress] = useState("");
+  const [branchError, setBranchError] = useState("");
+  const activeBranch =
+    branches.find((branch) => branch.id === selectedBranch) ??
+    branches.find((branch) => branch.is_primary) ??
+    branches[0];
+  const serverDate = session?.summary?.server_time?.iso;
+  const dayLabel =
+    serverDate &&
+    new Intl.DateTimeFormat("fa-IR", { weekday: "long", timeZone: "Asia/Tehran" }).format(
+      new Date(serverDate),
+    );
+  const dateLabel =
+    serverDate &&
+    new Intl.DateTimeFormat("fa-IR", { dateStyle: "short", timeZone: "Asia/Tehran" }).format(
+      new Date(serverDate),
+    );
+  const [branchDraftValues, setBranchDraftValues] = useState({});
+  const draftKey = activeBranch?.id || "__unassigned";
+  const branchValues = branchDraftValues[draftKey] || {};
+  const images = branchValues.images ?? INITIAL_IMAGES;
+  const hours = branchValues.hours ?? INITIAL_HOURS;
+  const openToday = branchValues.openToday ?? null;
+  const updateBranchValue = (key, value, fallback) => {
+    setBranchDraftValues((current) => {
+      const previous = current[draftKey] || {};
+      const next = typeof value === "function" ? value(previous[key] ?? fallback) : value;
+      return { ...current, [draftKey]: { ...previous, [key]: next } };
+    });
+  };
+  const setImages = (value) => updateBranchValue("images", value, INITIAL_IMAGES);
+  const setHours = (value) => updateBranchValue("hours", value, INITIAL_HOURS);
+  const setOpenToday = (value) => updateBranchValue("openToday", value, null);
   const [dialog, setDialog] = useState(null);
   const [preview, setPreview] = useState(null);
   const [hourError, setHourError] = useState("");
@@ -78,11 +97,7 @@ export default function SellerBranches() {
   const imageInput = useRef(null);
   const temporaryUrls = useRef([]);
 
-  useEffect(
-    () => () =>
-      temporaryUrls.current.forEach((url) => URL.revokeObjectURL(url)),
-    [],
-  );
+  useEffect(() => () => temporaryUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
   const handleImages = (event, isLogo = false) => {
     const files = [...(event.target.files || [])];
@@ -94,26 +109,25 @@ export default function SellerBranches() {
     );
     if (accepted.length !== files.length)
       toast.error("تصویر باید JPG، PNG یا WebP و حداکثر ۵ مگابایت باشد.");
-    const uploaded = accepted
-      .slice(0, isLogo ? 1 : Math.max(0, 10 - images.length))
-      .map((file) => {
-        const src = URL.createObjectURL(file);
-        temporaryUrls.current.push(src);
-        return { src, alt: file.name };
-      });
+    const uploaded = accepted.slice(0, isLogo ? 1 : Math.max(0, 10 - images.length)).map((file) => {
+      const src = URL.createObjectURL(file);
+      temporaryUrls.current.push(src);
+      return { src, alt: file.name };
+    });
     if (isLogo && uploaded[0]) setLogo(uploaded[0].src);
     else if (uploaded.length) setImages((current) => [...current, ...uploaded]);
-    else if (accepted.length)
-      toast.error("حداکثر ۱۰ تصویر برای پیش‌نمایش شعبه قابل انتخاب است.");
+    else if (accepted.length) toast.error("حداکثر ۱۰ تصویر برای پیش‌نمایش شعبه قابل انتخاب است.");
     event.target.value = "";
   };
 
   const reset = () => {
-    setImages(INITIAL_IMAGES);
-    setLogo("/assets/images/seller/profile/store-logo.png");
-    setAddresses([{ address: INITIAL_ADDRESS, postalCode: "" }]);
-    setAddress(INITIAL_ADDRESS);
-    setHours(INITIAL_HOURS);
+    setBranchDraftValues({});
+    setLogo(null);
+    setDraftBranches([]);
+    setSelectedBranch("");
+    setBranchName("");
+    setBranchAddress("");
+    setBranchError("");
     setHourError("");
     temporaryUrls.current.forEach((url) => URL.revokeObjectURL(url));
     temporaryUrls.current = [];
@@ -122,8 +136,12 @@ export default function SellerBranches() {
   const submit = (event) => {
     event.preventDefault();
     if (
-      hours.firstFrom >= hours.firstTo ||
-      hours.secondFrom >= hours.secondTo
+      openToday &&
+      (!hours.firstFrom ||
+        !hours.firstTo ||
+        hours.firstFrom >= hours.firstTo ||
+        Boolean(hours.secondFrom) !== Boolean(hours.secondTo) ||
+        (hours.secondFrom && hours.secondFrom >= hours.secondTo))
     ) {
       setHourError("در هر بازه، ساعت پایان باید پس از ساعت شروع باشد.");
       return;
@@ -146,14 +164,20 @@ export default function SellerBranches() {
           >
             <div className="flex h-[60px] items-center gap-3">
               <div className="relative size-[60px] shrink-0">
-                <Image
-                  src={logo}
-                  alt="لوگوی فروشگاه"
-                  width={60}
-                  height={60}
-                  className="size-[60px] rounded-full object-cover"
-                  unoptimized={logo.startsWith("blob:")}
-                />
+                {logo ? (
+                  <Image
+                    src={logo}
+                    alt="لوگوی فروشگاه"
+                    width={60}
+                    height={60}
+                    unoptimized
+                    className="size-15 rounded-circle object-cover"
+                  />
+                ) : (
+                  <span className="flex size-full items-center justify-center rounded-circle bg-primary-50 text-primary">
+                    <ReceiptIcon size={24} />
+                  </span>
+                )}
                 <button
                   type="button"
                   aria-label="ویرایش لوگوی فروشگاه"
@@ -172,9 +196,7 @@ export default function SellerBranches() {
                 />
               </div>
               <div className="min-w-0 flex-1 text-right">
-                <h2 className="text-h5 font-normal leading-7">
-                  تصویر و لوگو فروشگاه
-                </h2>
+                <h2 className="text-h5 [font-weight:325] leading-[28px]">تصویر و لوگو فروشگاه</h2>
                 <button
                   type="button"
                   onClick={() => setDialog("rules")}
@@ -190,9 +212,7 @@ export default function SellerBranches() {
                   <EditIcon size={24} />
                 </span>
                 <div>
-                  <h3 className="text-h5 font-normal leading-7">
-                    برند شما ثبت شده است؟
-                  </h3>
+                  <h3 className="text-h5 [font-weight:325] leading-[28px]">برند شما ثبت شده است؟</h3>
                   <p className="mt-3 text-small text-text-secondary">
                     اطلاعات پس از بررسی آخرین روزنامه رسمی ویرایش می شود
                   </p>
@@ -220,7 +240,7 @@ export default function SellerBranches() {
             <SectionHeader
               title="تصاویر شعبه"
               Icon={ReceiptIcon}
-              titleClassName="text-h5 leading-[26px]"
+              titleClassName="text-body [font-weight:325] leading-[26px] lg:text-h5 lg:[font-weight:450]"
               className="h-auto flex-wrap gap-y-3 lg:h-11 lg:flex-nowrap"
               action={
                 <button
@@ -272,14 +292,11 @@ export default function SellerBranches() {
             </div>
           </ProfileCard>
 
-          <ProfileCard
-            aria-label="آدرس فروشگاه"
-            className="flex flex-col gap-4 p-6 lg:p-6"
-          >
+          <ProfileCard aria-label="آدرس فروشگاه" className="flex flex-col gap-4 p-6 lg:p-6">
             <SectionHeader
-              title="آدرس فروشگاه"
+              title="آدرس شعبه"
               Icon={ReceiptIcon}
-              titleClassName="text-h5 leading-[26px]"
+              titleClassName="text-body [font-weight:325] leading-[26px] lg:text-h5 lg:[font-weight:450]"
               className="h-auto flex-wrap gap-y-3 lg:h-11 lg:flex-nowrap"
               action={
                 <button
@@ -288,7 +305,7 @@ export default function SellerBranches() {
                   className={`${PRIMARY} h-11`}
                 >
                   <PlusSimpleIcon size={24} />
-                  افزودن آدرس
+                  افزودن شعبه
                 </button>
               }
             />
@@ -298,7 +315,7 @@ export default function SellerBranches() {
                 id="branch-address-label"
                 className="flex items-center gap-1 text-small text-text-muted"
               >
-                شناسه صنفی <span className="text-error">*</span>
+                نام شعبه <span className="text-error">*</span>
               </label>
               <DropdownMenu dir="rtl">
                 <DropdownMenuTrigger asChild>
@@ -307,45 +324,42 @@ export default function SellerBranches() {
                     aria-labelledby="branch-address-label"
                     className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-border-default bg-surface-subtle px-3 py-3 text-right text-small ${CONTROL}`}
                   >
-                    <span>{address}</span>
-                    <ChevronDownIcon
-                      size={20}
-                      className="shrink-0 text-text-muted"
-                    />
+                    <span>{activeBranch?.name || "انتخاب شعبه"}</span>
+                    <ChevronDownIcon size={20} className="shrink-0 text-text-muted" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
-                  className="theme-new border border-border-default bg-surface text-text-primary shadow-dropdown"
+                  className="theme-new yekan-bakh-ui border border-border-default bg-surface text-text-primary shadow-dropdown"
                   dir="rtl"
                 >
                   <DropdownMenuRadioGroup
-                    value={address}
-                    onValueChange={setAddress}
+                    value={activeBranch?.id || ""}
+                    onValueChange={setSelectedBranch}
                   >
-                    {addresses.map((item) => (
+                    {branches.map((item) => (
                       <DropdownMenuRadioItem
-                        key={item.address}
-                        value={item.address}
+                        key={item.id}
+                        value={item.id}
                         className="text-right text-small focus:bg-primary-50"
                       >
-                        {item.address}
+                        {item.name}
                       </DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
+              {activeBranch?.address && (
+                <p className="text-small text-text-secondary">{activeBranch.address}</p>
+              )}
             </div>
           </ProfileCard>
 
-          <ProfileCard
-            aria-label="ساعت کاری امروز"
-            className="flex flex-col gap-5 p-7 lg:p-7"
-          >
+          <ProfileCard aria-label="ساعت کاری امروز" className="flex flex-col gap-5 p-7 lg:p-7">
             <SectionHeader
               title="ساعت کاری امروز"
-              Icon={LocationPinLineIcon}
+              Icon={ClockIcon}
               className="h-11"
-              titleClassName="font-normal"
+              titleClassName="text-body [font-weight:325] leading-[26px]"
               iconClassName="size-11"
               iconSize={24}
             />
@@ -372,10 +386,7 @@ export default function SellerBranches() {
                     </span>
                     <div className="flex min-w-0 flex-1 items-end gap-[10px]">
                       {["From", "To"].map((edge) => (
-                        <div
-                          key={edge}
-                          className="flex min-w-0 flex-1 flex-col gap-[6px]"
-                        >
+                        <div key={edge} className="flex min-w-0 flex-1 flex-col gap-[6px]">
                           <label
                             id={`branch-${period.key}-${edge}-label`}
                             className={
@@ -394,9 +405,7 @@ export default function SellerBranches() {
                                 className={`flex h-11 w-full items-center justify-between gap-2 rounded-md border border-border-default bg-surface px-3 text-small ${CONTROL}`}
                               >
                                 <span dir="ltr">
-                                  {toPersianNumber(
-                                    hours[`${period.key}${edge}`],
-                                  )}
+                                  {toPersianNumber(hours[`${period.key}${edge}`])}
                                 </span>
                                 <ChevronDownIcon
                                   size={16}
@@ -405,12 +414,13 @@ export default function SellerBranches() {
                               </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent
-                              className="theme-new max-h-64 border border-border-default bg-surface text-text-primary shadow-dropdown"
+                              className="theme-new yekan-bakh-ui max-h-64 border border-border-default bg-surface text-text-primary shadow-dropdown"
                               dir="rtl"
                             >
                               <DropdownMenuRadioGroup
                                 value={hours[`${period.key}${edge}`]}
                                 onValueChange={(value) => {
+                                  setOpenToday(true);
                                   setHours((current) => ({
                                     ...current,
                                     [`${period.key}${edge}`]: value,
@@ -419,10 +429,7 @@ export default function SellerBranches() {
                                 }}
                               >
                                 {TIME_OPTIONS.map((time) => (
-                                  <DropdownMenuRadioItem
-                                    key={time}
-                                    value={time}
-                                  >
+                                  <DropdownMenuRadioItem key={time} value={time}>
                                     {toPersianNumber(time)}
                                   </DropdownMenuRadioItem>
                                 ))}
@@ -439,10 +446,14 @@ export default function SellerBranches() {
                 className="order-first flex w-full shrink-0 items-center gap-3 text-small lg:order-none lg:w-[116px]"
                 dir="rtl"
               >
-                <span>شنبه</span>
-                <span className="whitespace-nowrap text-text-muted">
-                  ۱۴۰۵/۰۷/۲۹
-                </span>
+                <FigmaToggle
+                  checked={openToday === true}
+                  label={openToday === null ? "وضعیت ثبت نشده" : openToday ? "باز" : "بسته"}
+                  onChange={(event) => setOpenToday(event.target.checked)}
+                  aria-label="وضعیت فعالیت امروز"
+                />
+                <span>{dayLabel}</span>
+                <span className="whitespace-nowrap text-text-muted">{dateLabel}</span>
               </div>
             </div>
             {hourError && (
@@ -457,7 +468,7 @@ export default function SellerBranches() {
               type="submit"
               className={mergeProfileClasses(
                 PRIMARY,
-                "h-[50px] w-[161px] px-8 text-body font-normal",
+                "h-[50px] w-[161px] px-8 text-small [font-weight:325] lg:text-body",
               )}
             >
               ذخیره تغییرات
@@ -465,7 +476,7 @@ export default function SellerBranches() {
             <button
               type="button"
               onClick={reset}
-              className={`h-[50px] w-[113px] rounded-lg border border-border-default bg-surface px-8 text-body text-text-secondary hover:bg-surface-subtle ${CONTROL}`}
+              className={`h-[50px] w-[113px] rounded-lg border border-border-default bg-surface px-8 text-small [font-weight:325] text-text-secondary hover:bg-surface-subtle lg:text-body ${CONTROL}`}
             >
               انصراف
             </button>
@@ -479,14 +490,14 @@ export default function SellerBranches() {
           }}
         >
           <DialogContent
-            className="theme-new seller-panel-scroll max-h-[80dvh] overflow-y-auto bg-surface [&>button]:left-3 [&>button]:top-3 [&>button]:size-8 [&>button]:rounded-md"
-            overlayClassName="theme-new"
+            className="theme-new yekan-bakh-ui seller-panel-scroll max-h-[80dvh] overflow-y-auto bg-surface [&>button]:left-3 [&>button]:top-3 [&>button]:size-8 [&>button]:rounded-md"
+            overlayClassName="theme-new yekan-bakh-ui"
             dir="rtl"
           >
             <DialogHeader>
               <DialogTitle>
                 {dialog === "address"
-                  ? "افزودن آدرس فروشگاه"
+                  ? "افزودن شعبه"
                   : dialog === "rules"
                     ? "قوانین آپلود تصویر"
                     : dialog === "preview"
@@ -495,7 +506,7 @@ export default function SellerBranches() {
               </DialogTitle>
               <DialogDescription>
                 {dialog === "address"
-                  ? "آدرس جدید را به فهرست ویرایش شعبه اضافه کنید."
+                  ? "لطفاً نام و آدرس شعبه را جهت مدیریت موجودی محصول ثبت کنید."
                   : dialog === "preview"
                     ? "پیش‌نمایش تصویر شعبه"
                     : dialog === "brand"
@@ -505,28 +516,76 @@ export default function SellerBranches() {
             </DialogHeader>
             <div className="mt-6">
               {dialog === "address" && (
-                <ProfileAddressContent
-                  activeAddressAuth={false}
-                  title="افزودن آدرس شعبه:"
-                  submitLabel="افزودن آدرس"
-                  onSubmit={async (value) => {
-                    const next = value.address.trim();
-                    setAddresses((current) =>
-                      current.some((item) => item.address === next)
-                        ? current.map((item) =>
-                            item.address === next
-                              ? { address: next, postalCode: value.postalCode }
-                              : item,
-                          )
-                        : [
-                            ...current,
-                            { address: next, postalCode: value.postalCode },
-                          ],
-                    );
-                    setAddress(next);
-                    setDialog(null);
-                  }}
-                />
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-2">
+                    <label className="text-small text-text-secondary" htmlFor="branch-new-name">
+                      نام شعبه *
+                    </label>
+                    <FigmaTextInput
+                      id="branch-new-name"
+                      aria-label="نام شعبه"
+                      width="100%"
+                      size="medium"
+                      placeholder="نام شعبه را بنویسید"
+                      value={branchName}
+                      onChange={(event) => setBranchName(event.target.value)}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label className="text-small text-text-secondary" htmlFor="branch-new-address">
+                      آدرس شعبه *
+                    </label>
+                    <FigmaTextInput
+                      id="branch-new-address"
+                      aria-label="آدرس شعبه"
+                      width="100%"
+                      size="medium"
+                      placeholder="کد پستی شعبه"
+                      value={branchAddress}
+                      onChange={(event) => setBranchAddress(event.target.value)}
+                    />
+                  </div>
+                  {branchError && (
+                    <p role="alert" className="text-small text-error">
+                      {branchError}
+                    </p>
+                  )}
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      className={`${PRIMARY} h-12 flex-1`}
+                      onClick={() => {
+                        if (!branchName.trim() || !branchAddress.trim()) {
+                          setBranchError("نام و آدرس شعبه را وارد کنید.");
+                          return;
+                        }
+                        const id = crypto.randomUUID();
+                        setDraftBranches((current) => [
+                          ...current,
+                          { id, name: branchName.trim(), address: branchAddress.trim() },
+                        ]);
+                        setSelectedBranch(id);
+                        setBranchName("");
+                        setBranchAddress("");
+                        setBranchError("");
+                        setDialog(null);
+                        toast("شعبه فقط به پیش‌نمایش اضافه شد.");
+                      }}
+                    >
+                      افزودن شعبه
+                    </button>
+                    <button
+                      type="button"
+                      className="h-12 flex-1 rounded-lg border border-border-default text-small"
+                      onClick={() => {
+                        setBranchError("");
+                        setDialog(null);
+                      }}
+                    >
+                      انصراف
+                    </button>
+                  </div>
+                </div>
               )}
               {dialog === "preview" && preview && (
                 <Image

@@ -98,7 +98,7 @@ export function FigmaInput({
       <div
         dir="ltr"
         className={cn(
-          "flex w-full items-center gap-2 border font-[YekanBakh] transition-none",
+          "flex w-full items-center gap-2 border font-[family-name:var(--figma-font-family,YekanBakh)] transition-none",
           sizeTokens.height,
           isError ? "px-[11px]" : variant === "text" && isFocus ? "px-[10px]" : sizeTokens.padding,
           sizeTokens.radius,
@@ -138,7 +138,7 @@ export function FigmaInput({
           placeholder={placeholder ?? config.placeholder}
           dir={dir ?? (variant === "password" ? "ltr" : "rtl")}
           className={cn(
-            "min-w-0 flex-1 border-0 bg-transparent p-0 font-[YekanBakh] text-text-primary outline-none placeholder:text-text-disabled placeholder:opacity-100 focus:ring-0 disabled:cursor-not-allowed",
+            "min-w-0 flex-1 border-0 bg-transparent p-0 font-[family-name:var(--figma-font-family,YekanBakh)] text-text-primary outline-none placeholder:text-text-disabled placeholder:opacity-100 focus:ring-0 disabled:cursor-not-allowed",
             sizeTokens.text,
             variant === "password" && "text-right",
             inputClassName,
@@ -161,7 +161,7 @@ export function FigmaInput({
         )}
       </div>
       {isError && (
-        <p className="m-0 text-right font-[YekanBakh] text-sm font-normal leading-[22px] text-figma-error">
+        <p className="m-0 text-right font-[family-name:var(--figma-font-family,YekanBakh)] text-sm font-normal leading-[22px] text-figma-error">
           {errorMessage ?? config.error}
         </p>
       )}

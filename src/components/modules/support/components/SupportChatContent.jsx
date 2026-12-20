@@ -29,22 +29,24 @@ const recommendedMessages = [
   },
 ];
 
-function SupportChatContent({ variant = "default", contact, onBack }) {
+function SupportChatContent({ variant = "default", contact, onBack, draft, onDraftChange }) {
   const router = useRouter();
 
   // Sample messages
   const [messages, setMessages] = useState(
     variant === "seller"
-      ? [
-          {
-            id: 1,
-            text: "زمان تحویل سفارش من حدوداً چه‌قدر است؟",
-            sender: "user",
-            date: "۱ فروردین ۱۴۰۵",
-            time: "۱۲:۰۴",
-            isRead: true,
-          },
-        ]
+      ? contact && !contact.isSupport
+        ? []
+        : [
+            {
+              id: 1,
+              text: "زمان تحویل سفارش من حدوداً چه‌قدر است؟",
+              sender: "user",
+              date: "۱ فروردین ۱۴۰۵",
+              time: "۱۲:۰۴",
+              isRead: true,
+            },
+          ]
       : [
           {
             id: 1,
@@ -63,7 +65,9 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
         ],
   );
 
-  const [message, setMessage] = useState("");
+  const [localMessage, setLocalMessage] = useState("");
+  const message = variant === "seller" ? draft || "" : localMessage;
+  const setMessage = variant === "seller" ? onDraftChange : setLocalMessage;
   const lastMessageRef = useRef(null);
   const fileInputRef = useRef(null);
   const attachmentUrlsRef = useRef([]);
@@ -75,6 +79,10 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
   };
 
   const handleSendMessage = (message) => {
+    if (variant === "seller") {
+      setMessage?.(message);
+      return;
+    }
     if (!message.trim() && !attachment) return;
 
     const newMessage = {
@@ -130,7 +138,7 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
       <section
         dir="rtl"
         aria-label="گفتگوی انتخاب‌شده"
-        className="flex h-full min-w-0 flex-1 flex-col gap-3 bg-surface-soft bg-pattern-diagonal-fine font-extralight text-text-secondary"
+        className="flex h-full min-w-0 flex-1 flex-col gap-3 bg-surface-soft bg-pattern-diagonal-fine font-normal text-text-secondary"
       >
         <header className="flex h-[88px] shrink-0 items-center gap-2 bg-surface px-6">
           {onBack && (
@@ -157,12 +165,10 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <h1 className="truncate text-body text-primary">
-              {contact?.name || "واحد پشتیبانی"}
-            </h1>
-            <p className="text-small text-text-secondary">
-              معمولاً کمتر از ۱۰ دقیقه پاسخ می‌دهد
-            </p>
+            <h1 className="truncate text-body text-primary">{contact?.name || "واحد پشتیبانی"}</h1>
+            {isSupport && (
+              <p className="text-small text-text-secondary">معمولاً کمتر از ۱۰ دقیقه پاسخ می‌دهد</p>
+            )}
           </div>
         </header>
 
@@ -173,36 +179,44 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
           aria-live="polite"
         >
           <div className="space-y-6">
-            <div className="flex justify-center">
-              <span className="w-[129px] rounded-pill bg-border-default px-3 py-1 text-center text-body">
-                ۱ فروردین ۱۴۰۵
-              </span>
-            </div>
-            <div dir="ltr" className="flex items-start gap-3">
-              <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-surface">
-                <Image
-                  src="/assets/images/logo/small-logo.svg"
-                  alt="واحد پشتیبانی"
-                  width={22}
-                  height={22}
-                />
+            {isSupport && (
+              <div className="flex justify-center">
+                <span className="w-[129px] rounded-pill bg-border-default px-3 py-1 text-center text-body">
+                  ۱ فروردین ۱۴۰۵
+                </span>
               </div>
-              <div className="flex min-w-0 flex-1 items-end gap-2">
-                <p
-                  dir="rtl"
-                  className="max-w-[430px] rounded-xl rounded-bl-sm bg-surface p-4 text-right text-body ring-1 ring-inset ring-border-default lg:w-[430px]"
-                >
-                  سلام، با افتخار به شما خوش آمد می‌گوییم. در سامانه
-                  <br className="hidden lg:block" /> پشتیبانی، تمرکز ما ایجاد
-                  تجربه‌ای روشن و سریع برای
-                  <br className="hidden lg:block" /> شماست. سوالات خود را
-                  همین‌جا مطرح کنید.
-                </p>
-                <time dir="rtl" className="shrink-0 text-body text-text-muted">
-                  ۱۲:۰۰
-                </time>
+            )}
+            {isSupport && (
+              <div dir="ltr" className="flex items-start gap-3">
+                <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-surface">
+                  <Image
+                    src="/assets/images/logo/small-logo.svg"
+                    alt="واحد پشتیبانی"
+                    width={22}
+                    height={22}
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 items-end gap-2">
+                  <p
+                    dir="rtl"
+                    className="max-w-[430px] rounded-xl rounded-bl-sm bg-surface p-4 text-right text-body ring-1 ring-inset ring-border-default lg:w-[430px]"
+                  >
+                    سلام، با افتخار به شما خوش آمد می‌گوییم. در سامانه
+                    <br className="hidden lg:block" /> پشتیبانی، تمرکز ما ایجاد تجربه‌ای روشن و سریع
+                    برای
+                    <br className="hidden lg:block" /> شماست. سوالات خود را همین‌جا مطرح کنید.
+                  </p>
+                  <time dir="rtl" className="shrink-0 text-body text-text-muted">
+                    ۱۲:۰۰
+                  </time>
+                </div>
               </div>
-            </div>
+            )}
+            {!isSupport && messages.length === 0 && (
+              <p role="status" className="text-center text-small text-text-muted">
+                پیام‌های این گفتگو در دسترس نیست.
+              </p>
+            )}
 
             {messages.map((msg) => (
               <div key={msg.id} className="flex items-start gap-3">
@@ -230,17 +244,12 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
                       )}
                       {msg.text && <p className="wrap-anywhere">{msg.text}</p>}
                     </div>
-                    <time className="shrink-0 text-body text-text-muted">
-                      {msg.time}
-                    </time>
+                    <time className="shrink-0 text-body text-text-muted">{msg.time}</time>
                   </div>
                   <div className="flex h-5 items-center gap-2 text-caption text-text-muted">
                     {msg.isRead ? (
                       <>
-                        <span
-                          aria-hidden="true"
-                          className="relative block h-5 w-5"
-                        >
+                        <span aria-hidden="true" className="relative block h-5 w-5">
                           <CheckCircleIcon
                             size={32}
                             className="absolute -left-2 -top-1.5 [&>path:first-child]:hidden"
@@ -264,19 +273,21 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
           </div>
         </div>
 
-        <footer className="relative flex shrink-0 flex-col gap-2 pb-6 pr-4 lg:pr-6">
-          <div className="flex h-[42px] items-center gap-2 overflow-x-auto">
-            {["شرایط مرجوعی", "پیگیری وضعیت سفارش"].map((text, index) => (
-              <button
-                key={text}
-                type="button"
-                onClick={() => handleSendMessage(text)}
-                className={`h-[42px] shrink-0 rounded-pill border border-border-default bg-surface px-3 py-2 text-body transition-colors hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-primary ${index === 0 ? "w-[122px]" : "w-[186px]"}`}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
+        <footer className="relative flex shrink-0 flex-col gap-2 px-4 pb-6 lg:px-6">
+          {isSupport && (
+            <div className="flex h-[42px] items-center gap-2 overflow-x-auto">
+              {["شرایط مرجوعی", "پیگیری وضعیت سفارش"].map((text, index) => (
+                <button
+                  key={text}
+                  type="button"
+                  onClick={() => handleSendMessage(text)}
+                  className={`h-[42px] shrink-0 rounded-pill border border-border-default bg-surface px-3 py-2 text-body transition-colors hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-primary ${index === 0 ? "w-[122px]" : "w-[186px]"}`}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          )}
           {(attachment || attachmentError) && (
             <div className="absolute bottom-full right-6 mb-2 flex max-w-full items-center gap-2 rounded-md bg-surface p-2 text-small shadow-card">
               {attachment && (
@@ -290,11 +301,7 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
                     className="h-11 w-11 rounded-md object-cover"
                   />
                   <span className="max-w-40 truncate">{attachment.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => setAttachment(null)}
-                    aria-label="حذف پیوست"
-                  >
+                  <button type="button" onClick={() => setAttachment(null)} aria-label="حذف پیوست">
                     <CloseIcon size={18} />
                   </button>
                 </>
@@ -323,7 +330,7 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
               className="border-0 bg-transparent px-0 text-body text-text-primary placeholder:text-text-disabled"
               autoComplete="off"
             />
-            {(message.trim() || attachment) && (
+            {variant !== "seller" && (message.trim() || attachment) && (
               <button
                 type="submit"
                 className="rounded-md bg-primary px-3 py-2 text-small text-white"
@@ -334,6 +341,7 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
             <button
               type="button"
               aria-label="پیوست تصویر"
+              disabled={variant === "seller"}
               onClick={() => fileInputRef.current?.click()}
               className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-md border border-border-default bg-surface-subtle hover:bg-surface-muted"
             >
@@ -348,6 +356,11 @@ function SupportChatContent({ variant = "default", contact, onBack }) {
               aria-label="انتخاب تصویر پیوست"
             />
           </form>
+          {variant === "seller" && message.trim() && (
+            <p role="status" className="text-small text-text-muted">
+              پیش‌نویس در این فهرست حفظ می‌شود. ارسال پیام هنوز به سرویس متصل نیست.
+            </p>
+          )}
         </footer>
       </section>
     );

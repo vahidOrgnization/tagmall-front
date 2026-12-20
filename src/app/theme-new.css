@@ -311,6 +311,13 @@
    Group A: Overrides for tokens that already exist in globals.css.
    Active ONLY on elements with `theme-new` (seller panel) or `lg:theme-new`.
    ========================================================================== */
+/* Opt-in static Yekan Bakh UI faces for seller screens and their portals. */
+@utility yekan-bakh-ui {
+  --font-dana: YekanBakhUI;
+  --font-iransans: YekanBakhUI;
+  --figma-font-family: YekanBakhUI;
+}
+
 @utility theme-new {
   /* Marker property: Tailwind rejects an empty @utility. Keep it. */
   --theme-new: 1;

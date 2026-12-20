@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/client/utils";
 import { getFigmaInputSize } from "./FigmaInputSizes";
@@ -42,6 +42,10 @@ export function FigmaDropdown({
 }) {
   const [internal, setInternal] = useState(defaultValue);
   const [open, setOpen] = useState(false);
+  const id = useId();
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const optionsRef = useRef(null);
   const controlled = value !== undefined;
   const selected = controlled ? value : internal;
   const selectedLabel =
@@ -50,18 +54,40 @@ export function FigmaDropdown({
     if (!controlled) setInternal(next);
     onChange?.(next);
     setOpen(false);
+    triggerRef.current?.focus();
   };
+  useEffect(() => {
+    if (open) {
+      const option = optionsRef.current?.querySelector("input:checked") || optionsRef.current?.querySelector("input");
+      option?.focus();
+    }
+  }, [open]);
   const sizeTokens = getFigmaInputSize(size);
 
   return (
-    <div className={cn("relative", className || "w-[280px]")}>
+    <div
+      ref={rootRef}
+      className={cn("relative", className || "w-[280px]")}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
       <button
         {...props}
+        ref={triggerRef}
         type="button"
         name={name}
-        aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        aria-controls={open ? id : undefined}
+        onClick={() => options.length && setOpen((v) => !v)}
         dir="ltr"
         className={cn(
           "flex w-full items-center gap-2 border border-border-default bg-transparent",
@@ -82,7 +108,7 @@ export function FigmaDropdown({
         />
         <span
           className={cn(
-            "min-w-0 flex-1 truncate text-right font-[YekanBakh] [font-weight:325]",
+            "min-w-0 flex-1 truncate text-right font-[family-name:var(--figma-font-family,YekanBakh)] [font-weight:325]",
             sizeTokens.text,
             selected ? "text-text-primary" : "text-text-disabled",
             selectedLabelClassName,
@@ -95,7 +121,10 @@ export function FigmaDropdown({
       </button>
       {open && options.length > 0 && (
         <ul
-          role="listbox"
+          ref={optionsRef}
+          id={id}
+          role="radiogroup"
+          aria-label={props["aria-label"] || placeholder}
           className={cn(
             `absolute right-0 z-10 m-0 flex h-[151px] w-full list-none flex-col gap-[2px] rounded-[8px] border border-border-default bg-white p-0 pl-[11px] pr-[14px] pt-[11px] shadow-figma-dropdown ${menuPlacement === "above" ? "bottom-full mb-3" : "top-full mt-3"}`,
             menuClassName,
@@ -106,16 +135,15 @@ export function FigmaDropdown({
             return (
               <li
                 key={item.value ?? item.label}
-                role="option"
-                aria-selected={checked}
+                role="presentation"
                 className={cn(
                   "flex h-[30px] items-center justify-end gap-2",
                   optionClassName,
                 )}
                 dir="ltr"
               >
+                <label className="flex items-center justify-end gap-2">
                 <span
-                  dir="ltr"
                   className={cn(
                     "shrink-0 whitespace-nowrap text-right text-[16px] leading-[24px] tracking-[0.5px] font-[Roboto,system-ui,sans-serif] font-normal text-figma-input-option",
                     optionWidthClasses[item.width],
@@ -128,8 +156,10 @@ export function FigmaDropdown({
                 </span>
                 <input
                   type="radio"
+                  name={name || id}
                   checked={checked}
                   onChange={() => setValue(item.value ?? item.label)}
+                  onClick={() => { if (checked) setValue(item.value ?? item.label); }}
                   aria-label={item.label}
                   className={cn(
                     "size-5 appearance-none rounded-full border bg-white",
@@ -139,6 +169,7 @@ export function FigmaDropdown({
                     radioClassName,
                   )}
                 />
+                </label>
               </li>
             );
           })}

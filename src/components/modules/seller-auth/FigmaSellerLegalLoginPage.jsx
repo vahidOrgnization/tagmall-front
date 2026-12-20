@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -9,8 +9,17 @@ import {
   FigmaAuthHeader,
   FigmaAuthPrimaryButton,
 } from "@/components/ui/figma-auth";
-import { FigmaSellerOtpStep, FigmaSellerRegistrationStep, SellerRequestWait } from "./FigmaSellerAuthSteps";
-import { startSellerOtp, resendSellerOtp, verifySellerOtp, registerSeller } from "@/lib/server/actions/seller-auth";
+import {
+  FigmaSellerOtpStep,
+  FigmaSellerRegistrationStep,
+  SellerRequestWait,
+} from "./FigmaSellerAuthSteps";
+import {
+  startSellerOtp,
+  resendSellerOtp,
+  verifySellerOtp,
+  registerSeller,
+} from "@/lib/server/actions/seller-auth";
 import { isValidIranianMobile } from "@/lib/client/validations";
 import { toEnglishNumber } from "@/lib/client/utils";
 import styles from "./FigmaSellerLegalLoginPage.module.css";
@@ -37,19 +46,19 @@ function RebrandAnnouncement() {
         />
         <span
           dir="rtl"
-          className="h-6 w-[76px] shrink-0 whitespace-nowrap text-left font-[YekanBakh,sans-serif] text-base [font-weight:450] leading-6 text-white"
+          className="h-6 w-[76px] shrink-0 whitespace-nowrap text-left font-[YekanBakhUI,sans-serif] text-base [font-weight:450] leading-6 text-white"
         >
           نسخه جدید
         </span>
         <span
           aria-hidden="true"
-          className="h-[26px] w-[5px] shrink-0 whitespace-nowrap font-[Meem,YekanBakh,sans-serif] text-base font-normal leading-[26px] text-white"
+          className="h-[26px] w-[5px] shrink-0 whitespace-nowrap font-[Meem,YekanBakhUI,sans-serif] text-base font-normal leading-[26px] text-white"
         >
           |
         </span>
         <span
           dir="rtl"
-          className="h-[26px] w-[121px] shrink-0 whitespace-nowrap text-left font-[YekanBakh,sans-serif] text-base [font-weight:325] leading-[26px] text-white"
+          className="h-[26px] w-[121px] shrink-0 whitespace-nowrap text-left font-[YekanBakhUI,sans-serif] text-base [font-weight:325] leading-[26px] text-white"
         >
           تگ مال ریبرند کرد
         </span>
@@ -59,6 +68,7 @@ function RebrandAnnouncement() {
 }
 
 function SellerTypeTabs({ value, onChange, disabled }) {
+  const tabRefs = useRef([]);
   const sellerTypes = [
     { id: "legal", label: "فروشنده حقوقی", labelClassName: styles.legalTabLabel },
     { id: "individual", label: "فروشنده حقیقی", labelClassName: styles.individualTabLabel },
@@ -72,22 +82,38 @@ function SellerTypeTabs({ value, onChange, disabled }) {
       dir="ltr"
       role="tablist"
     >
-      {sellerTypes.map((sellerType) => {
+      {sellerTypes.map((sellerType, index) => {
         const selected = value === sellerType.id;
 
         return (
           <button
             key={sellerType.id}
+            id={`seller-type-${sellerType.id}`}
+            ref={(element) => { tabRefs.current[index] = element; }}
+            aria-controls="seller-credentials-panel"
             aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
             disabled={disabled}
             className={`${styles.sellerTypeTab} ${
               selected ? styles.sellerTypeTabSelected : styles.sellerTypeTabIdle
             } ${sellerType.id === "legal" ? styles.legalTab : styles.individualTab}`}
             onClick={() => onChange(sellerType.id)}
+            onKeyDown={(event) => {
+              const next = {
+                ArrowLeft: (index + sellerTypes.length - 1) % sellerTypes.length,
+                ArrowRight: (index + 1) % sellerTypes.length,
+                Home: 0,
+                End: sellerTypes.length - 1,
+              }[event.key];
+              if (next === undefined) return;
+              event.preventDefault();
+              onChange(sellerTypes[next].id);
+              tabRefs.current[next]?.focus();
+            }}
             role="tab"
             type="button"
           >
-            <span dir="rtl" className={sellerType.labelClassName}>
+            <span dir="rtl" className={`${sellerType.labelClassName} max-[480px]:text-body! max-[480px]:[font-weight:325]!`}>
               {sellerType.label}
             </span>
           </button>
@@ -109,11 +135,17 @@ function LegalSellerField({
   value,
   hideIconOnMobile = false,
 }) {
+  const id = useId();
   return (
     <div className={styles.field} data-hide-icon-on-mobile={hideIconOnMobile ? "true" : undefined}>
-      <label className={styles.fieldLabel}>{label}</label>
+      <label
+        htmlFor={id}
+        className={`${styles.fieldLabel} max-[480px]:text-small! max-[480px]:[font-weight:325]!`}
+      >
+        {label}
+      </label>
       <FigmaAuthField
-        ariaLabel={label}
+        id={id}
         autoComplete={autoComplete}
         icon={icon}
         inputMode={inputMode}
@@ -159,19 +191,42 @@ export function FigmaSellerLegalLoginPage() {
   const [otpResetKey, setOtpResetKey] = useState(0);
   const [otpError, setOtpError] = useState("");
   const [error, setError] = useState(null);
+  const [registrationFeedback, setRegistrationFeedback] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const requestGeneration = useRef(0);
   const isLegalSeller = sellerType === "legal";
   const submitLabel = "ارسال پیامکی کد تایید";
 
-  function handleBackToCredentials() {
+  const resetToCredentials = useCallback(() => {
+    requestGeneration.current += 1;
     setStage("credentials");
     setChallenge(null);
     setPreview(null);
     setOtpError("");
     setError(null);
+    setRegistrationFeedback(false);
+  }, []);
+
+  useEffect(() => {
+    function handleHistoryChange(event) {
+      resetToCredentials();
+      if (event.state?.sellerAuthStep) {
+        window.history.replaceState({ sellerAuthStep: false }, "", window.location.href);
+      }
+    }
+    window.addEventListener("popstate", handleHistoryChange);
+    return () => window.removeEventListener("popstate", handleHistoryChange);
+  }, [resetToCredentials]);
+
+  function handleBackToCredentials() {
+    resetToCredentials();
+    if (window.history.state?.sellerAuthStep) window.history.back();
   }
 
   function acceptChallenge(data) {
+    if (stage === "credentials" && !window.history.state?.sellerAuthStep) {
+      window.history.pushState({ sellerAuthStep: true }, "", window.location.href);
+    }
     setChallenge({ ...data, expiresAt: Date.now() + data.expires_in * 1000 });
     setRetryUntil(Date.now() + data.resend_after * 1000);
     setOtpResetKey((key) => key + 1);
@@ -211,6 +266,7 @@ export function FigmaSellerLegalLoginPage() {
       return toast.error("شناسهٔ ملی شرکت باید ۱۱ رقم باشد.");
     }
     return runRequest(async () => {
+      const generation = requestGeneration.current;
       setError(null);
       const result = await startSellerOtp({
         seller_type: isLegalSeller ? "LEGAL" : "INDIVIDUAL",
@@ -218,6 +274,7 @@ export function FigmaSellerLegalLoginPage() {
         company_national_id: companyNationalId,
         deviceId: deviceId(),
       });
+      if (generation !== requestGeneration.current) return;
       if (result.ok) acceptChallenge(result.data);
       else {
         setError(result);
@@ -247,7 +304,9 @@ export function FigmaSellerLegalLoginPage() {
       return;
     }
     return runRequest(async () => {
+      const generation = requestGeneration.current;
       const result = await verifySellerOtp({ challenge_id: challenge.challenge_id, code });
+      if (generation !== requestGeneration.current) return;
       if (!result.ok) return handleOtpFailure(result);
       if (result.data.status === "REGISTRATION_REQUIRED") {
         setPreview(result.data.seller_preview);
@@ -259,10 +318,12 @@ export function FigmaSellerLegalLoginPage() {
   function handleResendOtp() {
     if (!challenge || Date.now() < retryUntil) return;
     return runRequest(async () => {
+      const generation = requestGeneration.current;
       const result = await resendSellerOtp({
         challenge_id: challenge.challenge_id,
         deviceId: deviceId(),
       });
+      if (generation !== requestGeneration.current) return;
       if (result.ok) acceptChallenge(result.data);
       else handleOtpFailure(result);
     });
@@ -270,8 +331,13 @@ export function FigmaSellerLegalLoginPage() {
 
   function handleRegister(fields) {
     return runRequest(async () => {
+      const generation = requestGeneration.current;
       setError(null);
-      const result = await registerSeller(preview?.seller_type === "LEGAL" ? "legal" : "individual", fields);
+      const result = await registerSeller(
+        preview?.seller_type === "LEGAL" ? "legal" : "individual",
+        fields,
+      );
+      if (generation !== requestGeneration.current) return;
       if (result.ok) return router.replace("/seller");
       if (result.code === "REGISTRATION_TOKEN_INVALID") handleBackToCredentials();
       setError(result);
@@ -279,13 +345,17 @@ export function FigmaSellerLegalLoginPage() {
   }
 
   return (
-    <main className={styles.page} data-figma-node="240:1746" dir="rtl">
+    <main
+      className={`${styles.page} yekan-bakh-ui ${stage === "register" && isLegalSeller ? "min-h-224! max-[480px]:min-h-208!" : ""}`}
+      data-figma-node="240:1746"
+      dir="rtl"
+    >
       <div aria-hidden="true" className={styles.backgroundPattern} />
       <RebrandAnnouncement />
 
       <section
         aria-label="ورود فروشنده"
-        className={styles.card}
+        className={`${styles.card} font-[YekanBakhUI]! ${stage === "register" && (registrationFeedback || error) ? "mx-auto! max-[480px]:p-0!" : ""}`}
         data-figma-node={
           stage === "credentials"
             ? isLegalSeller
@@ -299,15 +369,27 @@ export function FigmaSellerLegalLoginPage() {
         }
         data-auth-stage={stage === "credentials" ? undefined : stage}
         data-seller-type={sellerType}
-        data-feedback={stage === "credentials" && Boolean(error) ? "true" : undefined}
+        data-feedback={
+          (stage === "credentials" && Boolean(error)) ||
+          (stage === "register" && (registrationFeedback || Boolean(error)))
+            ? "true"
+            : undefined
+        }
       >
         {stage === "credentials" ? (
-          <form className={styles.credentialsForm} onSubmit={handleCredentialsSubmit}>
+          <form
+            id="seller-credentials-panel"
+            role="tabpanel"
+            aria-labelledby={`seller-type-${sellerType}`}
+            className={styles.credentialsForm}
+            onSubmit={handleCredentialsSubmit}
+          >
             <div className={styles.headingBlock} data-figma-node="240:1758">
               <div className={styles.logoSlot} data-figma-node="240:1759">
                 <Image
                   src="/assets/figma-seller-auth/legal-seller-logo.svg"
                   alt="تگ مال"
+                  loading="eager"
                   width={170.18}
                   height={65.8995285}
                   unoptimized
@@ -325,7 +407,14 @@ export function FigmaSellerLegalLoginPage() {
                 />
               </div>
 
-              <SellerTypeTabs disabled={isBusy} value={sellerType} onChange={(type) => { setSellerType(type); setError(null); }} />
+              <SellerTypeTabs
+                disabled={isBusy}
+                value={sellerType}
+                onChange={(type) => {
+                  setSellerType(type);
+                  setError(null);
+                }}
+              />
             </div>
 
             <div
@@ -371,17 +460,29 @@ export function FigmaSellerLegalLoginPage() {
               />
             </div>
 
-            {error && <p role="alert">{error.errors?.mobile?.[0] || error.errors?.company_national_id?.[0] || error.message}</p>}
+            {error && (
+              <p role="alert">
+                {error.errors?.mobile?.[0] ||
+                  error.errors?.company_national_id?.[0] ||
+                  error.message}
+              </p>
+            )}
             <SellerRequestWait until={retryUntil} />
             <div className={styles.submitArea}>
+              <span className="sr-only" role="status">
+                {isBusy ? "در حال ارسال کد تأیید…" : ""}
+              </span>
               <FigmaAuthPrimaryButton
-                label={submitLabel}
+                label={isBusy ? "در حال ارسال…" : submitLabel}
                 labelWidth="w-[169px]"
                 icon="/assets/figma-seller-auth/arrow-left.svg"
                 type="submit"
                 disabled={isBusy}
               />
-              <MobileSubmitButton label={submitLabel} disabled={isBusy} />
+              <MobileSubmitButton
+                label={isBusy ? "در حال ارسال…" : submitLabel}
+                disabled={isBusy}
+              />
             </div>
           </form>
         ) : stage === "otp" ? (
@@ -391,6 +492,7 @@ export function FigmaSellerLegalLoginPage() {
             maskedMobile={challenge.mobile_masked}
             error={otpError}
             resetKey={otpResetKey}
+            devOtp={challenge.devOtp}
             isBusy={isBusy}
             onBack={handleBackToCredentials}
             onResend={handleResendOtp}
@@ -398,6 +500,8 @@ export function FigmaSellerLegalLoginPage() {
           />
         ) : (
           <FigmaSellerRegistrationStep
+            feedback={registrationFeedback || Boolean(error)}
+            onFeedbackChange={setRegistrationFeedback}
             sellerType={preview?.seller_type === "LEGAL" ? "legal" : "individual"}
             initialCompanyNationalId={preview?.company_national_id || companyNationalId}
             initialMobile={phone}
@@ -421,7 +525,7 @@ export function FigmaSellerLegalLoginPage() {
         />
       </footer>
 
-      <footer className={styles.legalTermsMobile} data-auth-stage={stage}>
+      <footer className={styles.legalTermsMobile}>
         <Image
           src="/assets/figma-seller-auth/legal-terms-mobile.svg"
           alt={legalTermsAlt}

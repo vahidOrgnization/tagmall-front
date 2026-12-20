@@ -9,7 +9,7 @@ import {
   MessageTextIcon,
   MenuBarsIcon,
 } from "@/icons";
-import { useSellerNavigation } from "@/context/SellerNavigationContext";
+import { useSellerNavigation, usesSellerMenuHeader } from "@/context/SellerNavigationContext";
 
 /**
  * Mobile Bottom Navigation destinations matching Figma PWA design
@@ -38,7 +38,6 @@ const BOTTOM_NAV_ITEMS = [
     label: "پیام‌ها",
     href: "/seller/messages",
     icon: MessageTextIcon,
-    badge: "۳",
   },
 ];
 
@@ -46,7 +45,7 @@ function SellerBottomNav() {
   const pathname = usePathname();
   const { toggleMobileSidebar, mobileSidebarOpen } = useSellerNavigation();
 
-  if (pathname === "/seller") return null;
+  if (usesSellerMenuHeader(pathname)) return null;
 
   return (
     <nav
@@ -67,6 +66,7 @@ function SellerBottomNav() {
             <Link
               key={item.id}
               href={item.href}
+              aria-current={pathname === item.href ? "page" : undefined}
               className={`flex flex-col items-center justify-center gap-1 w-16 h-full transition-colors select-none ${
                 isActive
                   ? "text-primary"
@@ -108,6 +108,8 @@ function SellerBottomNav() {
               : "text-text-muted hover:text-text-secondary"
           }`}
           aria-label="نمایش منوی کامل"
+          aria-expanded={mobileSidebarOpen}
+          aria-controls="seller-mobile-navigation"
         >
           <div
             className={`w-12 h-7 rounded-lg flex items-center justify-center transition-colors ${

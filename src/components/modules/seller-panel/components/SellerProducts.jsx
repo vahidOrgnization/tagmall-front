@@ -10,16 +10,21 @@ import {
   MessagesTextIcon,
   CursorClickIcon,
   CloseIcon,
+  BarcodeReadIcon,
   ListIcon,
   HintIcon,
 } from "@/icons";
 import { Input } from "@/components/ui/input";
 import SellerHeader from "./SellerHeader";
+import { ProductMetricsDialog } from "./SellerProductMetrics";
+import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
+import { getSellerSummaryProducts } from "@/lib/client/sellerSummaryProducts";
+import { toEnglishNumber } from "@/lib/client/utils";
 
 /**
  * 8 products matching Figma node 44:44034 & 44:44999
  */
-const PRODUCTS_LIST = [
+export const PRODUCTS_LIST = [
   {
     id: "DKP-۴۲۱",
     code: "DKP-۴۲۱",
@@ -46,7 +51,7 @@ const PRODUCTS_LIST = [
     stock: "۵ عدد",
     stockCount: 5,
     status: {
-      label: "ارسال شده",
+      label: "دارای محدودیت",
       bg: "bg-primary/10",
       color: "text-primary",
     },
@@ -63,7 +68,7 @@ const PRODUCTS_LIST = [
     stockCount: 0,
     isOutOfStock: true,
     status: {
-      label: "غیرفعال",
+      label: "در حال تعلیق",
       bg: "bg-error-light",
       color: "text-error",
     },
@@ -95,7 +100,7 @@ const PRODUCTS_LIST = [
     stock: "۳ عدد",
     stockCount: 3,
     status: {
-      label: "در انتظار تأیید",
+      label: "دارای محدودیت",
       bg: "bg-warning-light",
       color: "text-warning",
     },
@@ -111,7 +116,7 @@ const PRODUCTS_LIST = [
     stock: "۲۸ عدد",
     stockCount: 28,
     status: {
-      label: "تحویل داده شده",
+      label: "در حال تعلیق",
       bg: "bg-info-light",
       color: "text-info",
     },
@@ -143,7 +148,7 @@ const PRODUCTS_LIST = [
     stock: "۱۲ عدد",
     stockCount: 12,
     status: {
-      label: "مرجوع شده",
+      label: "دارای محدودیت",
       bg: "bg-warning-light",
       color: "text-warning",
     },
@@ -165,23 +170,27 @@ const CATEGORIES = [
 
 const STATUSES = [
   "همه",
-  "تایید شده",
   "فعال",
-  "ارسال شده",
-  "غیرفعال",
-  "در انتظار تأیید",
-  "تحویل داده شده",
-  "مرجوع شده",
+  "دارای محدودیت",
+  "در حال تعلیق",
 ];
 
 const SORTS = ["جدیدترین", "ارزان‌ترین", "گران‌ترین", "بیشترین موجودی"];
+const SUMMARY_SORTS = ["ترتیب خلاصه", "ارزان‌ترین", "گران‌ترین"];
 
 function SellerProducts() {
+  const session = useSellerSession();
+  const summaryProducts = useMemo(() => getSellerSummaryProducts(session?.summary), [session?.summary]);
+  const sourceProducts = summaryProducts.length ? summaryProducts : PRODUCTS_LIST;
+  const [metricsProduct, setMetricsProduct] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSort, setSelectedSort] = useState("جدیدترین");
+  const sortOptions = summaryProducts.length ? SUMMARY_SORTS : SORTS;
+  const categoryOptions = summaryProducts.length ? ["همه"] : CATEGORIES;
+  const statusOptions = summaryProducts.length ? ["همه", "نامشخص"] : STATUSES;
+  const displayedSort = sortOptions.includes(selectedSort) ? selectedSort : sortOptions[0];
   const [selectedStatus, setSelectedStatus] = useState("همه");
   const [selectedCategory, setSelectedCategory] = useState("همه");
-  const [currentPage, setCurrentPage] = useState(1);
 
   // Mobile Filter Drawer modal states (Figma: 44:44530)
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
@@ -197,7 +206,7 @@ function SellerProducts() {
 
   // Filter products based on search input & filters
   const filteredProducts = useMemo(() => {
-    return PRODUCTS_LIST.filter((p) => {
+    const products = sourceProducts.filter((p) => {
       const matchQuery =
         !searchQuery.trim() ||
         p.title.includes(searchQuery.trim()) ||
@@ -216,7 +225,15 @@ function SellerProducts() {
 
       return matchQuery && matchCategory && matchStatus;
     });
-  }, [searchQuery, selectedCategory, selectedStatus]);
+    if (selectedSort === "بیشترین موجودی") {
+      return products.sort((a, b) => b.stockCount - a.stockCount);
+    }
+    if (selectedSort === "ارزان‌ترین" || selectedSort === "گران‌ترین") {
+      const price = (item) => Number(toEnglishNumber(item.priceFrom).replace(/[^0-9]/g, ""));
+      return products.sort((a, b) => selectedSort === "ارزان‌ترین" ? price(a) - price(b) : price(b) - price(a));
+    }
+    return products;
+  }, [sourceProducts, searchQuery, selectedCategory, selectedStatus, selectedSort]);
 
   // Active filters count in modal
   const activeFiltersCount =
@@ -232,20 +249,20 @@ function SellerProducts() {
         </div>
 
         {/* Action row (Title + Add product button) */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between lg:hidden">
           <div className="flex flex-col gap-1 text-right">
-            <h2 className="text-body sm:text-[18px] lg:text-[20px] font-bold text-text-primary">
+            <h2 className="text-[18px] leading-[26px] [font-weight:450] text-text-primary">
               <span className="lg:hidden">محصولات من</span>
               <span className="hidden lg:inline">لیست محصولات من</span>
             </h2>
             <p className="text-[12px] text-text-muted lg:hidden">
-              ۴۸ کالا در فروشگاه
+              {sourceProducts.length.toLocaleString("fa-IR")} {summaryProducts.length ? "محصول پرفروش در خلاصه" : "کالا در پیش‌نمایش"}
             </p>
           </div>
 
           <Link
             href="/seller/products/new"
-            className="h-11 px-4 lg:px-5 rounded-xl bg-primary text-white text-[13px] sm:text-[14px] font-medium flex items-center gap-2 hover:bg-primary/90 transition-colors shrink-0 shadow-sm"
+            className="h-11 px-4 lg:px-5 rounded-xl bg-primary text-white text-small [font-weight:325] flex items-center gap-2 hover:bg-primary/90 transition-colors shrink-0 shadow-sm"
           >
             <PlusSimpleIcon size={18} />
             <span>افزودن محصول جدید</span>
@@ -253,9 +270,15 @@ function SellerProducts() {
         </div>
       </div>
 
+      <p role="status" className="text-caption text-text-muted">
+        {summaryProducts.length
+          ? "محصولات پرفروش از خلاصهٔ داشبورد نمایش داده می‌شوند. موجودی، وضعیت و دسته‌بندی در این خلاصه موجود نیست."
+          : "پیش‌نمایش موقت با داده‌های نمونه · فهرست کامل محصولات به سرویس متصل نیست."}
+      </p>
+
       {/* 2. Filters & Search Bar */}
       {/* Desktop Filter Bar (Figma Node: 44:44046) */}
-      <div className="hidden lg:flex bg-surface rounded-2xl p-4 border border-border-subtle shadow-card items-center justify-between gap-3">
+      <div className="hidden min-[1400px]:flex bg-surface rounded-2xl p-4 border border-border-subtle shadow-card items-center justify-between gap-3">
         {/* Right side in RTL: Search Input (Figma Node: 44:44052 x=636) */}
         <div className="relative w-[420px]">
           <Input
@@ -263,8 +286,8 @@ function SellerProducts() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="جست و جو در گروه کالایی، برند ها، محصولات، شناسه محصولات"
-            className="w-full h-11 bg-surface-subtle rounded-xl px-4 text-caption text-text-primary placeholder:text-text-muted focus-visible:ring-1 focus-visible:ring-primary/30 text-right"
+            placeholder={summaryProducts.length ? "جست‌وجوی نام یا شناسه محصول" : "جست و جو در گروه کالایی، برند ها، محصولات، شناسه محصولات"}
+            className="w-full h-11 bg-surface-subtle rounded-xl px-4 text-[12px] leading-[18px] [font-weight:325] text-text-primary placeholder:text-text-muted focus-visible:ring-1 focus-visible:ring-primary/30 text-right"
           />
         </div>
 
@@ -287,11 +310,11 @@ function SellerProducts() {
                   desktopSortOpen ? "rotate-180" : ""
                 }`}
               />
-              <span>مرتب سازی: {selectedSort}</span>
+              <span>مرتب سازی: {displayedSort}</span>
             </button>
             {desktopSortOpen && (
               <div className="absolute top-full mt-1.5 right-0 w-44 bg-surface border border-border-default rounded-xl shadow-card z-30 py-1">
-                {SORTS.map((s) => (
+                {sortOptions.map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -300,7 +323,7 @@ function SellerProducts() {
                       setDesktopSortOpen(false);
                     }}
                     className={`w-full px-3.5 py-2 text-right text-[13px] hover:bg-surface-subtle transition-colors ${
-                      selectedSort === s
+                      displayedSort === s
                         ? "text-primary font-semibold bg-primary-50"
                         : "text-text-primary"
                     }`}
@@ -331,13 +354,13 @@ function SellerProducts() {
               />
               <span>
                 {selectedCategory === "همه"
-                  ? "مرتب سازی: جدیدترین"
+                  ? "دسته بندی: همه"
                   : `دسته بندی: ${selectedCategory}`}
               </span>
             </button>
             {desktopCategoryOpen && (
               <div className="seller-panel-scroll absolute top-full mt-1.5 right-0 w-48 bg-surface border border-border-default rounded-xl shadow-card z-30 py-1 max-h-56 overflow-y-auto">
-                {CATEGORIES.map((cat) => (
+                {categoryOptions.map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -377,13 +400,13 @@ function SellerProducts() {
               />
               <span>
                 {selectedStatus === "همه"
-                  ? "مرتب سازی: جدیدترین"
+                  ? "وضعیت: همه"
                   : `وضعیت: ${selectedStatus}`}
               </span>
             </button>
             {desktopStatusOpen && (
               <div className="seller-panel-scroll absolute top-full mt-1.5 right-0 w-44 bg-surface border border-border-default rounded-xl shadow-card z-30 py-1 max-h-56 overflow-y-auto">
-                {STATUSES.map((st) => (
+                {statusOptions.map((st) => (
                   <button
                     key={st}
                     type="button"
@@ -407,7 +430,7 @@ function SellerProducts() {
       </div>
 
       {/* Mobile Filter & Search Box (Figma Node: 44:45032) */}
-      <div className="lg:hidden bg-surface rounded-xl p-3 border border-border-subtle shadow-card flex flex-col gap-2.5">
+      <div className="min-[1400px]:hidden bg-surface rounded-xl p-3 border border-border-subtle shadow-card flex flex-col gap-2.5">
         {/* Row 1: Search Input */}
         <div className="relative">
           <Input
@@ -432,48 +455,50 @@ function SellerProducts() {
           <button
             type="button"
             onClick={() => {
-              setTempCategory(
-                selectedCategory === "همه" ? "موبایل" : selectedCategory,
-              );
-              setTempStatus(
-                selectedStatus === "همه" ? "تایید شده" : selectedStatus,
-              );
+              setTempCategory(selectedCategory);
+              setTempStatus(selectedStatus);
               setIsFilterModalOpen(true);
             }}
-            className="w-[100px] h-11 bg-primary/10 border border-primary/20 rounded-lg px-3 flex items-center justify-center gap-1.5 text-primary text-[13px] font-normal hover:bg-primary/20 transition-colors shrink-0"
+            className="w-[100px] h-11 bg-primary/10 border border-primary/20 rounded-lg px-3 flex items-center justify-center gap-1.5 text-primary text-small [font-weight:325] hover:bg-primary/20 transition-colors shrink-0"
           >
             <span>فیلترها</span>
             <ListIcon size={16} />
           </button>
 
           {/* 2. Dropdown button on the LEFT in RTL (Figma Node: 44:45038) */}
-          <button
-            type="button"
-            onClick={() => {
-              setTempCategory(
-                selectedCategory === "همه" ? "موبایل" : selectedCategory,
-              );
-              setTempStatus(
-                selectedStatus === "همه" ? "تایید شده" : selectedStatus,
-              );
-              setIsFilterModalOpen(true);
-            }}
-            className="flex-1 h-11 border border-border-default rounded-field px-4 flex items-center justify-between text-text-primary text-[16px] bg-surface hover:border-primary/40 transition-colors"
-          >
-            <span>تهران</span>
-            <ChevronDownIcon size={18} className="text-text-muted shrink-0" />
-          </button>
+          <div className="relative flex-1">
+            <select
+              aria-label="مرتب سازی محصولات"
+              value={displayedSort}
+              onChange={(event) => setSelectedSort(event.target.value)}
+              className="h-11 w-full appearance-none rounded-field border border-border-default bg-surface pr-4 pl-10 text-body text-text-primary"
+            >
+              {sortOptions.map((sort) => <option key={sort} value={sort}>مرتب سازی: {sort}</option>)}
+            </select>
+            <ChevronDownIcon size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
+          </div>
         </div>
       </div>
 
+      {!filteredProducts.length && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-surface p-4 text-small text-text-secondary">
+          <span>محصولی مطابق جست‌وجو و فیلترها یافت نشد.</span>
+          <button type="button" className="text-primary underline" onClick={() => {
+            setSearchQuery("");
+            setSelectedCategory("همه");
+            setSelectedStatus("همه");
+          }}>پاک کردن فیلترها</button>
+        </div>
+      )}
+
       {/* 3. Mobile Products List (Figma Node: 44:45043) */}
-      <div className="flex flex-col gap-3 lg:hidden">
+      <div className="flex flex-col gap-3 min-[1400px]:hidden">
         {/* Result count indicator */}
         <div className="flex items-center justify-between text-[13px] px-1">
           <span className="font-semibold text-text-primary">
             لیست محصولات من
           </span>
-          <span className="text-[12px] text-text-muted">۱ تا ۸ از ۴۸ کالا</span>
+          <span className="text-[12px] text-text-muted">{filteredProducts.length.toLocaleString("fa-IR")} {summaryProducts.length ? "محصول از خلاصه" : "کالا از پیش‌نمایش"}</span>
         </div>
 
         {/* Product Cards */}
@@ -485,20 +510,20 @@ function SellerProducts() {
             {/* Row 1: Image on RIGHT (Figma: x=266), Title & SKU on LEFT (Figma: x=0) */}
             <div className="flex items-start gap-3">
               <div className="relative w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-surface border border-border-subtle shadow-xs">
-                <Image
+                {product.image ? <Image
                   src={product.image}
                   alt={product.title}
                   fill
                   sizes="64px"
                   className="object-cover"
-                />
+                /> : <BarcodeReadIcon size={24} className="m-auto text-text-muted" />}
               </div>
 
               <div className="flex-1 min-w-0 flex flex-col gap-1 text-right">
-                <h3 className="text-[14px] font-normal text-text-primary line-clamp-2 leading-[22px]">
+                <h3 className="text-[14px] [font-weight:325] text-text-primary line-clamp-2 leading-[22px]">
                   {product.title}
                 </h3>
-                <span className="text-[12px] font-medium text-text-muted">
+                <span className="text-[12px] leading-[18px] [font-weight:325] text-text-muted">
                   {product.code}
                 </span>
               </div>
@@ -506,7 +531,7 @@ function SellerProducts() {
 
             {/* Row 2: Category on RIGHT (Figma: x=260), Status Badge on LEFT (Figma: x=0) */}
             <div className="flex items-center justify-between">
-              <span className="text-[12px] text-text-muted">
+              <span className="text-[12px] leading-[18px] [font-weight:325] text-text-muted">
                 {product.category}
               </span>
 
@@ -521,8 +546,8 @@ function SellerProducts() {
             <div className="bg-surface-subtle rounded-lg p-3 flex items-center justify-between text-right h-[84px]">
               {/* Price range on RIGHT */}
               <div className="flex flex-col gap-0.5 text-right">
-                <span className="text-[12px] text-text-muted">
-                  بازه قیمتی (تومان)
+                <span className="text-[12px] leading-[18px] [font-weight:325] text-text-muted">
+                  {product.live ? "قیمت در خلاصه" : "بازه قیمتی (تومان)"}
                 </span>
                 <div className="text-[14px] font-normal text-text-primary leading-[22px] flex flex-col items-start">
                   <span>{product.priceFrom}</span>
@@ -534,7 +559,7 @@ function SellerProducts() {
 
               {/* Stock on LEFT */}
               <div className="flex flex-col gap-0.5 min-w-[70px] text-left">
-                <span className="text-[12px] text-text-muted">موجودی</span>
+                <span className="text-[12px] leading-[18px] [font-weight:325] text-text-muted">موجودی</span>
                 <span
                   className={`text-[14px] font-normal ${
                     product.isOutOfStock ? "text-error" : "text-text-secondary"
@@ -553,25 +578,26 @@ function SellerProducts() {
                 className="h-11 rounded-lg bg-primary/10 text-primary text-[12px] font-normal flex items-center justify-center gap-1.5 hover:bg-primary/20 transition-colors"
               >
                 <EditIcon size={16} />
-                <span>ویرایش</span>
+                <span>{product.live ? "مشاهده" : "ویرایش"}</span>
               </Link>
 
               {/* 2. Messages in MIDDLE */}
-              <button
-                type="button"
-                className="h-11 flex items-center justify-center gap-1.5 text-text-muted hover:text-text-primary transition-colors text-[12px] font-normal"
+              <Link
+                href="/seller/messages/products"
+                className="h-11 flex items-center justify-center gap-1.5 text-text-muted hover:text-text-primary transition-colors text-caption [font-weight:325]"
               >
                 <MessagesTextIcon size={18} />
                 <span>پیام‌ها</span>
-              </button>
+              </Link>
 
               {/* 3. Views on LEFT */}
               <button
                 type="button"
+                onClick={() => setMetricsProduct(product)}
                 className="h-11 flex items-center justify-center gap-1.5 text-text-muted hover:text-text-primary transition-colors text-[12px] font-normal"
               >
                 <CursorClickIcon size={18} />
-                <span>بازدید</span>
+                <span>{product.live ? "آمار فروش" : "بازدید"}</span>
               </button>
             </div>
           </div>
@@ -579,9 +605,15 @@ function SellerProducts() {
       </div>
 
       {/* 4. Desktop Products Table (Figma Node: 44:44055) */}
-      <div className="hidden lg:block bg-surface rounded-2xl p-6 border border-border-subtle shadow-card">
+      <div className="hidden min-[1400px]:block bg-surface rounded-2xl p-6 border border-border-subtle shadow-card">
+        <div className="mb-6 flex items-center justify-between">
+          <h2 className="text-h5 text-text-primary">لیست محصولات من</h2>
+          <Link href="/seller/products/new" className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-small text-text-on-primary hover:bg-primary-600">
+            <PlusSimpleIcon size={20} /> افزودن محصول جدید
+          </Link>
+        </div>
         {/* Table Header */}
-        <div className="grid grid-cols-[minmax(280px,1fr)_140px_160px_100px_120px_120px] items-center h-12 rounded-xl bg-surface-subtle px-6 text-[13px] font-bold text-text-muted select-none">
+        <div className="grid grid-cols-[minmax(280px,1fr)_140px_160px_100px_120px_120px] items-center h-12 rounded-xl bg-surface-subtle px-6 text-[13px] [font-weight:600] text-text-muted select-none">
           <div className="text-right pr-2">نام محصول و کد کالا</div>
           <div className="text-center">گروه کالایی</div>
           <div className="text-center">بازه قیمتی (تومان)</div>
@@ -595,43 +627,43 @@ function SellerProducts() {
           {filteredProducts.map((product) => (
             <div
               key={`desktop-${product.id}`}
-              className="grid grid-cols-[minmax(280px,1fr)_140px_160px_100px_120px_120px] h-[72px] items-center px-6 transition-colors hover:bg-surface-subtle/40"
+              className="grid grid-cols-[minmax(280px,1fr)_140px_160px_100px_120px_120px] h-24 items-center px-6 transition-colors hover:bg-surface-subtle/40"
             >
               {/* Product Info & Thumb */}
               <div className="flex items-center gap-3 overflow-hidden pr-2">
                 <div className="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-surface border border-border-subtle shadow-xs">
-                  <Image
+                  {product.image ? <Image
                     src={product.image}
                     alt={product.title}
                     fill
                     sizes="44px"
                     className="object-cover"
-                  />
+                  /> : <BarcodeReadIcon size={24} className="m-auto text-text-muted" />}
                 </div>
                 <div className="flex flex-col gap-0.5 truncate text-right">
-                  <span className="text-[14px] font-medium text-text-primary truncate">
+                  <span className="text-[14px] leading-[22px] [font-weight:325] text-text-primary truncate">
                     {product.title}
                   </span>
-                  <span className="text-[12px] font-normal text-text-muted">
+                  <span className="text-[12px] leading-[16px] [font-weight:450] text-text-muted">
                     {product.code}
                   </span>
                 </div>
               </div>
 
               {/* Category */}
-              <div className="text-center text-[14px] text-text-muted truncate px-2">
+              <div className="text-center text-[14px] leading-[22px] [font-weight:325] text-text-muted truncate px-2">
                 {product.category}
               </div>
 
               {/* Price Range */}
-              <div className="text-center text-[13px] text-text-primary leading-tight flex flex-col items-center justify-center">
+              <div className="text-center text-[14px] leading-[22px] [font-weight:325] text-text-primary flex flex-col items-center justify-center">
                 <span>{product.priceFrom}</span>
                 <span>{product.priceTo}</span>
               </div>
 
               {/* Stock */}
               <div
-                className={`text-center text-[14px] font-medium ${
+                className={`text-center text-[14px] leading-[22px] [font-weight:325] ${
                   product.isOutOfStock ? "text-error" : "text-text-secondary"
                 }`}
               >
@@ -641,7 +673,7 @@ function SellerProducts() {
               {/* Status */}
               <div className="flex items-center justify-center">
                 <span
-                  className={`h-7 px-3.5 rounded-md text-[12px] font-medium inline-flex items-center justify-center ${product.status.bg} ${product.status.color}`}
+                  className={`h-7 px-3.5 rounded-md text-[12px] leading-[18px] [font-weight:325] inline-flex items-center justify-center ${product.status.bg} ${product.status.color}`}
                 >
                   {product.status.label}
                 </span>
@@ -651,21 +683,22 @@ function SellerProducts() {
               <div className="flex items-center justify-center gap-3 text-text-primary">
                 <button
                   type="button"
-                  title="آمار بازدید"
+                  title={product.live ? "آمار فروش" : "آمار بازدید"}
+                  onClick={() => setMetricsProduct(product)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle hover:text-primary transition-colors"
                 >
                   <CursorClickIcon size={18} />
                 </button>
-                <button
-                  type="button"
+                <Link
+                  href="/seller/messages/products"
                   title="پیام‌ها"
                   className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle hover:text-primary transition-colors"
                 >
                   <MessagesTextIcon size={18} />
-                </button>
+                </Link>
                 <Link
                   href={`/seller/products/${product.id}`}
-                  title="ویرایش محصول"
+                  title={product.live ? "مشاهده محصول" : "ویرایش محصول"}
                   className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle hover:text-primary transition-colors"
                 >
                   <EditIcon size={18} />
@@ -678,54 +711,22 @@ function SellerProducts() {
         {/* 5. Pagination Bar (Figma Node: 44:44222) */}
         <div dir="ltr" className="flex items-center justify-between pt-6 mt-4 border-t border-border-subtle">
           <span dir="rtl" className="text-[13px] text-text-muted">
-            نمایش ۱ تا ۸ از ۴۸ کالا
+            نمایش {filteredProducts.length.toLocaleString("fa-IR")} {summaryProducts.length ? "محصول از خلاصه" : "کالا از پیش‌نمایش"}
           </span>
 
           <div dir="rtl" className="flex items-center gap-1.5 select-none shrink-0">
             <button
               type="button"
-              className="border border-border-default rounded-lg px-3.5 h-9 text-[13px] text-text-secondary hover:border-primary/50 transition-colors shrink-0"
+              disabled
+              className="border border-border-default rounded-lg px-3.5 h-9 text-[13px] text-text-muted opacity-60 shrink-0"
             >
               قبلی
             </button>
+            <span aria-current="page" className="w-9 min-w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center">۱</span>
             <button
               type="button"
-              onClick={() => setCurrentPage(1)}
-              className={`w-9 min-w-9 h-9 rounded-lg text-[13px] font-semibold flex items-center justify-center transition-colors shrink-0 ${
-                currentPage === 1
-                  ? "bg-primary text-white shadow-xs"
-                  : "text-text-muted hover:text-text-primary"
-              }`}
-            >
-              ۱
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentPage(2)}
-              className="w-8 min-w-8 h-9 text-[13px] text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
-            >
-              ۲
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentPage(3)}
-              className="w-8 min-w-8 h-9 text-[13px] text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
-            >
-              ۳
-            </button>
-            <span className="w-6 text-center text-text-muted text-[13px] shrink-0">
-              ...
-            </span>
-            <button
-              type="button"
-              onClick={() => setCurrentPage(6)}
-              className="w-8 min-w-8 h-9 text-[13px] text-text-muted hover:text-text-primary flex items-center justify-center transition-colors shrink-0"
-            >
-              ۶
-            </button>
-            <button
-              type="button"
-              className="border border-border-default rounded-lg px-3.5 h-9 text-[13px] text-text-secondary hover:border-primary/50 transition-colors shrink-0"
+              disabled
+              className="border border-border-default rounded-lg px-3.5 h-9 text-[13px] text-text-muted opacity-60 shrink-0"
             >
               بعدی
             </button>
@@ -735,7 +736,7 @@ function SellerProducts() {
 
       {/* 5. Mobile Filter Bottom Sheet Modal (Figma Node: 44:44530 & 44:44659) */}
       {isFilterModalOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end">
+        <div className="fixed inset-0 z-50 min-[1400px]:hidden flex flex-col justify-end">
           {/* Backdrop with smooth fade-in */}
           <div
             className="fixed inset-0 bg-black/50 transition-opacity"
@@ -745,7 +746,7 @@ function SellerProducts() {
 
           {/* Bottom Sheet Container (Figma: [390x454], r:mixed -> rounded-t-[32px]) */}
           <div
-            className="relative z-10 w-full max-w-[440px] mx-auto bg-surface rounded-t-2xl px-5 pt-2.5 pb-6 flex flex-col gap-5 shadow-modal animate-in slide-in-from-bottom duration-200"
+            className="relative z-10 w-full max-w-[440px] mx-auto bg-surface rounded-t-2xl px-5 pt-2.5 pb-6 flex flex-col gap-5 shadow-modal animate-in slide-in-from-bottom duration-200 motion-reduce:animate-none"
             dir="rtl"
           >
             {/* Drag Handle (Figma Node: 44:44660) */}
@@ -810,7 +811,7 @@ function SellerProducts() {
                 {/* Category Dropdown Menu */}
                 {categoryDropdownOpen && (
                   <div className="seller-panel-scroll absolute top-full mt-1 inset-x-0 bg-surface border border-border-default rounded-xl shadow-lg z-20 max-h-48 overflow-y-auto py-1">
-                    {CATEGORIES.map((cat) => (
+                    {categoryOptions.map((cat) => (
                       <button
                         key={cat}
                         type="button"
@@ -862,7 +863,7 @@ function SellerProducts() {
                 {/* Status Dropdown Menu */}
                 {statusDropdownOpen && (
                   <div className="seller-panel-scroll absolute top-full mt-1 inset-x-0 bg-surface border border-border-default rounded-xl shadow-lg z-20 max-h-48 overflow-y-auto py-1">
-                    {STATUSES.map((st) => (
+                    {statusOptions.map((st) => (
                       <button
                         key={st}
                         type="button"
@@ -925,6 +926,7 @@ function SellerProducts() {
           </div>
         </div>
       )}
+      <ProductMetricsDialog product={metricsProduct || undefined} open={Boolean(metricsProduct)} onOpenChange={(open) => !open && setMetricsProduct(null)} />
     </div>
   );
 }

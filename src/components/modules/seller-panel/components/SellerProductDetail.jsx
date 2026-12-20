@@ -1,756 +1,117 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import Image from "next/image";
+import toast from "react-hot-toast";
 import {
-  EditIcon,
-  TagSimpleIcon,
-  BarcodeReadIcon,
-  BoxShieldIcon,
-  BoxUserIcon,
-  TicketSimplePercentIcon,
-  ChartLineDownSquareIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "@/icons";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import SellerHeader from "./SellerHeader";
+import SellerProductCreate from "./SellerProductCreate";
+import { DEFAULT_PRODUCT, ProductMetrics, ProductMetricsDialog } from "./SellerProductMetrics";
+import { PRODUCTS_LIST } from "./SellerProducts";
+import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
+import { getSellerSummaryProducts } from "@/lib/client/sellerSummaryProducts";
+import { BarcodeReadIcon } from "@/icons";
 
-const PRODUCT_IMAGES = [
-  {
-    id: 1,
-    src: "/assets/images/seller/product-detail/product_main.png",
-    thumb: "/assets/images/seller/product-detail/thumb_1.png",
-    alt: "نمای جلو و پشت محصول",
-  },
-  {
-    id: 2,
-    src: "/assets/images/seller/product-detail/product_main.png",
-    thumb: "/assets/images/seller/product-detail/thumb_2.png",
-    alt: "نمای سفید محصول",
-  },
-  {
-    id: 3,
-    src: "/assets/images/seller/product-detail/product_main.png",
-    thumb: "/assets/images/seller/product-detail/thumb_3.png",
-    alt: "نمای کناری محصول",
-  },
-  {
-    id: 4,
-    src: "/assets/images/seller/product-detail/product_main.png",
-    thumb: "/assets/images/seller/product-detail/thumb_4.png",
-    alt: "تصویر در دست محصول",
-  },
-];
+export default function SellerProductDetail({ id }) {
+  const session = useSellerSession();
+  const summaryProduct = getSellerSummaryProducts(session?.summary).find((item) => item.id === id);
+  const product = PRODUCTS_LIST.find((item) => item.id === id) || DEFAULT_PRODUCT;
+  const [status, setStatus] = useState(product.status?.label || "فعال");
+  const [nextStatus, setNextStatus] = useState(status);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [metricsOpen, setMetricsOpen] = useState(false);
 
-const COLOR_OPTIONS = [
-  { id: "black", label: "مشکی ذغالی", hex: "#3d3183" },
-  { id: "blue", label: "آبی سورمه‌ای", hex: "#1e2b4c" },
-  { id: "silver", label: "نقره‌ای مات", hex: "#e0e0e0" },
-];
-
-const CAPACITY_OPTIONS = [
-  { id: "256", label: "۲۵۶ گیگابایت" },
-  { id: "512", label: "۵۱۲ گیگابایت" },
-  { id: "1tb", label: "۱ ترابایت" },
-];
-
-const WARRANTY_OPTIONS = [
-  { id: "avaye-pars", label: "۱۸ماهه شرکت آوای پارس" },
-  { id: "avang", label: "۱ ساله آونگ" },
-];
-
-function SellerProductDetail() {
-  const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedColor, setSelectedColor] = useState("black");
-  const [selectedCapacity, setSelectedCapacity] = useState("256");
-  const [selectedWarranty, setSelectedWarranty] = useState("avaye-pars");
-
-  const nextImage = () => {
-    setSelectedImage((prev) => (prev + 1) % PRODUCT_IMAGES.length);
-  };
-
-  const prevImage = () => {
-    setSelectedImage(
-      (prev) => (prev - 1 + PRODUCT_IMAGES.length) % PRODUCT_IMAGES.length,
+  if (summaryProduct) {
+    return (
+      <section className="mx-auto flex w-full max-w-[1140px] flex-col gap-6 px-4 pb-24 pt-5 sm:p-6 lg:p-10">
+        <SellerHeader />
+        <Link href="/seller/products" className="w-fit text-small text-primary hover:underline">بازگشت به محصولات</Link>
+        <article className="flex flex-col gap-4 rounded-xl bg-surface p-6">
+          <div className="flex items-center gap-3">
+            {summaryProduct.image ? <Image src={summaryProduct.image} alt="" width={64} height={64} className="size-16 rounded-lg object-cover" /> : <BarcodeReadIcon size={32} />}
+            <div><h1 className="text-h5">{summaryProduct.title}</h1><p className="text-caption text-text-muted">{summaryProduct.code}</p></div>
+          </div>
+          <dl className="grid grid-cols-1 gap-3 text-small sm:grid-cols-2">
+            <div><dt className="inline">قیمت در خلاصه: </dt><dd className="inline">{summaryProduct.priceFrom}</dd></div>
+            <div><dt className="inline">تعداد فروش: </dt><dd className="inline">{summaryProduct.salesCount?.toLocaleString("fa-IR") ?? "—"}</dd></div>
+            <div><dt className="inline">تعداد سفارش: </dt><dd className="inline">{summaryProduct.ordersCount?.toLocaleString("fa-IR") ?? "—"}</dd></div>
+          </dl>
+          <p role="status" className="text-caption text-text-muted">جزئیات موجودی و ویرایش محصول از خلاصهٔ داشبورد در دسترس نیست.</p>
+        </article>
+      </section>
     );
-  };
+  }
+
+  if (id && !PRODUCTS_LIST.some((item) => item.id === id)) {
+    return <section className="mx-auto flex w-full max-w-[1140px] flex-col gap-4 p-6">
+      <SellerHeader />
+      <p role="status" className="text-small text-text-muted">محصول موردنظر در داده‌های فعلی یافت نشد.</p>
+      <Link href="/seller/products" className="text-small text-primary hover:underline">بازگشت به محصولات</Link>
+    </section>;
+  }
+
+  function openStatus() {
+    setNextStatus(status);
+    setStatusOpen(true);
+  }
 
   return (
-    <div className="w-full flex-1 flex flex-col px-4 sm:px-6 lg:px-10 py-6 lg:py-10 pb-24 lg:pb-12 max-w-[1440px] mx-auto gap-6">
-      {/* Desktop Top Title Bar (Figma Node: 44:44319) */}
-      <header className="hidden lg:flex items-center justify-between">
-        <div className="flex flex-col gap-1 text-right">
-          <h1 className="text-[22px] leading-[30px] font-semibold text-text-primary">
-            پنل فروشگاه تگ مال
-          </h1>
-          <p className="text-[12px] leading-[18px] text-text-muted">
-            امروز ۳۰ مرداد ماه ۱۴۰۵ ساعت ۱۲:۲۴
-          </p>
+    <main dir="rtl" className="flex-1 bg-surface-muted bg-pattern-diagonal-fine">
+      <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-3 px-4 pb-24 pt-4 lg:gap-6 lg:p-10">
+        <p role="status" className="text-caption text-text-muted">پیش‌نمایش موقت محصول با دادهٔ نمونه</p>
+        <div className="hidden lg:block"><SellerHeader /></div>
+        <nav aria-label="مسیر راهنما" className="flex flex-wrap items-center gap-2 text-[14px] leading-[22px] [font-weight:325] text-text-muted">
+          <Link href="/seller" className="hover:text-primary">داشبورد فروشنده</Link>
+          <span>/</span>
+          <Link href="/seller/products" className="hover:text-primary">محصولات من</Link>
+          <span>/</span>
+          <span className="font-semibold text-primary">شناسنامه کالا</span>
+        </nav>
+        <div className="relative">
+          <ProductMetrics />
+          <button type="button" aria-label="جزئیات شاخص‌های محصول" onClick={() => setMetricsOpen(true)} className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-primary" />
         </div>
-      </header>
-
-      {/* Breadcrumb Navigation (Figma Nodes: 44:44324 / 44:45147) */}
-      <nav
-        aria-label="مسیر راهنما"
-        className="flex items-center justify-start text-[13px] leading-5 gap-2 select-none"
-        dir="rtl"
-      >
-        <Link
-          href="/seller"
-          className="text-text-secondary hover:text-primary transition-colors"
-        >
-          داشبورد فروشنده
-        </Link>
-        <span className="text-text-muted text-[13px]">/</span>
-        <Link
-          href="/seller/products"
-          className="text-text-secondary hover:text-primary transition-colors"
-        >
-          محصولات من
-        </Link>
-        <span className="text-text-muted text-[13px]">/</span>
-        <span className="text-primary font-bold">شناسنامه کالا</span>
-      </nav>
-
-      {/* ========================================================================= */}
-      {/* DESKTOP VIEW (Two columns: Right = Product Info Card, Left = Gallery & Variations) */}
-      {/* ========================================================================= */}
-      <div className="hidden lg:grid lg:grid-cols-12 gap-6 items-start">
-        {/* RIGHT COLUMN (In RTL grid: 7 cols = ~616px) -> Main Product Info Card */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
-          <section className="bg-surface rounded-card p-6 lg:p-8 border border-border-default/60 flex flex-col gap-5 shadow-xs">
-            {/* 1. Header: Status badge & last updated on LEFT, Title on RIGHT */}
-            <div className="flex items-start justify-between gap-4">
-              {/* Product Title on RIGHT */}
-              <h2 className="text-[18px] lg:text-[20px] font-semibold text-text-primary leading-[30px] text-right">
-                هدفون بی سیم سونی مدل WH-1000XM4
-              </h2>
-
-              {/* Status & Last Updated on LEFT */}
-              <div className="flex flex-col items-start gap-1.5 shrink-0 text-left">
-                <span className="inline-flex items-center px-3 py-1 rounded-lg bg-success-strong/10 text-success-strong text-[12px] font-semibold">
-                  وضعیت: فعال در ویترین
-                </span>
-                <span className="text-[10px] text-text-muted">
-                  آخرین به‌روزرسانی: امروز، ساعت ۱۰:۳۰
-                </span>
-              </div>
-            </div>
-
-            <div className="h-px bg-border-subtle" />
-
-            {/* 2. Info Grid: 2x2 Specs (SKU, Category, Shipping, Stock) */}
-            <div className="grid grid-cols-2 gap-y-4 gap-x-8 text-right">
-              {/* Row 1, Col 1 (Right): Main Category */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-text-muted text-[12px]">
-                  <TagSimpleIcon size={16} className="text-text-muted" />
-                  <span>دسته‌بندی اصلی</span>
-                </div>
-                <span className="text-[14px] text-text-primary font-normal">
-                  لوازم صوتی و تصویری
-                </span>
-              </div>
-
-              {/* Row 1, Col 2 (Left): SKU */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-text-muted text-[12px]">
-                  <BarcodeReadIcon size={16} className="text-text-muted" />
-                  <span>کد کالا (SKU)</span>
-                </div>
-                <span className="text-[14px] text-text-primary font-normal tracking-wide">
-                  DKP-۸۹۱۲۷
-                </span>
-              </div>
-
-              {/* Row 2, Col 1 (Right): Shipping Commitment */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-text-muted text-[12px]">
-                  <BoxShieldIcon size={16} className="text-text-muted" />
-                  <span>تعهد ارسال</span>
-                </div>
-                <span className="text-[14px] text-text-primary font-normal">
-                  آماده‌سازی: ۱ روز کاری
-                </span>
-              </div>
-
-              {/* Row 2, Col 2 (Left): Total Stock */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 text-text-muted text-[12px]">
-                  <span>موجودی کل</span>
-                </div>
-                <span className="text-[14px] text-text-primary font-normal">
-                  ۲۴ عدد
-                </span>
-              </div>
-            </div>
-
-            {/* 3. Branch Inventory Alert Box (Figma Node: 44:44415) */}
-            <div className="rounded-lg p-2 flex flex-col gap-1.5 text-right">
-              <div className="flex items-center gap-1.5 text-text-muted text-[12px]">
-                <BoxUserIcon size={16} className="text-text-muted" />
-                <span>موجودی در دیگر شعب</span>
-              </div>
-              <p className="text-[12px] text-info font-normal">
-                تهران مرکزی: ۱۶ عدد • تهران غرب: ۸ عدد
-              </p>
-            </div>
-
-            <div className="h-px bg-border-subtle" />
-
-            {/* 4. Pricing & Competitor Section (Figma Nodes: 44:44421 / 44:44428) */}
-            <div className="flex flex-col gap-3">
-              {/* Discount Box */}
-              <div className="rounded-lg bg-surface-subtle border border-primary-50 px-3 py-2 flex items-center justify-between">
-                {/* Title & Promotion deadline on RIGHT */}
-                <div className="flex flex-col gap-1 text-right">
-                  <div className="flex items-center gap-1.5 text-text-primary text-[14px] font-medium">
-                    <TicketSimplePercentIcon
-                      size={18}
-                      className="text-primary"
-                    />
-                    <span>قیمت فروش با تخفیف تگ ‌مال</span>
-                  </div>
-                  <span className="text-[11px] text-error font-medium">
-                    فروش ویژه تا ۱۵ مهرماه
-                  </span>
-                </div>
-
-                {/* Price on LEFT */}
-                <div className="text-[20px] font-bold text-success-strong">
-                  ۱۳,۰۶۴,۰۰۰ تومان
-                </div>
-              </div>
-
-              {/* Competitor Price Comparison Row */}
-              <div className="flex items-center justify-start gap-1.5 text-[12px] text-text-muted">
-                <div className="flex items-center gap-1.5">
-                  <ChartLineDownSquareIcon
-                    size={16}
-                    className="text-text-muted"
-                  />
-                  <span>کمترین قیمت سایر فروشندگان</span>
-                </div>
-                <span className="text-text-muted font-normal">
-                  ۱۲,۹۰۰,۰۰۰ تومان
-                </span>
-              </div>
-            </div>
-
-            {/* 5. Action Buttons (Figma Node: 44:44431) - Edit on RIGHT, Deactivate in MIDDLE, Delete on LEFT */}
-            <div className="flex items-center gap-3 pt-2">
-              {/* Right side in RTL: Edit Product (Figma Node: 44:44439 - no icon on desktop) */}
-              <button
-                type="button"
-                className="h-[46px] min-w-0 flex-1 rounded-xl bg-primary text-white text-[14px] font-semibold hover:bg-primary-hover transition-colors shadow-xs"
-              >
-                ویرایش اطلاعات محصول
-              </button>
-
-              {/* Left side in RTL: Deactivate in middle, Delete on far left */}
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  className="h-[46px] w-[149px] rounded-xl border border-border-default bg-surface text-text-secondary text-[14px] font-normal hover:bg-surface-subtle transition-colors"
-                >
-                  غیرفعال‌سازی موقت
-                </button>
-                <button
-                  type="button"
-                  className="h-[46px] w-[127px] rounded-xl bg-error text-white text-[14px] font-medium hover:bg-error/90 transition-colors shadow-xs"
-                >
-                  حذف محصول
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* LEFT COLUMN (In RTL grid: 5 cols = ~420px) -> Gallery Card & Variations Card */}
-        <div className="lg:col-span-5 flex flex-col gap-6">
-          {/* Card 1: Gallery Card (Figma Node: 44:44332) */}
-          <section className="bg-surface rounded-2xl p-5 border border-border-default/60 flex flex-col items-center gap-4 shadow-xs">
-            {/* Main Product Image */}
-            <div className="relative w-full aspect-[420/378] max-h-[360px] rounded-xl overflow-hidden bg-surface-subtle flex items-center justify-center">
-              <Image
-                src={PRODUCT_IMAGES[selectedImage].src}
-                alt={PRODUCT_IMAGES[selectedImage].alt}
-                fill
-                sizes="(max-width: 1024px) 100vw, 420px"
-                className="object-contain p-2"
-                priority
-              />
-            </div>
-
-            {/* Carousel Dots Indicator (Figma Node: 44:44342) */}
-            <div
-              className="flex items-center justify-center gap-1.5 py-1"
-              dir="ltr"
-            >
-              {PRODUCT_IMAGES.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setSelectedImage(idx)}
-                  className={`transition-all ${
-                    selectedImage === idx
-                      ? "w-5 h-2.5 bg-primary rounded-full"
-                      : "w-2.5 h-2.5 bg-border-default hover:bg-text-muted rounded-full"
-                  }`}
-                  aria-label={`نمایش تصویر ${idx + 1}`}
-                />
-              ))}
-            </div>
-
-            {/* Thumbnails Row (Figma Node: 44:44334) */}
-            <div className="w-full flex items-center justify-center gap-2">
-              <div className="w-[62px] h-[62px] rounded bg-primary-50 flex items-center justify-center text-text-primary text-[14px] font-semibold select-none">
-                +۱۲
-              </div>
-              {[...PRODUCT_IMAGES].reverse().map((img) => (
-                <button
-                  key={img.id}
-                  type="button"
-                  onClick={() => setSelectedImage(img.id - 1)}
-                  className={`relative w-[62px] h-[62px] rounded border transition-all overflow-hidden ${
-                    selectedImage === img.id - 1
-                      ? "border-primary ring-2 ring-primary/20"
-                      : "border-border-default hover:border-border-hover opacity-80 hover:opacity-100"
-                  }`}
-                >
-                  <Image
-                    src={img.thumb}
-                    alt={img.alt}
-                    fill
-                    sizes="62px"
-                    className="object-cover"
-                  />
-                </button>
-              ))}
-
-            </div>
-          </section>
-
-          {/* Card 2: Variations Card (Figma Node: 44:44351) */}
-          <section className="bg-surface rounded-card p-6 flex flex-col gap-4 text-right">
-            <h3 className="text-[15px] font-semibold text-text-primary">
-              تنوع محصول
-            </h3>
-
-            <div className="h-px bg-border-subtle" />
-
-            {/* Color Variations */}
-            <div className="flex flex-col gap-4">
-              <span className="text-[13px] text-text-muted">رنگبندی</span>
-              <div className="flex flex-wrap items-center gap-2.5">
-                {COLOR_OPTIONS.map((color) => {
-                  const isSelected = selectedColor === color.id;
-                  return (
-                    <button
-                      key={color.id}
-                      type="button"
-                      onClick={() => setSelectedColor(color.id)}
-                      className={`h-[38px] px-3 rounded-lg border text-[13px] flex items-center gap-2 transition-all ${
-                        isSelected
-                          ? "bg-primary-50 border-transparent text-primary font-medium"
-                          : "border-border-default text-text-primary hover:border-border-hover bg-surface"
-                      }`}
-                    >
-                      <span>{color.label}</span>
-                      <span
-                        className="w-3 h-3 rounded-full border border-border-default/40"
-                        style={{ backgroundColor: color.hex }}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Capacity Variations */}
-            <div className="flex flex-col gap-4">
-              <span className="text-[13px] text-text-muted">ظرفیت</span>
-              <div className="flex flex-wrap items-center gap-2.5">
-                {CAPACITY_OPTIONS.map((cap) => {
-                  const isSelected = selectedCapacity === cap.id;
-                  return (
-                    <button
-                      key={cap.id}
-                      type="button"
-                      onClick={() => setSelectedCapacity(cap.id)}
-                      className={`h-[38px] px-3.5 rounded-lg border text-[13px] transition-all ${
-                        isSelected
-                          ? "bg-primary-50 border-transparent text-primary font-medium"
-                          : "border-border-default text-text-primary hover:border-border-hover bg-surface"
-                      }`}
-                    >
-                      {cap.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Warranty Variations */}
-            <div className="flex flex-col gap-4">
-              <span className="text-[13px] text-text-muted">گارانتی</span>
-              <div className="flex flex-wrap items-center gap-2.5">
-                {WARRANTY_OPTIONS.map((war) => {
-                  const isSelected = selectedWarranty === war.id;
-                  return (
-                    <button
-                      key={war.id}
-                      type="button"
-                      onClick={() => setSelectedWarranty(war.id)}
-                      className={`h-[38px] px-3.5 rounded-lg border text-[13px] transition-all ${
-                        isSelected
-                          ? "bg-primary-50 border-transparent text-primary font-medium"
-                          : "border-border-default text-text-primary hover:border-border-hover bg-surface"
-                      }`}
-                    >
-                      {war.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        </div>
+        <SellerProductCreate detail product={product} productStatus={status} onChangeStatus={openStatus} />
       </div>
-
-      {/* ========================================================================= */}
-      {/* MOBILE VIEW (Single column cards matching Figma Node 44:45127) */}
-      {/* ========================================================================= */}
-      <div className="lg:hidden flex flex-col gap-4">
-        {/* Card 1: Product Gallery & Header (Figma Node: 44:45153) */}
-        <section className="bg-surface rounded-2xl p-4 border border-border-default/60 flex flex-col gap-4 shadow-xs">
-          {/* Main Image Viewport with Nav arrows */}
-          <div className="relative w-full aspect-[358/322] rounded-xl overflow-hidden bg-surface-subtle flex items-center justify-center">
-            <Image
-              src={PRODUCT_IMAGES[selectedImage].src}
-              alt={PRODUCT_IMAGES[selectedImage].alt}
-              fill
-              sizes="(max-width: 640px) 100vw, 390px"
-              className="object-contain p-2"
-              priority
-            />
+      <ProductMetricsDialog product={product} open={metricsOpen} onOpenChange={setMetricsOpen} />
+      <Dialog open={statusOpen} onOpenChange={setStatusOpen}>
+        <DialogContent dir="rtl" overlayClassName="theme-new yekan-bakh-ui" className="theme-new yekan-bakh-ui max-w-2xl bg-surface [&>button]:left-4 [&>button]:right-auto">
+          <DialogHeader>
+            <DialogTitle>تغییر وضعیت محصول</DialogTitle>
+            <DialogDescription className="sr-only">وضعیت نمایش محصول را انتخاب کنید.</DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-4 rounded-xl border border-border-default bg-surface-subtle p-4">
+            <Image src={product.image} alt="" width={56} height={56} className="size-14 object-contain" />
+            <div className="flex-1 text-small">{product.title}<p className="text-caption text-text-muted">شناسه محصول: {product.code}</p></div>
+            <span className="rounded-lg bg-success-strong/10 px-3 py-2 text-small text-success-strong">وضعیت محصول: {status}</span>
           </div>
-
-          {/* Dots Pagination + Next / Prev Buttons */}
-          <div className="flex items-center justify-between px-2">
-            <button
-              type="button"
-              onClick={prevImage}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-subtle transition-colors"
-              aria-label="تصویر قبلی"
-            >
-              <ChevronRightIcon size={20} />
-            </button>
-
-            <div className="flex items-center gap-1.5" dir="ltr">
-              {PRODUCT_IMAGES.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setSelectedImage(idx)}
-                  className={`transition-all ${
-                    selectedImage === idx
-                      ? "w-5 h-2.5 bg-primary rounded-full"
-                      : "w-2.5 h-2.5 bg-border-default rounded-full"
-                  }`}
-                  aria-label={`تصویر ${idx + 1}`}
-                />
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={nextImage}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-surface-subtle transition-colors"
-              aria-label="تصویر بعدی"
-            >
-              <ChevronLeftIcon size={20} />
-            </button>
-          </div>
-
-          {/* Thumbnails Row */}
-          <div className="grid grid-cols-5 gap-2">
-            {PRODUCT_IMAGES.map((img, idx) => (
-              <button
-                key={img.id}
-                type="button"
-                onClick={() => setSelectedImage(idx)}
-                className={`relative aspect-square rounded border transition-all overflow-hidden ${
-                  selectedImage === idx
-                    ? "border-primary ring-2 ring-primary/20"
-                    : "border-border-default"
-                }`}
-              >
-                <Image
-                  src={img.thumb}
-                  alt={img.alt}
-                  fill
-                  sizes="58px"
-                  className="object-cover"
-                />
-              </button>
+          <div className="flex flex-col gap-3">
+            <h2 className="text-body font-semibold">وضعیت فروش موردنظر را انتخاب کنید</h2>
+            {[
+              ["فعال", "تمایل دارم محصول برای فروش در دسترس باشد."],
+              ["در حال تعلیق", "تمایل دارم محصول برای فروش در دسترس نباشد."],
+              ["حذف محصول", "تمایل دارم عرضه محصول را متوقف کنم."],
+            ].map(([item, description]) => (
+              <label key={item} className={`flex items-center gap-3 rounded-xl border p-4 text-small ${nextStatus === item ? "border-primary bg-primary-50" : "border-border-default"}`}>
+                <input type="radio" name="product-status" checked={nextStatus === item} onChange={() => setNextStatus(item)} className="accent-primary" />
+                <span>{item}<span className="mt-1 block text-caption text-text-muted">{description}</span></span>
+              </label>
             ))}
-
-            <div className="aspect-square rounded border border-border-default bg-primary-50 flex items-center justify-center text-text-primary text-[13px] font-semibold select-none">
-              +۱۲
-            </div>
           </div>
-
-          <div className="h-px bg-border-subtle" />
-
-          {/* Product Title & Status */}
-          <div className="flex flex-col gap-2 text-right">
-            <h2 className="text-[17px] font-semibold text-text-primary leading-snug">
-              هدفون بی سیم سونی مدل WH-1000XM4
-            </h2>
-
-            <div className="flex items-center justify-start">
-              <span className="inline-flex items-center px-3 py-1 rounded-lg bg-success-strong/10 text-success-strong text-[12px] font-semibold">
-                وضعیت: فعال در ویترین
-              </span>
-            </div>
-
-            <span className="text-[11px] text-text-muted">
-              آخرین بروزرسانی: امروز ساعت ۱۰:۳۰
-            </span>
-          </div>
-        </section>
-
-        {/* Card 2: Price & Quick Edit (Figma Node: 44:45178) */}
-        <section className="bg-surface rounded-2xl p-4 border border-border-default/60 flex flex-col gap-4 shadow-xs">
-          {/* Discount Box */}
-          <div className="rounded-lg bg-surface-subtle border border-primary-50 p-3.5 flex flex-col gap-2 text-right">
-            <div className="flex items-center gap-1.5 text-text-primary text-[13px] font-medium">
-              <TicketSimplePercentIcon size={18} className="text-primary" />
-              <span>قیمت فروش با تخفیف تگ مال</span>
-            </div>
-            <span className="text-[11px] text-error font-medium">
-              فروش ویژه تا ۱۵ مهرماه
-            </span>
-            <span className="text-[20px] font-bold text-success-strong">
-              ۱۳,۰۶۴,۰۰۰ تومان
-            </span>
-          </div>
-
-          {/* Competitor Price */}
-          <div className="flex flex-col gap-1 text-right px-1">
-            <span className="text-[12px] text-text-muted">
-              کمترین قیمت سایر فروشندگان
-            </span>
-            <span className="text-[15px] font-semibold text-text-secondary">
-              ۱۲,۹۰۰,۰۰۰ تومان
-            </span>
-          </div>
-
-          <div className="h-px bg-border-subtle" />
-
-          {/* Edit Button */}
-          <button
-            type="button"
-            className="w-full h-12 rounded-xl bg-primary text-white text-[14px] font-semibold hover:bg-primary-hover transition-colors shadow-xs flex items-center justify-center gap-2"
-          >
-            <EditIcon size={18} />
-            <span>ویرایش اطلاعات محصول</span>
-          </button>
-        </section>
-
-        {/* Card 3: Variations Card (Figma Node: 44:45194) */}
-        <section className="bg-surface rounded-2xl p-4 border border-border-default/60 flex flex-col gap-4 shadow-xs text-right">
-          <h3 className="text-[16px] font-semibold text-text-primary">
-            تنوع محصول
-          </h3>
-
-          <div className="h-px bg-border-subtle" />
-
-          {/* Color Variations (Radio list with color indicator) */}
-          <div className="flex flex-col gap-2">
-            <span className="text-[13px] text-text-muted">رنگبندی</span>
-            <div className="flex flex-col gap-2">
-              {COLOR_OPTIONS.map((color) => {
-                const isSelected = selectedColor === color.id;
-                return (
-                  <button
-                    key={color.id}
-                    type="button"
-                    onClick={() => setSelectedColor(color.id)}
-                    className={`h-12 px-3.5 rounded-lg border flex items-center justify-between transition-all ${
-                      isSelected
-                        ? "bg-primary-50/60 border-primary text-primary font-semibold"
-                        : "border-border-default text-text-primary bg-surface"
-                    }`}
-                  >
-                    {/* Color dot & label on RIGHT in RTL */}
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border border-border-default/40"
-                        style={{ backgroundColor: color.hex }}
-                      />
-                      <span className="text-[14px]">{color.label}</span>
-                    </div>
-
-                    {/* Radio circle on LEFT */}
-                    <span
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                        isSelected
-                          ? "border-primary bg-primary"
-                          : "border-border-default bg-surface"
-                      }`}
-                    >
-                      {isSelected && (
-                        <span className="w-2 h-2 rounded-full bg-white" />
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Capacity Variations */}
-          <div className="flex flex-col gap-2 pt-1">
-            <span className="text-[13px] text-text-muted">ظرفیت</span>
-            <div className="grid grid-cols-3 gap-2">
-              {CAPACITY_OPTIONS.map((cap) => {
-                const isSelected = selectedCapacity === cap.id;
-                return (
-                  <button
-                    key={cap.id}
-                    type="button"
-                    onClick={() => setSelectedCapacity(cap.id)}
-                    className={`h-14 px-2 rounded-lg border text-[13px] flex items-center justify-center text-center transition-all ${
-                      isSelected
-                        ? "bg-primary-50/60 border-primary text-primary font-semibold"
-                        : "border-border-default text-text-primary bg-surface"
-                    }`}
-                  >
-                    {cap.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Warranty Variations */}
-          <div className="flex flex-col gap-2 pt-1">
-            <span className="text-[13px] text-text-muted">گارانتی</span>
-            <div className="flex flex-col gap-2">
-              {WARRANTY_OPTIONS.map((war) => {
-                const isSelected = selectedWarranty === war.id;
-                return (
-                  <button
-                    key={war.id}
-                    type="button"
-                    onClick={() => setSelectedWarranty(war.id)}
-                    className={`h-12 px-3.5 rounded-lg border flex items-center justify-between transition-all ${
-                      isSelected
-                        ? "bg-primary-50/60 border-primary text-primary font-semibold"
-                        : "border-border-default text-text-primary bg-surface"
-                    }`}
-                  >
-                    <span className="text-[14px]">{war.label}</span>
-                    <span
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                        isSelected
-                          ? "border-primary bg-primary"
-                          : "border-border-default bg-surface"
-                      }`}
-                    >
-                      {isSelected && (
-                        <span className="w-2 h-2 rounded-full bg-white" />
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Card 4: Product Specifications & Stock (Figma Node: 44:45230) */}
-        <section className="bg-surface rounded-2xl p-4 border border-border-default/60 flex flex-col gap-4 shadow-xs text-right">
-          <h3 className="text-[16px] font-semibold text-text-primary">
-            شناسنامه کالا
-          </h3>
-
-          <div className="h-px bg-border-subtle" />
-
-          {/* Category */}
-          <div className="flex flex-col gap-1">
-            <span className="text-[12px] text-text-muted">دسته‌بندی اصلی</span>
-            <span className="text-[14px] text-text-primary font-normal">
-              لوازم صوتی و تصویری
-            </span>
-          </div>
-
-          {/* SKU */}
-          <div className="flex flex-col gap-1">
-            <span className="text-[12px] text-text-muted">کد کالا (SKU)</span>
-            <span className="text-[14px] text-text-primary font-normal tracking-wide">
-              DKP-۸۹۱۲۷
-            </span>
-          </div>
-
-          <div className="h-px bg-border-subtle" />
-
-          {/* Stock & Shipping */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1">
-              <span className="text-[12px] text-text-muted">موجودی کل</span>
-              <span className="text-[14px] text-text-primary font-normal">
-                ۲۴ عدد
-              </span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-[12px] text-text-muted">تعهد ارسال</span>
-              <span className="text-[14px] text-text-primary font-normal">
-                آماده‌سازی: ۱ روز کاری
-              </span>
-            </div>
-          </div>
-
-          {/* Branch Stocks Box */}
-          <div className="rounded-lg bg-surface-subtle p-3.5 flex flex-col gap-2 border border-border-subtle/50">
-            <span className="text-[13px] text-text-secondary font-medium">
-              موجودی در دیگر شعب
-            </span>
-            <div className="flex items-center justify-between text-[13px] text-primary">
-              <span>تهران مرکزی</span>
-              <span>۱۶ عدد</span>
-            </div>
-            <div className="h-px bg-border-subtle/70" />
-            <div className="flex items-center justify-between text-[13px] text-primary">
-              <span>تهران غرب</span>
-              <span>۸ عدد</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Card 5: Secondary Actions (Figma Node: 44:45256) */}
-        <section className="bg-surface rounded-2xl p-4 border border-border-default/60 flex flex-col gap-3 shadow-xs">
-          <button
-            type="button"
-            className="w-full h-12 rounded-xl border border-border-default text-text-secondary text-[14px] font-normal hover:bg-surface-subtle transition-colors"
-          >
-            غیرفعال‌سازی موقت
-          </button>
-
-          <div className="h-px bg-border-subtle" />
-
-          <button
-            type="button"
-            className="w-full h-12 rounded-xl text-error text-[14px] font-medium hover:bg-error/5 transition-colors"
-          >
-            حذف محصول
-          </button>
-        </section>
-      </div>
-    </div>
+          <div className="grid grid-cols-2 gap-3 border-t border-border-subtle pt-4"><button type="button" className="h-12 rounded-lg bg-primary text-text-on-primary" onClick={() => {
+            setStatus(nextStatus);
+            setStatusOpen(false);
+            toast("وضعیت در فرم تغییر کرد.");
+          }}>تأیید تغییر وضعیت</button><button type="button" onClick={() => setStatusOpen(false)} className="h-12 rounded-lg border border-border-default">انصراف</button></div>
+        </DialogContent>
+      </Dialog>
+    </main>
   );
 }
-
-export default SellerProductDetail;

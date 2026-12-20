@@ -1,6 +1,6 @@
 .root,
 .root * {
-  font-family: YekanBakh, sans-serif;
+  font-family: var(--figma-font-family, YekanBakh), sans-serif;
 }
 
 @layer base {
