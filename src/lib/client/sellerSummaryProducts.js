@@ -1,10 +1,13 @@
 import { formatPrice } from "./utils.js";
 
-export function getSellerProductImage(source) {
+export function getSellerProductImage(source, { allowLocal = false } = {}) {
   try {
     const url = new URL(source);
     if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password &&
       ["backend.tagmall.ir", "tagmall.ir"].includes(url.hostname) && !url.port) return url.href;
+    if (allowLocal && process.env.NODE_ENV === "development" && url.protocol === "http:" &&
+      !url.username && !url.password && ["127.0.0.1", "localhost"].includes(url.hostname) &&
+      ["8000", "8001"].includes(url.port) && url.pathname.startsWith("/storage/")) return url.href;
   } catch { /* The API may omit an image. */ }
   return null;
 }

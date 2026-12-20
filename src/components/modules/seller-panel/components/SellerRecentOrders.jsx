@@ -15,13 +15,20 @@ const STATUS_STYLES = {
   confirmed: {
     mobileWidth: "w-[67px]",
     bg: "bg-figma-success-surface",
-    color: "text-text-primary",
+    color: "text-success-strong",
   },
-  canceled: { mobileWidth: "w-[60px]", bg: "bg-error-light", color: "text-text-primary" },
-  cancelled: { mobileWidth: "w-[60px]", bg: "bg-error-light", color: "text-text-primary" },
+  paid: { mobileWidth: "w-[67px]", bg: "bg-figma-success-surface", color: "text-success-strong" },
+  reserved: { mobileWidth: "w-auto", bg: "bg-secondary-50", color: "text-secondary-800" },
+  awaiting_payment: { mobileWidth: "w-auto", bg: "bg-secondary-50", color: "text-secondary-800" },
+  processing: { mobileWidth: "w-auto", bg: "bg-primary-50", color: "text-primary" },
+  canceled: { mobileWidth: "w-[60px]", bg: "bg-error-light", color: "text-figma-error" },
+  cancelled: { mobileWidth: "w-[60px]", bg: "bg-error-light", color: "text-figma-error" },
   shipped: { mobileWidth: "w-[72px]", bg: "bg-primary-50", color: "text-primary" },
-  delivered: { mobileWidth: "w-[102px]", bg: "bg-info-light", color: "text-text-primary" },
-  returned: { mobileWidth: "w-[75px]", bg: "bg-warning-light", color: "text-text-primary" },
+  delivered: { mobileWidth: "w-[102px]", bg: "bg-info-light", color: "text-info" },
+  completed: { mobileWidth: "w-auto", bg: "bg-figma-success-surface", color: "text-success-strong" },
+  returned: { mobileWidth: "w-[75px]", bg: "bg-warning-light", color: "text-warning" },
+  refunded: { mobileWidth: "w-auto", bg: "bg-warning-light", color: "text-warning" },
+  suspended: { mobileWidth: "w-auto", bg: "bg-error-light", color: "text-figma-error" },
 };
 
 function SellerRecentOrders({ orders }) {

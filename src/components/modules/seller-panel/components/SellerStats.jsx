@@ -102,7 +102,7 @@ function dashboardStat(item, stats) {
     ? null
     : isSales ? raw / 10 : raw;
   const number = value === null ? "—" : value.toLocaleString("fa-IR");
-  const change = finiteNumber(data?.change_percent);
+  const change = data?.comparison_available === false ? null : finiteNumber(data?.change_percent);
   const percent = change === null ? "—" : `${Math.abs(change).toLocaleString("fa-IR")}٪`;
   return {
     ...item,

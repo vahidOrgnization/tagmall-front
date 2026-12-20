@@ -8,12 +8,18 @@ import SellerRecentOrders from "./SellerRecentOrders";
 import SellerStats from "./SellerStats";
 
 function SellerDashboard() {
-  const summary = useSellerSession()?.summary;
+  const session = useSellerSession();
+  const summary = session?.summary;
   return (
     <div className="flex-1 w-full max-w-[1140px] mx-auto px-4 max-[380px]:px-2 pt-5 pb-6 sm:p-6 lg:p-10 flex flex-col gap-5 lg:gap-6">
       {/* 1. Dashboard heading and summary cards */}
       <section className="flex flex-col gap-4 lg:gap-6">
         <SellerDashboardHeader serverTime={summary?.server_time} />
+        {session?.localOnboardingPreview && (
+          <p role="status" className="rounded-lg bg-surface p-4 text-small text-text-secondary">
+            حساب فروشنده هنوز فعال نشده است. اطلاعات پیشخوان در دسترس نیست.
+          </p>
+        )}
         <SellerStats stats={summary?.stats} />
       </section>
 
