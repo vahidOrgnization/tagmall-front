@@ -247,7 +247,7 @@ export async function getSellerPanelSession() {
         return { ok: true, data: { ...me.data, summary: null, localOnboardingPreview: true } };
       }
       const panel = await requestSellerAuth({
-        url: active ? "/dashboard/summary" : "/onboarding/state",
+        url: active ? "/dashboard/summary?recent_orders_limit=50" : "/onboarding/state",
         method: "GET",
         accessToken: access,
       });

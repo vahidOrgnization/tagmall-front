@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatPrice, toPersianNumber } from "@/lib/client/utils";
@@ -53,21 +53,47 @@ function SellerRecentOrders({ orders }) {
     },
   }));
   const ordersScrollRef = useRef(null);
+  const ordersContentRef = useRef(null);
   const dragStartRef = useRef(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [scrollMetrics, setScrollMetrics] = useState({ progress: 0, thumbSize: 1, overflow: false });
 
-  const syncScroll = () => {
+  const syncScroll = useCallback(() => {
     const element = ordersScrollRef.current;
     if (!element) return;
-    const available = element.scrollHeight - element.clientHeight;
-    setScrollProgress(available > 0 ? element.scrollTop / available : 0);
-  };
+    const available = Math.max(0, element.scrollHeight - element.clientHeight);
+    const overflow = element.clientHeight > 0 && available > 1;
+    setScrollMetrics({
+      progress: overflow ? Math.min(1, Math.max(0, element.scrollTop / available)) : 0,
+      thumbSize: overflow ? element.clientHeight / element.scrollHeight : 1,
+      overflow,
+    });
+  }, []);
+
+  useEffect(() => {
+    const viewport = ordersScrollRef.current;
+    const content = ordersContentRef.current;
+    if (!viewport || !content) return;
+    const observer = new ResizeObserver(syncScroll);
+    observer.observe(viewport);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [recentOrders.length, syncScroll]);
 
   const startRailDrag = (event) => {
     const element = ordersScrollRef.current;
-    if (!element) return;
+    if (!element || !scrollMetrics.overflow || event.button !== 0) return;
+    const rail = event.currentTarget.getBoundingClientRect();
+    const thumbHeight = rail.height * scrollMetrics.thumbSize;
+    const travel = rail.height - thumbHeight;
+    if (travel <= 0) return;
+    const pointer = event.clientY - rail.top;
+    const thumbTop = travel * scrollMetrics.progress;
+    const scrollRange = element.scrollHeight - element.clientHeight;
+    if (pointer < thumbTop || pointer > thumbTop + thumbHeight) {
+      element.scrollTop = ((pointer - thumbHeight / 2) / travel) * scrollRange;
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragStartRef.current = { y: event.clientY, scrollTop: element.scrollTop };
+    dragStartRef.current = { y: event.clientY, scrollTop: element.scrollTop, travel };
   };
 
   const moveRailDrag = (event) => {
@@ -76,7 +102,7 @@ function SellerRecentOrders({ orders }) {
     const scrollRange = element.scrollHeight - element.clientHeight;
     element.scrollTop =
       dragStartRef.current.scrollTop +
-      ((event.clientY - dragStartRef.current.y) / (428 - 94)) * scrollRange;
+      ((event.clientY - dragStartRef.current.y) / dragStartRef.current.travel) * scrollRange;
   };
 
   return (
@@ -114,7 +140,7 @@ function SellerRecentOrders({ orders }) {
         <>
           {/* Mobile Card List */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 @min-[1012px]:hidden">
-            {recentOrders.map((order, idx) => {
+            {recentOrders.slice(0, 6).map((order, idx) => {
               const Row = order.detailHref ? Link : "div";
               return (
               <Row
@@ -189,14 +215,14 @@ function SellerRecentOrders({ orders }) {
                 </div>
 
                 <div className="relative mt-6 pl-4">
-                  <div
+                  {scrollMetrics.overflow && <div
                     role="scrollbar"
                     aria-controls="seller-recent-orders-list"
                     aria-label="پیمایش سفارش‌های اخیر"
                     aria-orientation="vertical"
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={Math.round(scrollProgress * 100)}
+                    aria-valuenow={Math.round(scrollMetrics.progress * 100)}
                     tabIndex={0}
                     onPointerDown={startRailDrag}
                     onPointerMove={moveRailDrag}
@@ -206,31 +232,38 @@ function SellerRecentOrders({ orders }) {
                     onPointerCancel={() => {
                       dragStartRef.current = null;
                     }}
+                    onLostPointerCapture={() => {
+                      dragStartRef.current = null;
+                    }}
                     onKeyDown={(event) => {
                       const element = ordersScrollRef.current;
                       if (!element) return;
-                      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(event.key)) {
                         event.preventDefault();
-                        element.scrollTop += event.key === "ArrowDown" ? 58 : -58;
+                        if (event.key === "Home") element.scrollTop = 0;
+                        else if (event.key === "End") element.scrollTop = element.scrollHeight;
+                        else if (event.key === "PageDown") element.scrollTop += element.clientHeight;
+                        else if (event.key === "PageUp") element.scrollTop -= element.clientHeight;
+                        else element.scrollTop += event.key === "ArrowDown" ? 58 : -58;
                       }
                     }}
-                    className="absolute left-0 top-0 h-[428px] w-3 cursor-grab touch-none"
+                    className="absolute left-0 top-0 bottom-0 w-3 cursor-grab touch-none"
                   >
                     <span className="absolute left-0 top-0 h-full w-[2px] bg-primary-50" />
                     <span
-                      className="absolute left-0 w-[2px] h-[94px] bg-primary-400"
-                      style={{ top: `${scrollProgress * (428 - 94)}px` }}
+                      className="absolute left-0 w-[2px] bg-primary-400"
+                      style={{ height: `${scrollMetrics.thumbSize * 100}%`, top: `${scrollMetrics.progress * (1 - scrollMetrics.thumbSize) * 100}%` }}
                     />
-                  </div>
+                  </div>}
                   <div
                     id="seller-recent-orders-list"
                     ref={ordersScrollRef}
                     onScroll={syncScroll}
-                    className="seller-recent-orders-scroll h-[428px] overflow-y-auto"
+                    className="seller-recent-orders-scroll max-h-[428px] overflow-y-auto"
                     tabIndex={0}
                     aria-label="سفارش‌های اخیر، قابل پیمایش"
                   >
-                    <div className="flex flex-col gap-4">
+                    <div ref={ordersContentRef} className="flex flex-col gap-4">
                       {recentOrders.map((order, idx) => {
                         const Row = order.detailHref ? Link : "div";
                         return (
