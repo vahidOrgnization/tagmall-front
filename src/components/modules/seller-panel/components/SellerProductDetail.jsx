@@ -81,7 +81,7 @@ export default function SellerProductDetail({ id }) {
 
   return (
     <section dir="rtl" className="flex-1 bg-surface-muted bg-pattern-diagonal-fine">
-      <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-3 px-4 pb-24 pt-4 lg:gap-6 lg:p-10 min-[1400px]:pr-16">
+      <div className="mx-auto flex w-full max-w-[1140px] flex-col gap-3 px-4 pb-24 pt-4 lg:gap-6 lg:p-10 min-[1400px]:pr-16!">
         <div className="hidden lg:block"><SellerHeader /></div>
         <nav aria-label="مسیر راهنما" className="flex flex-wrap items-center gap-2 text-[14px] leading-[22px] [font-weight:325] text-text-muted">
           <Link href="/seller" className="hover:text-primary">داشبورد فروشنده</Link>

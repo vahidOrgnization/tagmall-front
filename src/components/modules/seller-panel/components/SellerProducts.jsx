@@ -184,7 +184,7 @@ function SellerProducts() {
     (tempCategory !== "همه" ? 1 : 0) + (tempStatus !== "همه" ? 1 : 0);
 
   return (
-    <div className="flex-1 w-full max-w-[1140px] mx-auto px-4 pt-5 pb-28 sm:p-6 lg:p-10 lg:pb-10 min-[1400px]:pr-16 flex flex-col gap-4 lg:gap-6">
+    <div className="flex-1 w-full max-w-[1140px] mx-auto px-4 pt-5 pb-28 sm:p-6 lg:p-10 lg:pb-10 min-[1400px]:pr-16! flex flex-col gap-4 lg:gap-6">
       {/* 1. Header (Desktop: title + date / Mobile: title + items count + Add button) */}
       <div className="flex flex-col gap-4">
         {/* Desktop top title & date (Figma Node 44:44037) */}
@@ -219,7 +219,7 @@ function SellerProducts() {
 
       {/* 2. Filters & Search Bar */}
       {/* Desktop Filter Bar (Figma Node: 44:44046) */}
-      <div className="hidden min-[1400px]:flex bg-surface rounded-2xl p-4 border border-border-subtle shadow-card items-center justify-between gap-3">
+      <div className="hidden min-[1400px]:flex h-[72px] bg-surface rounded-2xl p-4 border border-border-subtle shadow-card items-center justify-between gap-3">
         {/* Right side in RTL: Search Input (Figma Node: 44:44052 x=636) */}
         <div className="relative flex-1 min-w-0">
           <Input
@@ -554,12 +554,12 @@ function SellerProducts() {
       <div className="hidden min-[1400px]:block bg-surface rounded-2xl p-6 border border-border-subtle shadow-card">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-[18px] leading-[28px] [font-weight:600] text-text-primary">لیست محصولات من</h2>
-          <Link href="/seller/products/new" className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-small [font-weight:600] text-text-on-primary hover:bg-primary-600">
+          <Link href="/seller/products/new" className="flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-small [font-weight:450] text-text-on-primary hover:bg-primary-600">
             <PlusSimpleIcon size={20} /> افزودن محصول جدید
           </Link>
         </div>
         {/* Table Header */}
-        <div className="grid grid-cols-[minmax(260px,1fr)_130px_126px_104px_116px_120px] items-center h-12 rounded-xl bg-surface-subtle px-6 text-[13px] [font-weight:600] text-text-muted select-none">
+        <div className="grid grid-cols-[minmax(260px,1fr)_130px_126px_104px_116px_120px] items-center h-11 rounded-xl bg-surface-subtle px-6 text-[13px] [font-weight:600] text-text-muted select-none">
           <div className="text-right pr-2">نام محصول و کد کالا</div>
           <div className="text-center">گروه کالایی</div>
           <div className="text-center">بازه قیمتی (تومان)</div>
