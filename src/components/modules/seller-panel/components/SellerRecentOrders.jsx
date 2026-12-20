@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { AngleLeftIcon } from "@/icons";
 import { formatPrice, toPersianNumber } from "@/lib/client/utils";
 
 const STATUS_STYLES = {
@@ -91,7 +91,22 @@ function SellerRecentOrders({ orders }) {
           className="flex h-11 items-center gap-1 text-[12px] leading-[18px] [font-weight:325] text-primary lg:text-text-muted transition-colors hover:text-text-secondary"
         >
           <span>مشاهده همه سفارشات</span>
-          <AngleLeftIcon size={14} strokeWidth={0} />
+          <Image
+            src="/assets/images/seller/dashboard-orders-chevron-desktop.svg"
+            alt=""
+            width={14}
+            height={14}
+            unoptimized
+            className="hidden shrink-0 lg:block"
+          />
+          <Image
+            src="/assets/images/seller/dashboard-orders-chevron-mobile.svg"
+            alt=""
+            width={14}
+            height={14}
+            unoptimized
+            className="shrink-0 lg:hidden"
+          />
         </Link>
       </div>
 
