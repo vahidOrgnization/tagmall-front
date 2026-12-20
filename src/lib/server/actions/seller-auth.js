@@ -252,6 +252,13 @@ export async function getSellerPanelSession() {
         accessToken: access,
       });
       if (!panel.ok) return panel;
+      if (active && (
+        String(panel.data?.seller?.id) !== String(me.data.seller.id) ||
+        !panel.data?.stats ||
+        !Array.isArray(panel.data?.monthly_sales_chart?.items) ||
+        !Array.isArray(panel.data?.top_products) ||
+        !Array.isArray(panel.data?.recent_orders)
+      )) return unavailable;
       return {
         ok: true,
         data: { ...me.data, ...(active ? { summary: panel.data } : { onboarding: panel.data }) },

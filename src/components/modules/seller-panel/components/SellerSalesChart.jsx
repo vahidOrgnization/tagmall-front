@@ -4,10 +4,12 @@ import { useState } from "react";
 
 function chartValues(chart) {
   const rows = chart?.currency === "IRR" && Array.isArray(chart.items) ? chart.items : [];
-  const values = rows.map((row) => ({
+  const validAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+  const values = rows.filter((row) => typeof row?.month_label === "string" && row.month_label.trim() &&
+    validAmount(row.current_year_sales) && validAmount(row.previous_year_sales)).map((row) => ({
     month: row.month_label,
-    thisYear: Math.max(0, Number(row.current_year_sales) || 0),
-    lastYear: Math.max(0, Number(row.previous_year_sales) || 0),
+    thisYear: row.current_year_sales,
+    lastYear: row.previous_year_sales,
   }));
   const peak = Math.max(0, ...values.flatMap((row) => [row.thisYear, row.lastYear]));
   const scale = peak >= 10000000 ? 10000000 : peak >= 10000 ? 10000 : 10;
