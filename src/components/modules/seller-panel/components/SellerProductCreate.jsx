@@ -128,7 +128,8 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
   const attribute = pattern => variant?.attributes?.find(item => pattern.test(item.name || ""))?.value || "—";
   const [saving, setSaving] = useState(false);
   const [shippingMethod, setShippingMethod] = useState(String(inventory?.shipping_method_id ?? ""));
-  const [preparation, setPreparation] = useState(inventory?.preparation_days ?? 1);
+  const [pickupPreparation, setPickupPreparation] = useState(inventory?.pickup_preparation_days ?? 1);
+  const [shippingPreparation, setShippingPreparation] = useState(inventory?.shipping_preparation_days ?? 1);
   const [capacity, setCapacity] = useState(detail ? attribute(/ظرفیت|حافظه|capacity|storage/i) : "۲۵۶ گیگابایت");
   const [color, setColor] = useState(detail ? attribute(/رنگ|color/i) : "زرد تیتانیوم");
   const [warranty, setWarranty] = useState(detail ? (inventory?.warranty_title || "") : "۲ ساله آونگ");
@@ -150,8 +151,8 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
 
   // Delivery & Sale Method State
   const [saleMethod, setSaleMethod] = useState(detail ? inventory?.sale_mode : "in_person");
-  const [inPersonCommitment, setInPersonCommitment] = useState(true);
-  const [onlineCommitment, setOnlineCommitment] = useState(true);
+  const [inPersonCommitment, setInPersonCommitment] = useState(detail ? variant.inventories.every(item => item.pickup_commitment) : true);
+  const [onlineCommitment, setOnlineCommitment] = useState(detail ? variant.inventories.every(item => item.shipping_commitment) : true);
 
   async function saveDetail() {
     if (locked || saving) return;
@@ -171,7 +172,14 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
     if (original !== inventory.authenticity) fields.authenticity = original;
     if (saleMethod !== inventory.sale_mode) fields.sale_mode = saleMethod;
     if (shippingMethod !== String(inventory.shipping_method_id ?? "")) fields.shipping_method_id = shippingMethod ? Number(shippingMethod) : null;
-    if (Number(preparation) !== Number(inventory.preparation_days)) fields.preparation_days = Number(preparation);
+    if (saleMethod !== "online") {
+      if (Number(pickupPreparation) !== Number(inventory.pickup_preparation_days)) fields.pickup_preparation_days = Number(pickupPreparation);
+      fields.pickup_commitment = inPersonCommitment;
+    }
+    if (saleMethod !== "in_person") {
+      if (Number(shippingPreparation) !== Number(inventory.shipping_preparation_days)) fields.shipping_preparation_days = Number(shippingPreparation);
+      fields.shipping_commitment = onlineCommitment;
+    }
     if ((saleMethod !== "online" && !inPersonCommitment) || (saleMethod !== "in_person" && !onlineCommitment)) {
       return toast.error("تعهدات تحویل را تأیید کنید.");
     }
@@ -1068,8 +1076,8 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                   </label>
                   <div className="relative">
                     <select
-                      value={detail ? preparation : undefined}
-                      onChange={event => setPreparation(Number(event.target.value))}
+                      value={detail ? pickupPreparation : undefined}
+                      onChange={event => setPickupPreparation(Number(event.target.value))}
                       aria-label="زمان آماده‌سازی برای تحویل"
                       className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] bg-surface text-text-primary appearance-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer"
                       dir="rtl"
@@ -1077,7 +1085,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                       <option value="0">همان روز · در ساعات کاری شعبه</option>
                       <option value="1">آماده‌سازی: ۱ روز کاری</option>
                       <option value="2">آماده‌سازی: ۲ روز کاری</option>
-                      {detail && preparation > 2 && <option value={preparation}>{preparation} روز کاری</option>}
+                      {detail && pickupPreparation > 2 && <option value={pickupPreparation}>{pickupPreparation} روز کاری</option>}
                     </select>
                     <ChevronDownIcon
                       size={20}
@@ -1118,8 +1126,8 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                     </label>
                     <div className="relative">
                       <select
-                        value={detail ? preparation : undefined}
-                        onChange={event => setPreparation(Number(event.target.value))}
+                        value={detail ? shippingPreparation : undefined}
+                        onChange={event => setShippingPreparation(Number(event.target.value))}
                         aria-label="آماده‌سازی و ارسال"
                         className="w-full h-12 rounded-xl border border-border-default px-4 text-[16px] bg-surface text-text-primary appearance-none focus:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 cursor-pointer"
                         dir="rtl"
@@ -1127,7 +1135,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                         <option value="1">۱ روز کاری</option>
                         <option value="2">۲ روز کاری</option>
                         <option value="0">ارسال همان روز</option>
-                        {detail && preparation > 2 && <option value={preparation}>{preparation} روز کاری</option>}
+                        {detail && shippingPreparation > 2 && <option value={shippingPreparation}>{shippingPreparation} روز کاری</option>}
                       </select>
                       <ChevronDownIcon
                         size={20}
