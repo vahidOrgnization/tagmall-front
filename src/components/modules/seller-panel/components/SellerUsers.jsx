@@ -584,6 +584,10 @@ export default function SellerUsers({ date, initial }) {
   const pages = data?.pagination?.last_page ?? 1;
   const currentPage = page;
   const total = data?.pagination?.total ?? 0;
+  const firstItem =
+    data?.pagination?.from ??
+    ((data?.pagination?.current_page ?? page) - 1) * (data?.pagination?.per_page ?? PAGE_SIZE) + 1;
+  const lastItem = data?.pagination?.to ?? Math.min(firstItem + visible.length - 1, total);
   const openDialog = (next) => {
     dialogTrigger.current = document.activeElement;
     setDialog(next);
@@ -762,8 +766,8 @@ export default function SellerUsers({ date, initial }) {
               </nav>
               {data && (
                 <span>
-                  نمایش {toPersianNumber((currentPage - 1) * PAGE_SIZE + 1)} تا{" "}
-                  {toPersianNumber(Math.min(currentPage * PAGE_SIZE, total))} از{" "}
+                  نمایش {toPersianNumber(firstItem)} تا{" "}
+                  {toPersianNumber(lastItem)} از{" "}
                   {toPersianNumber(total)} کاربر
                 </span>
               )}

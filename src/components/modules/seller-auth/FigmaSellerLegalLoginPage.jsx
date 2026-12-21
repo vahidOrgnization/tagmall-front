@@ -261,8 +261,12 @@ export function FigmaSellerLegalLoginPage() {
     event.preventDefault();
     if (Date.now() < retryUntil) return;
     const mobile = phone.replace(/^(?:\+98|0098)(?=9)/, "0");
-    if (!isValidIranianMobile(mobile)) return toast.error("شماره موبایل معتبر نیست.");
+    if (!isValidIranianMobile(mobile)) {
+      event.currentTarget.querySelector('input[type="tel"]')?.focus();
+      return toast.error("شماره موبایل معتبر نیست.");
+    }
     if (isLegalSeller && !/^\d{11}$/.test(companyNationalId)) {
+      event.currentTarget.querySelector('input[inputmode="numeric"]')?.focus();
       return toast.error("شناسهٔ ملی شرکت باید ۱۱ رقم باشد.");
     }
     return runRequest(async () => {
@@ -430,13 +434,14 @@ export function FigmaSellerLegalLoginPage() {
                   inputMode="numeric"
                   maxLength={11}
                   value={companyNationalId}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    setError(null);
                     setCompanyNationalId(
                       normalizeDigits(event.target.value)
                         .replace(/[^0-9]/g, "")
                         .slice(0, 11),
-                    )
-                  }
+                    );
+                  }}
                   hideIconOnMobile
                 />
               )}
@@ -449,13 +454,14 @@ export function FigmaSellerLegalLoginPage() {
                 autoComplete="tel"
                 maxLength={15}
                 value={phone}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setError(null);
                   setPhone(
                     normalizeDigits(event.target.value)
                       .replace(/[^+0-9]/g, "")
                       .slice(0, 15),
-                  )
-                }
+                  );
+                }}
                 hideIconOnMobile={isLegalSeller}
               />
             </div>
