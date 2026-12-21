@@ -357,3 +357,11 @@
   --radius-xl: 16px;
   --radius-2xl: 24px;
 }
+
+@layer base {
+  @media (max-width: 480px) {
+    [data-seller-credentials] input {
+      @apply [font-size:var(--text-body)]!;
+    }
+  }
+}

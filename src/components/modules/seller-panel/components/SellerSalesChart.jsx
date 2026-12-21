@@ -184,7 +184,7 @@ function SellerSalesChart({ variant = "default", chart }) {
           </div>
 
           {/* Desktop chart */}
-          <div className="mt-6 hidden flex-1 flex-col justify-between sm:flex">
+          <div className="mt-9 hidden flex-1 flex-col justify-between sm:flex">
             <div className="relative h-[220px] shrink-0 lg:h-[246px]" dir="ltr">
               <div className="pointer-events-none absolute inset-0 ml-[21px] flex flex-col justify-between">
                 {steps.map((step) => (
@@ -193,7 +193,7 @@ function SellerSalesChart({ variant = "default", chart }) {
                   </div>
                 ))}
               </div>
-              <div className="absolute inset-y-0 left-8 right-4 flex">
+              <div className="absolute inset-y-0 left-6 right-2 flex">
                 {items.map((item, index) => (
                   <ChartMonth key={item.month} item={item} unit={unit}
                     active={hoveredMonth === item.month}
@@ -202,7 +202,7 @@ function SellerSalesChart({ variant = "default", chart }) {
                 ))}
               </div>
             </div>
-            <div className="mt-3 flex pl-8 pr-4 text-center text-caption [font-weight:325] text-text-primary" dir="ltr">
+            <div className="mt-3 flex pl-6 pr-2 text-center text-caption [font-weight:325] text-text-primary" dir="ltr">
               {items.map((item) => <span key={item.month} className="min-w-0 flex-1">{item.month}</span>)}
             </div>
           </div>
