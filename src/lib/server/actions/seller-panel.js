@@ -142,3 +142,13 @@ export async function getSellerProfile() {
 export async function updateSellerProfile(data) {
   return requestPanel("PATCH", "/profile", { data });
 }
+
+export async function getSellerUsers(params) {
+  return requestPanel("GET", "/users", { params });
+}
+
+export async function saveSellerUser(id, data) {
+  return id
+    ? requestPanel("PATCH", itemPath("/users", id), { data })
+    : requestPanel("POST", "/users", { data });
+}

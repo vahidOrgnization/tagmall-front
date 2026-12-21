@@ -247,6 +247,9 @@ export async function getSellerPanelSession() {
         && process.env.SELLER_DEV_ONBOARDING_PREVIEW === "true"
         && await localDevOtpAllowed();
       const panelAllowed = active || preview;
+      if (active && Array.isArray(me.data.seller.sections) && !me.data.seller.sections.includes("dashboard")) {
+        return { ok: true, data: { ...me.data, summary: null } };
+      }
       const panel = await requestSellerAuth({
         url: panelAllowed ? "/dashboard/summary?recent_orders_limit=50" : "/onboarding/state",
         method: "GET",

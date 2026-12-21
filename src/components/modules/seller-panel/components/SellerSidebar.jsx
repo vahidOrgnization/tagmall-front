@@ -18,6 +18,7 @@ import {
   CloseIcon,
   MenuBarsIcon,
   EditIcon,
+  CoinFrontSwapIcon,
 } from "@/icons";
 import { useSellerNavigation, usesSellerMenuHeader } from "@/context/SellerNavigationContext";
 import { MESSAGE_SECTIONS } from "@/lib/client/sellerMessageSections";
@@ -99,6 +100,13 @@ const MENU_ITEMS = [
     href: "/seller/users",
     icon: SellerUserIcon,
     iconSize: 20,
+  },
+  {
+    id: "finance",
+    label: "امور مالی",
+    href: "/seller/finance",
+    icon: CoinFrontSwapIcon,
+    iconSize: 24,
   },
   {
     id: "logout",
@@ -329,6 +337,10 @@ function SellerSidebar() {
           className={`flex flex-col gap-2 flex-1 overflow-y-auto ${isDashboard ? "max-lg:gap-1 max-lg:px-4 max-lg:pb-4" : ""} ${isMessageCenter ? "min-h-0" : "seller-panel-scroll"}`}
         >
           {MENU_ITEMS.map((item) => {
+            const sections = session?.seller?.sections;
+            if (item.id === "finance" && !Array.isArray(sections)) return null;
+            const section = item.id === "add-product" ? "products" : item.id === "discounts" ? "campaigns" : item.id;
+            if (Array.isArray(sections) && !sections.includes(section) && item.id !== "logout") return null;
             const Icon = item.icon;
             if (item.id === "logout") {
               const logout = (

@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
 import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
 import SellerDashboardHeader from "./SellerDashboardHeader";
 import SellerSalesChart from "./SellerSalesChart";
@@ -9,7 +12,19 @@ import SellerStats from "./SellerStats";
 
 function SellerDashboard() {
   const session = useSellerSession();
+  const router = useRouter();
+  const sections = session?.seller?.sections;
+  useEffect(() => {
+    if (Array.isArray(sections) && !sections.includes("dashboard")) {
+      const routes = { users: "users", products: "products", orders: "orders", messages: "messages", campaigns: "discounts", finance: "finance" };
+      const destination = sections.find((section) => routes[section]);
+      if (destination) router.replace(`/seller/${routes[destination]}`);
+    }
+  }, [sections, router]);
   const summary = session?.summary;
+  if (Array.isArray(sections) && !sections.includes("dashboard")) {
+    return <p role="status" className="p-6">برای مشاهده بخش‌های مجاز از منو استفاده کنید.</p>;
+  }
   return (
     <div className="flex-1 w-full max-w-[1140px] mx-auto px-4 max-[380px]:px-2 pt-5 pb-6 sm:p-6 lg:p-10 flex flex-col gap-5 lg:gap-6">
       {/* 1. Dashboard heading and summary cards */}

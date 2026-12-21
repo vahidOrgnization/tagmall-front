@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import toast from "react-hot-toast";
+import { getSellerUsers, saveSellerUser } from "@/lib/server/actions/seller-panel";
 import { FigmaCheckbox, FigmaSearchInput } from "@/components/ui/figma-inputs";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,45 +22,37 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   BoxShieldIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  CloseIcon,
-  EditIcon,
   InfoSquareIcon,
-  PlusSimpleIcon,
-  SellerUserIcon,
 } from "@/icons";
 import { toEnglishNumber, toPersianNumber } from "@/lib/client/utils";
-import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
 
-const ROLES = [
-  { value: "sales", label: "کارشناس فروش" },
-  { value: "finance", label: "کارشناس مالی" },
-  { value: "orders", label: "کارشناس سفارشات" },
-];
 const STATUSES = [
   { value: "active", label: "فعال" },
   { value: "inactive", label: "غیرفعال" },
 ];
-const PERMISSIONS = [
-  { value: "products", label: "محصولات من" },
-  { value: "campaigns", label: "کمپین‌های فروش" },
-  { value: "orders", label: "سفارشات" },
-  { value: "finance", label: "امور مالی" },
-  { value: "messages", label: "پیام‌ها" },
-  { value: "users", label: "مدیریت کاربران" },
-];
 const GROUPS = [
-  { value: "all", label: "همه کاربران" },
-  { value: "sales", label: "کارشناسان فروش" },
-  { value: "finance", label: "کارشناسان مالی" },
+  { value: "all", label: "همه کاربران", width: "lg:w-[129px]" },
+  { value: "sales", label: "کارشناسان فروش", width: "lg:w-[169px]" },
+  { value: "finance", label: "کارشناسان مالی", width: "lg:w-[154px]" },
 ];
 const PAGE_SIZE = 6;
 const CONTROL =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:opacity-80 motion-reduce:transition-none";
-const PRIMARY = `flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-small [font-weight:325] text-text-on-primary hover:bg-primary-600 ${CONTROL}`;
-const SECONDARY = `flex h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface px-4 text-small text-text-primary hover:bg-surface-subtle ${CONTROL}`;
+const PRIMARY = `flex h-[42px] max-lg:h-12 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-small [font-weight:325] text-text-on-primary hover:bg-primary-600 ${CONTROL}`;
+const SECONDARY = `flex h-11 items-center justify-center gap-2 rounded-lg border border-border-default bg-surface px-5 text-small text-text-primary hover:bg-surface-subtle ${CONTROL}`;
 const ICON_BUTTON = `flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-text-secondary hover:bg-primary-50 hover:text-primary ${CONTROL}`;
+
+function UserIcon({ name, size }) {
+  return <Image src={`/assets/figma-seller-users/${name}.svg`} alt="" width={size} height={size} />;
+}
+
+function roleLabel(user) {
+  return user.roleLabel || "—";
+}
+
+function optionsFrom(values) {
+  return Object.entries(values ?? {}).map(([value, label]) => ({ value, label }));
+}
 
 function labelFor(options, value) {
   return options.find((option) => option.value === value)?.label ?? "—";
@@ -96,10 +91,10 @@ function SelectControl({
           disabled={disabled}
           data-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}
-          className={`${SECONDARY} ${field ? "max-lg:h-14" : ""} w-full justify-between px-3 disabled:cursor-not-allowed disabled:opacity-60`}
+          className={`flex w-full items-center justify-between gap-2 rounded-lg border-2 border-border-default bg-surface px-3 text-small [font-weight:325] text-text-primary hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60 ${field ? "h-11 max-lg:h-14" : "h-10 max-lg:h-12"} ${CONTROL}`}
         >
           <span className="truncate">{selectedLabel}</span>
-          <ChevronDownIcon size={20} className="shrink-0" />
+          <UserIcon name="chevron-down" size={20} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -128,7 +123,7 @@ function SelectControl({
 function UserStatus({ status }) {
   return (
     <span
-      className={`inline-flex rounded-lg px-3 py-1 text-caption ${status === "active" ? "bg-success-strong/10 text-success-strong" : "bg-surface-muted text-text-muted"}`}
+      className={`inline-flex items-center justify-center rounded-lg px-[10px] py-[3px] text-caption [font-weight:325] max-lg:min-w-[76px] ${status === "active" ? "bg-success-strong/10 text-success-strong" : "bg-surface-muted text-text-muted"}`}
     >
       {labelFor(STATUSES, status)}
     </span>
@@ -137,19 +132,19 @@ function UserStatus({ status }) {
 
 function UserIdentity({ name }) {
   return (
-    <span className="flex items-center gap-2 text-small text-text-primary">
+    <span className="flex min-w-0 items-center gap-2 text-small text-text-primary">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-text-secondary">
-        <SellerUserIcon size={20} />
+        <UserIcon name="user" size={20} />
       </span>
-      <span>{name || "—"}</span>
+      <span className="truncate" title={name || undefined}>{name || "—"}</span>
     </span>
   );
 }
 
-function UserActions({ user, onEdit, onPermissions, compact = false }) {
+function UserActions({ user, onEdit, onPermissions, canManage }) {
   return (
     <div className="flex items-center justify-center gap-2">
-      {!compact && (
+      {(user.membershipRole !== "STAFF" || !canManage) && (
         <button
           type="button"
           className={ICON_BUTTON}
@@ -159,23 +154,28 @@ function UserActions({ user, onEdit, onPermissions, compact = false }) {
           <BoxShieldIcon size={20} />
         </button>
       )}
-      <button
+      {canManage && user.membershipRole === "STAFF" && <button
         type="button"
         className={ICON_BUTTON}
         aria-label="ویرایش اطلاعات"
         onClick={() => onEdit(user)}
       >
-        <EditIcon size={20} />
-      </button>
+        <UserIcon name="edit" size={20} />
+      </button>}
     </div>
   );
 }
 
-function UsersTable({ users, onEdit, onPermissions }) {
+function UsersTable({ users, onEdit, onPermissions, canManage }) {
   return (
     <div className="hidden overflow-x-auto lg:block">
-      <table className="w-full text-center text-small [font-weight:325]">
-        <thead className="bg-surface-muted text-caption text-text-muted [font-weight:325]">
+      <table className="w-full table-fixed text-center text-small [font-weight:325]">
+        <colgroup>
+          {["w-[12.85%]", "w-[15.71%]", "w-[11.07%]", "w-[11.07%]", "w-[20.06%]", "w-[8.99%]", "w-[9.68%]", "w-[10.57%]"].map((width, index) => (
+            <col key={index} className={width} />
+          ))}
+        </colgroup>
+        <thead className="bg-surface-subtle text-caption text-text-muted [font-weight:325]">
           <tr>
             {[
               "نام و نام خانوادگی",
@@ -190,7 +190,7 @@ function UsersTable({ users, onEdit, onPermissions }) {
               <th
                 key={heading}
                 scope="col"
-                className="whitespace-nowrap px-2 py-3 first:rounded-r-xl last:rounded-l-xl"
+                className="whitespace-nowrap px-2 py-3 first:rounded-r-lg last:rounded-l-lg"
               >
                 {heading}
               </th>
@@ -199,7 +199,7 @@ function UsersTable({ users, onEdit, onPermissions }) {
         </thead>
         <tbody>
           {users.map((user) => (
-            <tr key={user.id} className="border-b border-border-default">
+            <tr key={user.id} className="h-[60px] border-b border-border-default">
               <td className="px-2 py-3 text-right">
                 <UserIdentity name={user.name} />
               </td>
@@ -208,15 +208,15 @@ function UsersTable({ users, onEdit, onPermissions }) {
               </td>
               <td className="px-2 py-3">{user.mobile ? toPersianNumber(user.mobile) : "—"}</td>
               <td className="px-2 py-3">
-                {user.ip || <span className="text-text-muted">ip ثبت نشده</span>}
+                {user.ip ? toPersianNumber(user.ip) : <span className="text-text-muted">ip ثبت نشده</span>}
               </td>
-              <td className="px-2 py-3">{labelFor(ROLES, user.role)}</td>
+              <td className="px-2 py-3">{roleLabel(user)}</td>
               <td className="px-2 py-3">{user.branchName || "—"}</td>
               <td className="px-2 py-3">
                 <UserStatus status={user.status} />
               </td>
               <td className="px-2 py-3">
-                <UserActions user={user} onEdit={onEdit} onPermissions={onPermissions} />
+                <UserActions user={user} onEdit={onEdit} onPermissions={onPermissions} canManage={canManage} />
               </td>
             </tr>
           ))}
@@ -226,13 +226,13 @@ function UsersTable({ users, onEdit, onPermissions }) {
   );
 }
 
-function UserMobileCard({ user, onEdit, onPermissions, initiallyExpanded }) {
+function UserMobileCard({ user, onEdit, onPermissions, initiallyExpanded, canManage }) {
   const [expanded, setExpanded] = useState(initiallyExpanded);
   const details = [
     ["کد ملی", user.nationalId ? toPersianNumber(user.nationalId) : "—"],
     ["شماره همراه", user.mobile ? toPersianNumber(user.mobile) : "—"],
-    ["نشانی ip", user.ip || "ip ثبت نشده"],
-    ["سمت", labelFor(ROLES, user.role)],
+    ["نشانی ip", user.ip ? toPersianNumber(user.ip) : "ip ثبت نشده"],
+    ["سمت", roleLabel(user)],
     ["نام شعبه", user.branchName || "—"],
   ];
 
@@ -241,7 +241,7 @@ function UserMobileCard({ user, onEdit, onPermissions, initiallyExpanded }) {
       <div className="flex items-center justify-between gap-2">
         <UserIdentity name={user.name} />
         <div className="flex items-center gap-2">
-          <UserActions user={user} onEdit={onEdit} onPermissions={onPermissions} compact />
+          <UserActions user={user} onEdit={onEdit} onPermissions={onPermissions} canManage={canManage} />
           <button
             type="button"
             aria-expanded={expanded}
@@ -249,7 +249,7 @@ function UserMobileCard({ user, onEdit, onPermissions, initiallyExpanded }) {
             aria-label={expanded ? "بستن جزئیات کاربر" : "نمایش جزئیات کاربر"}
             className={`flex items-center justify-center ${CONTROL}`}
           >
-            {expanded ? <ChevronUpIcon size={20} /> : <ChevronDownIcon size={20} />}
+            <span className={expanded ? "rotate-180" : ""}><UserIcon name="chevron-down" size={20} /></span>
           </button>
         </div>
       </div>
@@ -275,7 +275,7 @@ function UserMobileCard({ user, onEdit, onPermissions, initiallyExpanded }) {
 
 function Field({ label, id, children, error }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-small [font-weight:325] text-text-primary">
         {label}
       </label>
@@ -289,7 +289,7 @@ function Field({ label, id, children, error }) {
   );
 }
 
-function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
+function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles, permissionOptions, onSaved }) {
   const readOnly = mode === "permissions";
   const formRef = useRef(null);
   const [form, setForm] = useState(() => ({
@@ -299,33 +299,60 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
     ip: user?.ip ?? "",
     role: user?.role ?? "",
     status: user?.status ?? "active",
-    branchId: user?.branchId ?? "",
+    branchId: user?.storeIds?.length === 1 ? String(user.storeIds[0]) : user?.storeIds?.length > 1 ? "current" : "all",
     permissions: user?.permissions ?? [],
   }));
   const [errors, setErrors] = useState({});
-  const [unavailable, setUnavailable] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [saving, setSaving] = useState(false);
   const change = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: "" }));
-    setUnavailable(false);
+    setFailure("");
   };
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     const next = {};
     if (!form.name.trim()) next.name = "نام و نام خانوادگی را وارد کنید.";
-    if (!/^\d{10}$/.test(toEnglishNumber(form.nationalId)))
+    if (!user && !/^\d{10}$/.test(toEnglishNumber(form.nationalId)))
       next.nationalId = "کد ملی باید ۱۰ رقم باشد.";
-    if (!/^09\d{9}$/.test(toEnglishNumber(form.mobile)))
+    if (!user && !/^09\d{9}$/.test(toEnglishNumber(form.mobile)))
       next.mobile = "شماره همراه معتبر وارد کنید.";
     if (!form.role) next.role = "سمت کاربر را انتخاب کنید.";
-    if (branches?.length && !form.branchId) next.branchId = "شعبه را انتخاب کنید.";
+    if (!form.branchId) next.branchId = "شعبه را انتخاب کنید.";
+    if (form.branchId !== "all" && form.permissions.some((item) => ["messages", "users"].includes(item)))
+      next.branchId = "دسترسی پیام‌ها و مدیریت کاربران فقط برای همه شعب قابل تخصیص است.";
     setErrors(next);
     if (Object.keys(next).length) {
       requestAnimationFrame(() =>
         formRef.current?.querySelector('[aria-invalid="true"], [data-invalid="true"]')?.focus(),
       );
-    } else {
-      setUnavailable(true);
+      return;
+    }
+    setSaving(true);
+    try {
+      const result = await saveSellerUser(user?.id, {
+        ...(!user && { name: form.name.trim(), national_id: toEnglishNumber(form.nationalId), mobile: toEnglishNumber(form.mobile) }),
+        ip: form.ip || null,
+        job_role: form.role,
+        is_active: form.status === "active",
+        permissions: form.permissions,
+        store_ids: form.branchId === "all" ? null : form.branchId === "current" ? user.storeIds : [Number(form.branchId)],
+      });
+      if (!result.ok) {
+        const fields = { name: "name", national_id: "nationalId", mobile: "mobile", ip: "ip", job_role: "role", is_active: "status", store_ids: "branchId", permissions: "permissions" };
+        const fieldErrors = {};
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          const field = fields[key.split(".")[0]];
+          if (field && messages?.[0]) fieldErrors[field] = messages[0];
+        }
+        setErrors(fieldErrors);
+        setFailure(Object.keys(fieldErrors).length ? "" : result.message || "ذخیره اطلاعات انجام نشد.");
+      } else { toast.success(result.message || "اطلاعات ذخیره شد."); onSaved(); }
+    } catch {
+      setFailure("ارتباط با سرویس برقرار نشد.");
+    } finally {
+      setSaving(false);
     }
   };
   const togglePermission = (value, checked) => {
@@ -343,10 +370,9 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
       }}
     >
       <DialogContent
-        aria-describedby="seller-user-dialog-description"
         showCloseButton={false}
-        overlayClassName="theme-new yekan-bakh-ui bg-black/40! backdrop-blur-none!"
-        className="theme-new yekan-bakh-ui bottom-0! left-0! top-auto! w-full! max-w-none! max-h-[90dvh] translate-x-0! translate-y-0! overflow-y-auto rounded-b-none! rounded-t-card! border-0 bg-surface p-6! text-right text-text-primary shadow-modal lg:bottom-auto! lg:left-1/2! lg:top-1/2! lg:w-11/12! lg:max-w-3xl! lg:-translate-x-1/2! lg:-translate-y-1/2! lg:rounded-card!"
+        overlayClassName="theme-new yekan-bakh-ui bg-text-primary/40! backdrop-blur-none!"
+        className="theme-new yekan-bakh-ui bottom-0! left-0! top-auto! w-full! max-w-none! max-h-[90dvh] translate-x-0! translate-y-0! overflow-y-auto rounded-b-none! rounded-t-card! border-0 bg-surface p-6! text-right text-text-primary shadow-modal lg:bottom-auto! lg:left-1/2! lg:top-1/2! lg:w-11/12! lg:max-w-[760px]! lg:-translate-x-1/2! lg:-translate-y-1/2! lg:rounded-card!"
         dir="rtl"
         onCloseAutoFocus={onCloseAutoFocus}
       >
@@ -354,28 +380,28 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
           aria-hidden="true"
           className="mx-auto mb-4 h-1 w-10 rounded-full bg-border-default lg:hidden"
         />
-        <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="mb-[18px] flex items-start justify-between gap-3">
           <div>
             <DialogTitle className="text-h4! text-right leading-(--text-h4--line-height)! [font-weight:450]! tracking-normal!">
               {readOnly ? "دسترسی‌های اختصاص‌یافته" : user ? "ویرایش اطلاعات کاربر" : "معرفی کاربر"}
             </DialogTitle>
-            <DialogDescription id="seller-user-dialog-description" className="mt-1 text-right text-small text-text-muted">
-              {readOnly ? user?.name : "اطلاعات، سمت و دسترسی های کاربر جدید را مشخص کنید."}
+            <DialogDescription className="mt-1 text-right text-small text-text-muted">
+              {readOnly ? user?.name : user ? "سمت، وضعیت و دسترسی‌های کاربر را ویرایش کنید." : "اطلاعات، سمت و دسترسی های کاربر جدید را مشخص کنید."}
             </DialogDescription>
           </div>
           <DialogClose asChild>
             <button type="button" aria-label="بستن" className={`${ICON_BUTTON} max-lg:hidden`}>
-              <CloseIcon size={20} />
+              <UserIcon name="close" size={20} />
             </button>
           </DialogClose>
         </div>
         <form ref={formRef} onSubmit={submit} noValidate>
           {!readOnly && (
             <>
-              <h2 className="mb-3 hidden text-small [font-weight:325] lg:block">
+              <h2 className="mb-3.5 hidden text-small [font-weight:325] lg:block">
                 اطلاعات هویتی و حساب کاربری
               </h2>
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 lg:grid-cols-2">
                 {[
                   ["name", "نام و نام خانوادگی *", false],
                   ["nationalId", "کد ملی *", true],
@@ -388,12 +414,13 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
                       variant="seller"
                       value={form[key]}
                       numeric={numeric}
+                      readOnly={Boolean(user) && key !== "ip"}
                       maxLength={key === "nationalId" ? 10 : key === "mobile" ? 11 : undefined}
                       onChange={(event) => change(key, event.target.value)}
                       aria-invalid={Boolean(errors[key])}
                       aria-describedby={errors[key] ? `seller-user-${key}-error` : undefined}
                       required={key !== "ip"}
-                      className="w-full rounded-xl bg-transparent text-small [font-weight:325] max-lg:h-14"
+                      className="w-full rounded-lg bg-transparent text-small [font-weight:325] max-lg:h-14"
                     />
                   </Field>
                 ))}
@@ -404,11 +431,11 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
                     invalid={Boolean(errors.role)}
                     value={form.role}
                     onChange={(value) => change("role", value)}
-                    options={ROLES}
+                    options={roles}
                     placeholder="انتخاب سمت"
                   />
                 </Field>
-                <Field label="وضعیت کاربر *" id="seller-user-status">
+                <Field label="وضعیت کاربر *" id="seller-user-status" error={errors.status}>
                   <SelectControl
                     field
                     id="seller-user-status"
@@ -424,30 +451,29 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
                     invalid={Boolean(errors.branchId)}
                     value={form.branchId}
                     onChange={(value) => change("branchId", value)}
-                    options={(branches ?? []).map((branch) => ({
+                    options={[{ value: "all", label: "همه شعب" }, ...(user?.storeIds?.length > 1 ? [{ value: "current", label: user.branchName }] : []), ...(branches ?? []).map((branch) => ({
                       value: String(branch.id),
                       label: branch.name,
-                    }))}
+                    }))]}
                     placeholder={branches?.length ? "انتخاب شعبه" : "اطلاعات شعبه در دسترس نیست"}
-                    disabled={!branches?.length}
                   />
                 </Field>
               </div>
             </>
           )}
-          <section className="mt-4 rounded-xl border border-border-default p-4">
+          <section className="mt-[18px] rounded-xl border border-border-default p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-small [font-weight:325]">دسترسی‌های اختصاص‌یافته</h2>
-              <span className="rounded-lg bg-primary-50 px-2 py-1 text-caption text-primary">
+              <span className="rounded-lg bg-primary-50 px-[10px] py-[3px] text-caption text-primary">
                 {toPersianNumber(form.permissions.length)} دسترسی انتخاب شده
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {PERMISSIONS.map((permission) => (
-                <label key={permission.value} className="flex items-center gap-3 text-body [font-weight:325]">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+              {permissionOptions.map((permission) => (
+                <label key={permission.value} className="flex items-center gap-2.5 text-small [font-weight:325]">
                   <FigmaCheckbox
                     checked={form.permissions.includes(permission.value)}
-                    disabled={readOnly}
+                    disabled={readOnly || (form.branchId !== "all" && ["messages", "users"].includes(permission.value) && !form.permissions.includes(permission.value))}
                     className={
                       readOnly && form.permissions.includes(permission.value)
                         ? "border-0! bg-primary! bg-[url('/assets/figma-inputs/checkbox-check.svg')]! bg-[length:12px_9px]! bg-[position:4.3338px_5.5px]! bg-no-repeat!"
@@ -459,22 +485,23 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
                 </label>
               ))}
             </div>
+            {errors.permissions && <p role="alert" className="mt-2 text-caption text-error-medium">{errors.permissions}</p>}
           </section>
-          {unavailable && (
+          {failure && (
             <p role="alert" className="mt-3 text-small text-error-medium">
-              ثبت و ویرایش کاربران هنوز به سرویس متصل نیست. تغییرات ذخیره نشد.
+              {failure}
             </p>
           )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-border-default pt-4">
+          <div className="mt-[18px] flex flex-wrap items-center justify-between gap-4 border-t border-border-default pt-4">
             {!readOnly && (
               <p className="flex items-start gap-2 text-caption text-text-muted">
                 <InfoSquareIcon size={16} className="shrink-0" />
-                معرفی و ذخیرهٔ کاربر تا اتصال سرویس مدیریت کاربران در دسترس نیست.
+                {user ? "اطلاعات هویتی حساب قابل تغییر نیست." : "پس از معرفی، کاربر با شماره همراه ثبت‌شده به پنل دسترسی خواهد داشت."}
               </p>
             )}
             <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row-reverse">
               {!readOnly && (
-                <button type="submit" className={`${PRIMARY} flex-1 lg:flex-none`}>
+                <button type="submit" disabled={saving} className={`${PRIMARY} h-11! px-5! flex-1 lg:flex-none`}>
                   {user ? "ذخیره تغییرات" : "معرفی کاربر"}
                 </button>
               )}
@@ -493,9 +520,22 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches }) {
   );
 }
 
-export default function SellerUsers({ date, users = null, branches: branchOptions = null }) {
-  const session = useSellerSession();
-  const branches = branchOptions ?? session?.summary?.stores ?? null;
+function displayUser(user) {
+  return {
+    id: user.id, name: user.name, nationalId: user.national_id, mobile: user.mobile,
+    ip: user.ip, role: user.job_role, roleLabel: user.role_label, membershipRole: user.membership_role,
+    status: user.is_active ? "active" : "inactive", permissions: user.permissions ?? [],
+    storeIds: user.store_ids,
+    branchName: user.store_ids === null ? "همه شعب" : user.store_names?.length === 1
+      ? user.store_names[0] : `${toPersianNumber(user.store_names?.length ?? 0)} شعبه`,
+  };
+}
+
+export default function SellerUsers({ date, initial }) {
+  const [result, setResult] = useState(initial);
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const first = useRef(Boolean(initial?.ok));
   const [group, setGroup] = useState("all");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
@@ -503,22 +543,37 @@ export default function SellerUsers({ date, users = null, branches: branchOption
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState(null);
   const dialogTrigger = useRef(null);
-  const filtered = useMemo(() => {
-    const term = toEnglishNumber(query.trim()).toLowerCase();
-    return (users ?? []).filter(
-      (user) =>
-        (group === "all" || user.role === group) &&
-        (role === "all" || user.role === role) &&
-        (status === "all" || user.status === status) &&
-        (!term ||
-          [user.name, user.nationalId, user.mobile].some(
-            (value) => value != null && toEnglishNumber(value).toLowerCase().includes(term),
-          )),
-    );
-  }, [users, group, role, status, query]);
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pages);
-  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    let active = true;
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const response = await getSellerUsers({
+          search: query.trim(), group, role: role === "all" ? undefined : role,
+          active: status === "all" ? undefined : Number(status === "active"), page,
+        });
+        if (active) {
+          const lastPage = response.ok ? response.data?.pagination?.last_page : null;
+          if (lastPage && page > lastPage) setPage(lastPage);
+          else setResult(response);
+        }
+      } catch {
+        if (active) setResult({ ok: false, message: "ارتباط با سرویس برقرار نشد." });
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [group, query, status, role, page, revision]);
+  const data = result?.ok ? result.data : null;
+  const branches = data?.stores ?? [];
+  const roles = optionsFrom(data?.roles);
+  const permissionOptions = optionsFrom(data?.permission_options);
+  const visible = (data?.users ?? []).map(displayUser);
+  const pages = data?.pagination?.last_page ?? 1;
+  const currentPage = page;
+  const total = data?.pagination?.total ?? 0;
   const openDialog = (next) => {
     dialogTrigger.current = document.activeElement;
     setDialog(next);
@@ -546,11 +601,10 @@ export default function SellerUsers({ date, users = null, branches: branchOption
           </h1>
           {date && <p className="text-caption text-text-muted">امروز {date}</p>}
         </header>
+        <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
           {GROUPS.map((item) => {
-            const count = users
-              ? users.filter((user) => item.value === "all" || user.role === item.value).length
-              : null;
+            const count = data?.counts?.[item.value];
             return (
               <button
                 type="button"
@@ -561,11 +615,11 @@ export default function SellerUsers({ date, users = null, branches: branchOption
                   setRole("all");
                   setPage(1);
                 }}
-                className={`flex h-12 items-center justify-between gap-2 rounded-xl border px-3 text-mobile-body [font-weight:325] lg:h-10 lg:text-small lg:[font-weight:325] ${group === item.value ? "border-primary bg-primary text-text-on-primary" : "border-border-default bg-surface text-text-primary"} ${CONTROL}`}
+                className={`flex h-12 items-center justify-between gap-2 rounded-lg border px-4 text-mobile-body [font-weight:325] lg:h-10 lg:text-small lg:[font-weight:325] ${item.width} ${group === item.value ? "border-primary bg-primary text-text-on-primary" : "border-border-default bg-surface text-text-primary"} ${CONTROL}`}
               >
                 {item.label}
                 <span
-                  className={`rounded-lg px-2 py-1 text-caption [font-weight:325] ${group === item.value ? "bg-primary-600" : "bg-surface-muted text-text-secondary"}`}
+                  className={`flex h-5 min-w-5 items-center justify-center rounded-lg px-1 text-caption [font-weight:325] ${group === item.value ? "bg-primary-600" : "bg-surface-muted text-text-secondary"}`}
                 >
                   {count == null ? "—" : toPersianNumber(count)}
                 </span>
@@ -575,7 +629,7 @@ export default function SellerUsers({ date, users = null, branches: branchOption
         </div>
         <section
           aria-label="جستجو و فیلتر کاربران"
-          className="flex flex-col gap-3 rounded-2xl bg-surface p-3 lg:flex-row lg:items-center lg:p-4"
+          className="flex flex-col gap-2.5 rounded-xl bg-surface p-3 lg:flex-row lg:items-center lg:gap-3 lg:p-4"
         >
           <div className="min-w-0 flex-1">
             <FigmaSearchInput
@@ -588,7 +642,7 @@ export default function SellerUsers({ date, users = null, branches: branchOption
                 setPage(1);
               }}
               placeholder="جست و جو در نام و نام خانوادگی، کد ملی یا شماره همراه کاربر"
-              className="max-lg:h-12 [&_input]:truncate"
+              className="max-lg:h-12 border-transparent! bg-surface-muted! [&_input]:truncate [&_input]:[font-weight:325]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2 lg:flex">
@@ -605,33 +659,35 @@ export default function SellerUsers({ date, users = null, branches: branchOption
               <SelectControl
                 value={role}
                 onChange={changeRole}
-                options={ROLES}
+                options={roles}
                 placeholder="همه سمت‌ها"
                 placeholderValue="all"
               />
             </div>
           </div>
-          <button type="button" onClick={introduce} className={`${PRIMARY} lg:hidden`}>
-            <PlusSimpleIcon size={20} /> معرفی کاربر جدید
-          </button>
+          {data?.can_manage && <button type="button" onClick={introduce} className={`${PRIMARY} lg:hidden`}>
+            <UserIcon name="plus" size={16} /> معرفی کاربر جدید
+          </button>}
         </section>
         <section
           className="flex flex-col gap-3 lg:rounded-card lg:bg-surface lg:p-6"
           aria-label="کاربران"
+          aria-busy={loading}
         >
           <div className="hidden items-center justify-between lg:flex">
-            <h2 className="text-h4 [font-weight:450]">مدیریت کاربران</h2>
-            <button type="button" onClick={introduce} className={`${PRIMARY} [font-weight:325]!`}>
-              <PlusSimpleIcon size={20} /> معرفی کاربر جدید
-            </button>
+            <h2 className="text-h5 [font-weight:450]">کاربران</h2>
+            {data?.can_manage && <button type="button" onClick={introduce} className={`${PRIMARY} [font-weight:600]!`}>
+              <UserIcon name="plus" size={16} /> معرفی کاربر جدید
+            </button>}
           </div>
-          <UsersTable users={visible} onEdit={edit} onPermissions={permissions} />
+          <UsersTable users={visible} onEdit={edit} onPermissions={permissions} canManage={data?.can_manage} />
           <div className="flex flex-col gap-3 lg:hidden">
             {visible.map((user, index) => (
               <UserMobileCard
                 key={user.id}
                 user={user}
                 initiallyExpanded={index === 0}
+                canManage={data?.can_manage}
                 onEdit={edit}
                 onPermissions={permissions}
               />
@@ -642,17 +698,17 @@ export default function SellerUsers({ date, users = null, branches: branchOption
               role="status"
               className="rounded-card bg-surface p-6 text-center text-small text-text-muted lg:rounded-none"
             >
-              {users === null
-                ? "اطلاعات کاربران هنوز از سرویس دریافت نمی‌شود."
+              {!data
+                ? result?.message || "دریافت اطلاعات کاربران انجام نشد."
                 : "کاربری مطابق این جستجو و فیلترها یافت نشد."}
             </p>
           )}
-          {filtered.length > 0 && (
+          {total > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 text-caption text-text-muted">
               <nav aria-label="صفحه‌بندی کاربران" className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className={`hidden lg:flex ${SECONDARY}`}
+                  className={`hidden h-8! px-3! text-caption! lg:flex ${SECONDARY}`}
                   disabled={currentPage === 1}
                   onClick={() => setPage(currentPage - 1)}
                 >
@@ -668,7 +724,7 @@ export default function SellerUsers({ date, users = null, branches: branchOption
                       aria-label={`صفحه ${toPersianNumber(item)}`}
                       aria-current={item === currentPage ? "page" : undefined}
                       onClick={() => setPage(item)}
-                      className={`flex size-12 items-center justify-center rounded-xl text-small ${CONTROL} ${item === currentPage ? "bg-primary text-text-on-primary" : "bg-surface text-text-primary hover:bg-surface-subtle"}`}
+                      className={`flex size-8 items-center justify-center rounded-lg text-caption ${CONTROL} ${item === currentPage ? "bg-primary text-text-on-primary" : "bg-surface text-text-primary hover:bg-surface-subtle"}`}
                     >
                       {toPersianNumber(item)}
                     </button>
@@ -676,23 +732,24 @@ export default function SellerUsers({ date, users = null, branches: branchOption
                 )}
                 <button
                   type="button"
-                  className={`hidden lg:flex ${SECONDARY}`}
+                  className={`hidden h-8! px-3! text-caption! lg:flex ${SECONDARY}`}
                   disabled={currentPage === pages}
                   onClick={() => setPage(currentPage + 1)}
                 >
                   بعدی
                 </button>
               </nav>
-              {users !== null && (
+              {data && (
                 <span>
                   نمایش {toPersianNumber((currentPage - 1) * PAGE_SIZE + 1)} تا{" "}
-                  {toPersianNumber(Math.min(currentPage * PAGE_SIZE, filtered.length))} از{" "}
-                  {toPersianNumber(filtered.length)} کاربر
+                  {toPersianNumber(Math.min(currentPage * PAGE_SIZE, total))} از{" "}
+                  {toPersianNumber(total)} کاربر
                 </span>
               )}
             </div>
           )}
         </section>
+        </div>
       </div>
       {dialog && (
         <UserFormDialog
@@ -700,6 +757,9 @@ export default function SellerUsers({ date, users = null, branches: branchOption
           user={dialog.user}
           mode={dialog.mode}
           branches={branches}
+          roles={roles}
+          permissionOptions={permissionOptions}
+          onSaved={() => { setDialog(null); setRevision((value) => value + 1); }}
           onClose={() => setDialog(null)}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
