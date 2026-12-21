@@ -17,7 +17,7 @@ function SellerDashboard() {
         <SellerDashboardHeader serverTime={summary?.server_time} />
         {session?.localOnboardingPreview && (
           <p role="status" className="rounded-lg bg-surface p-4 text-small text-text-secondary">
-            حساب فروشنده هنوز فعال نشده است. اطلاعات پیشخوان در دسترس نیست.
+            حالت پیش‌نمایش لوکال فعال است.
           </p>
         )}
         <SellerStats stats={summary?.stats} />

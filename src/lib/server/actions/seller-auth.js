@@ -242,17 +242,18 @@ export async function getSellerPanelSession() {
       if (!me.ok) return me;
       if (!me.data?.seller?.status) return unavailable;
       const active = me.data.seller.status === "ACTIVE";
-      // TEMP-DEV-ONBOARDING: allow authenticated local UI review without changing seller status.
-      if (!active && await localDevOtpAllowed()) {
-        return { ok: true, data: { ...me.data, summary: null, localOnboardingPreview: true } };
-      }
+      // TEMP-DEV-ONBOARDING: authenticated, read-only local preview.
+      const preview = me.data.seller.status === "ONBOARDING"
+        && process.env.SELLER_DEV_ONBOARDING_PREVIEW === "true"
+        && await localDevOtpAllowed();
+      const panelAllowed = active || preview;
       const panel = await requestSellerAuth({
-        url: active ? "/dashboard/summary?recent_orders_limit=50" : "/onboarding/state",
+        url: panelAllowed ? "/dashboard/summary?recent_orders_limit=50" : "/onboarding/state",
         method: "GET",
         accessToken: access,
       });
       if (!panel.ok) return panel;
-      if (active && (
+      if (panelAllowed && (
         String(panel.data?.seller?.id) !== String(me.data.seller.id) ||
         !panel.data?.stats ||
         !Array.isArray(panel.data?.monthly_sales_chart?.items) ||
@@ -261,7 +262,7 @@ export async function getSellerPanelSession() {
       )) return unavailable;
       return {
         ok: true,
-        data: { ...me.data, ...(active ? { summary: panel.data } : { onboarding: panel.data }) },
+        data: { ...me.data, ...(panelAllowed ? { summary: panel.data, localOnboardingPreview: preview } : { onboarding: panel.data }) },
       };
     });
   } catch (err) {
