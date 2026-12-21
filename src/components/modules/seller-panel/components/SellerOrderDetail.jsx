@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import SellerHeader from "./SellerHeader";
+import SellerPageSkeleton from "./SellerPageSkeleton";
 import {
   Dialog,
   DialogClose,
@@ -195,7 +196,7 @@ function SellerOrderDetail({ orderId = "DM-۴۸۱۹" }) {
   const order = getSellerOrders({ recent_orders: recent.orders }).find((item) => item.id === orderId);
   const hasDetail = !order?.live && orderId === SELLER_ORDERS[0].id;
 
-  if (!order && recent.loading) return <p role="status" className="p-6">در حال دریافت سفارش…</p>;
+  if (!order && recent.loading) return <SellerPageSkeleton variant="order-detail" />;
   if (!order && recent.error) {
     return (
       <div className="flex flex-col gap-4 p-6 text-text-primary">

@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getSellerPanelSession, logoutSeller } from "@/lib/server/actions/seller-auth";
+import SellerPageSkeleton, { sellerSkeletonVariant } from "@/components/modules/seller-panel/components/SellerPageSkeleton";
 import toast from "react-hot-toast";
 
 const SellerSessionContext = createContext(null);
@@ -55,6 +56,7 @@ const stages = {
 
 export default function SellerSessionGate({ children }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [session, setSession] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -106,7 +108,11 @@ export default function SellerSessionGate({ children }) {
       <SellerLogoutButton className="ms-4">خروج</SellerLogoutButton>
     </section>
   );
-  if (!session) return <p role="status" className="p-6">در حال بازیابی نشست فروشنده…</p>;
+  if (!session) return (
+    <div className="theme-new yekan-bakh-ui flex min-h-dvh bg-surface-muted">
+      <SellerPageSkeleton variant={sellerSkeletonVariant(pathname)} />
+    </div>
+  );
   const warning = error && (
     <div role="alert" className="theme-new yekan-bakh-ui flex flex-wrap items-center gap-3 bg-surface px-4 py-3 text-small text-text-primary">
       <p>به‌روزرسانی نشست انجام نشد. اطلاعات نمایش‌داده‌شده ممکن است قدیمی باشد.</p>

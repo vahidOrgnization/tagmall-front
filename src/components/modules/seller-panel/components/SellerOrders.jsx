@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import SellerHeader from "./SellerHeader";
+import SellerPageSkeleton from "./SellerPageSkeleton";
 import { getSellerOrders, ORDER_STATUS_STYLES } from "@/lib/client/sellerOrders";
 import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
 import useSellerRecentOrders from "@/hooks/useSellerRecentOrders";
@@ -96,6 +97,8 @@ function SellerOrders() {
     setActiveStatus(status);
     setPage(1);
   };
+
+  if (recent.loading && !recent.orders) return <SellerPageSkeleton variant="orders" />;
 
   return (
     <div aria-busy={recent.loading} className="mx-auto flex w-full min-w-0 max-w-[1140px] flex-1 flex-col gap-6 px-4 pb-28 pt-5 sm:p-6 lg:p-10 lg:pb-10">

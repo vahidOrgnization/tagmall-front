@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SellerProductStatusDialog from "./SellerProductStatusDialog";
 import SellerHeader from "./SellerHeader";
+import SellerPageSkeleton from "./SellerPageSkeleton";
 import SellerProductCreate from "./SellerProductCreate";
 import { ProductMetrics, ProductMetricsDialog } from "./SellerProductMetrics";
 import { mapSellerProduct } from "./SellerProducts";
@@ -30,10 +31,13 @@ export default function SellerProductDetail({ id }) {
         return;
       }
       setProduct(mapSellerProduct(response.data.products[0]));
+    }).catch(() => {
+      if (active) setError("دریافت محصول انجام نشد.");
     });
     return () => { active = false; };
   }, [id, version]);
 
+  if (!product && !error) return <SellerPageSkeleton variant="product-detail" />;
   if (!product) {
     return <section className="mx-auto flex w-full max-w-[1140px] flex-col gap-4 p-6">
       <SellerHeader />

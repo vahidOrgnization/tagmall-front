@@ -15,6 +15,7 @@ import {
 } from "@/icons";
 import { Input } from "@/components/ui/input";
 import SellerHeader from "./SellerHeader";
+import SellerPageSkeleton from "./SellerPageSkeleton";
 import SellerProductThumbnail from "./SellerProductThumbnail";
 import SellerProductStatusDialog from "./SellerProductStatusDialog";
 import { ProductMetricsDialog } from "./SellerProductMetrics";
@@ -64,26 +65,33 @@ function SellerProducts() {
   useEffect(() => {
     let active = true;
     async function load() {
-      const first = await getSellerProducts({ per_page: 100, page: 1 });
-      if (!active) return;
-      if (!first.ok) {
-        setLoadError(first.message || "دریافت محصولات انجام نشد.");
-        setLoading(false);
-        return;
-      }
-      const products = [...first.data.products];
-      for (let page = 2; page <= first.data.pagination.last_page; page++) {
-        const response = await getSellerProducts({ per_page: 100, page });
+      try {
+        const first = await getSellerProducts({ per_page: 100, page: 1 });
         if (!active) return;
-        if (!response.ok) {
-          setLoadError(response.message || "دریافت محصولات انجام نشد.");
+        if (!first.ok) {
+          setLoadError(first.message || "دریافت محصولات انجام نشد.");
           setLoading(false);
           return;
         }
-        products.push(...response.data.products);
+        const products = [...first.data.products];
+        for (let page = 2; page <= first.data.pagination.last_page; page++) {
+          const response = await getSellerProducts({ per_page: 100, page });
+          if (!active) return;
+          if (!response.ok) {
+            setLoadError(response.message || "دریافت محصولات انجام نشد.");
+            setLoading(false);
+            return;
+          }
+          products.push(...response.data.products);
+        }
+        setSourceProducts(products.map(mapSellerProduct));
+        setLoading(false);
+      } catch {
+        if (active) {
+          setLoadError("دریافت محصولات انجام نشد.");
+          setLoading(false);
+        }
       }
-      setSourceProducts(products.map(mapSellerProduct));
-      setLoading(false);
     }
     load();
     return () => { active = false; };
@@ -184,6 +192,8 @@ function SellerProducts() {
   // Active filters count in modal
   const activeFiltersCount =
     (tempCategory !== "همه" ? 1 : 0) + (tempStatus !== "همه" ? 1 : 0);
+
+  if (loading && !sourceProducts.length) return <SellerPageSkeleton variant="products" />;
 
   return (
     <div className="flex-1 w-full max-w-[1140px] mx-auto px-4 pt-5 pb-28 sm:p-6 lg:p-10 lg:pb-10 min-[1400px]:pr-16! flex flex-col gap-4 lg:gap-6">

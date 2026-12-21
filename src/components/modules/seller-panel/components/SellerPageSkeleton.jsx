@@ -1,12 +1,12 @@
 import { Skeleton } from "@/components/ui/loading";
 
 function Line({ width = "w-32", height = "h-4" }) {
-  return <Skeleton className={`${width} ${height}`} />;
+  return <Skeleton className={`${width} ${height} max-w-full`} />;
 }
 
 function Panel({ children, className = "" }) {
   return (
-    <section className={`rounded-card bg-surface p-5 lg:p-6 ${className}`}>
+    <section className={`min-w-0 rounded-card bg-surface p-5 lg:p-6 ${className}`}>
       {children}
     </section>
   );
@@ -14,9 +14,9 @@ function Panel({ children, className = "" }) {
 
 function Header() {
   return (
-    <header className="hidden h-[52px] flex-col gap-2 lg:flex">
+    <header className="flex flex-col gap-2 lg:h-[52px]">
       <Line width="w-48" height="h-6" />
-      <Line width="w-56" height="h-3" />
+      <Line width="w-40" height="h-3" />
     </header>
   );
 }
@@ -38,11 +38,13 @@ function Rows({ count = 5, columns = 6 }) {
   );
 }
 
-function Listing({ campaigns = false }) {
+function Listing({ kind }) {
+  const product = kind === "products" || kind === "campaigns";
+  const columns = kind === "users" ? 7 : kind === "campaigns" ? 5 : 8;
   return (
     <>
       <div className="flex gap-2 overflow-hidden">
-        {Array.from({ length: campaigns ? 4 : 6 }, (_, index) => (
+        {Array.from({ length: kind === "campaigns" ? 4 : 6 }, (_, index) => (
           <Skeleton key={index} className="h-10 w-28 shrink-0 rounded-lg" />
         ))}
       </div>
@@ -51,15 +53,53 @@ function Listing({ campaigns = false }) {
         <Skeleton className="h-11 w-full rounded-lg sm:w-52" />
         <Skeleton className="h-11 w-full rounded-lg sm:w-52" />
       </Panel>
-      <Panel>
+      <Panel className="hidden lg:block">
         <Skeleton className="h-10 w-full rounded-lg" />
-        <Rows count={7} columns={campaigns ? 5 : 8} />
+        <div className="mt-4 divide-y divide-border-subtle">
+          {Array.from({ length: 7 }, (_, index) => (
+            <div key={index} className="flex items-center gap-4 py-3">
+              {product && <Skeleton className="size-12 shrink-0 rounded-lg" />}
+              <Line width="w-24" />
+              <div className="flex flex-1 items-center gap-4">
+                {Array.from({ length: columns - 2 }, (_, column) => (
+                  <Skeleton key={column} className="h-4 min-w-0 flex-1" />
+                ))}
+              </div>
+              <Skeleton className="h-6 w-20 shrink-0 rounded-lg" />
+            </div>
+          ))}
+        </div>
         <div className="mt-5 flex justify-between">
           <Line width="w-32" />
           <Line width="w-44" />
         </div>
       </Panel>
+      <div className="flex flex-col gap-3 lg:hidden">
+        {Array.from({ length: 5 }, (_, index) => (
+          <Panel key={index}>
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-12 shrink-0 rounded-lg" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Line width="w-32" />
+                <Line width="w-24" height="h-3" />
+              </div>
+              <Skeleton className="h-6 w-16 rounded-lg" />
+            </div>
+            <Skeleton className="mt-4 h-10 w-full rounded-lg" />
+          </Panel>
+        ))}
+      </div>
     </>
+  );
+}
+
+function Finance() {
+  return (
+    <Panel className="flex flex-col gap-4">
+      <Line width="w-32" height="h-5" />
+      <Line width="w-48" />
+      <Rows count={6} columns={4} />
+    </Panel>
   );
 }
 
@@ -119,8 +159,8 @@ function Detail({ order = false }) {
       </Panel>
     </>
   ) : (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="flex flex-col gap-6">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-6">
         <Panel className="h-96">
           <Line width="w-40" height="h-5" />
           <Rows count={6} columns={2} />
@@ -130,10 +170,10 @@ function Detail({ order = false }) {
           <Rows count={3} columns={3} />
         </Panel>
       </div>
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-6">
         <Panel className="h-96">
           <Skeleton className="h-64 w-full rounded-lg" />
-          <div className="mt-4 flex gap-3">
+          <div className="mt-4 flex flex-wrap gap-3">
             {Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} className="h-16 w-16 rounded-lg" />
             ))}
@@ -148,7 +188,7 @@ function Detail({ order = false }) {
   );
 }
 
-function Form({ cards = false }) {
+function Form() {
   return (
     <>
       <div className="flex gap-3">
@@ -158,19 +198,50 @@ function Form({ cards = false }) {
       <Panel>
         <Line width="w-48" height="h-5" />
         <Skeleton className="my-5 h-11 w-full rounded-lg" />
-        {cards ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }, (_, index) => (
-              <Skeleton key={index} className="h-40 w-full rounded-card" />
-            ))}
+        <div className="grid gap-4 sm:grid-cols-2">
+          {Array.from({ length: 8 }, (_, index) => (
+            <Skeleton key={index} className="h-11 w-full rounded-lg" />
+          ))}
+        </div>
+      </Panel>
+    </>
+  );
+}
+
+function ProductCreate() {
+  return (
+    <Panel className="flex flex-col gap-6">
+      <Line width="w-48" height="h-5" />
+      <Skeleton className="h-11 w-full rounded-lg" />
+      <Line width="w-32" />
+      <div className="divide-y divide-border-subtle">
+        {Array.from({ length: 5 }, (_, index) => (
+          <div key={index} className="flex items-center gap-3 py-3">
+            <Skeleton className="size-12 shrink-0 rounded-lg sm:size-16" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <Line width="w-32" />
+              <Line width="w-24" height="h-3" />
+            </div>
+            <Skeleton className="h-10 w-20 shrink-0 rounded-lg sm:w-24" />
           </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {Array.from({ length: 8 }, (_, index) => (
-              <Skeleton key={index} className="h-11 w-full rounded-lg" />
-            ))}
-          </div>
-        )}
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function Branches() {
+  return (
+    <>
+      <Panel className="flex flex-col gap-4">
+        <Line width="w-48" height="h-5" />
+        <Skeleton className="h-40 w-full rounded-lg" />
+      </Panel>
+      <Panel className="flex flex-col gap-4">
+        <Line width="w-36" height="h-5" />
+        <Skeleton className="h-11 w-full rounded-lg" />
+        <Skeleton className="h-20 w-full rounded-lg" />
+        <Rows count={4} columns={3} />
       </Panel>
     </>
   );
@@ -181,7 +252,7 @@ function Profile() {
     <>
       <Panel className="flex items-center gap-4">
         <Skeleton className="h-16 w-16 shrink-0 rounded-circle" />
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <Line width="w-40" height="h-5" />
           <Line width="w-64" />
         </div>
@@ -232,9 +303,18 @@ function Messages() {
   );
 }
 
+export function sellerSkeletonVariant(pathname) {
+  const [, , section, detail] = (pathname || "").split("/");
+  if (section === "products") return detail === "new" ? "product-create" : detail ? "product-detail" : "products";
+  if (section === "orders") return detail ? "order-detail" : "orders";
+  if (section === "discounts") return detail ? "campaign-editor" : "campaigns";
+  if (["messages", "profile", "branches", "users", "finance"].includes(section)) return section;
+  return "dashboard";
+}
+
 export default function SellerPageSkeleton({ variant = "dashboard" }) {
   if (variant === "messages") {
-    return <div role="status" aria-label="در حال بارگذاری پیام‌ها"><Messages /></div>;
+    return <div role="status" aria-busy="true" aria-label="در حال بارگذاری پیام‌ها" className="motion-reduce:[&_[data-slot=skeleton]]:animate-none"><Messages /></div>;
   }
 
   return (
@@ -242,18 +322,18 @@ export default function SellerPageSkeleton({ variant = "dashboard" }) {
       role="status"
       aria-label="در حال بارگذاری صفحه"
       aria-busy="true"
-      className="mx-auto flex w-full max-w-[1140px] flex-1 flex-col gap-6 px-4 pb-28 pt-5 sm:p-6 lg:p-10 lg:pb-10"
+      className="mx-auto flex w-full max-w-[1140px] flex-1 flex-col gap-6 px-4 pb-28 pt-5 sm:p-6 lg:p-10 lg:pb-10 motion-reduce:[&_[data-slot=skeleton]]:animate-none"
     >
       <Header />
       {variant === "dashboard" && <Dashboard />}
-      {variant === "listing" && <Listing />}
-      {variant === "campaigns" && <Listing campaigns />}
+      {["products", "orders", "users", "campaigns"].includes(variant) && <Listing kind={variant} />}
+      {variant === "finance" && <Finance />}
       {variant === "order-detail" && <Detail order />}
       {variant === "product-detail" && <Detail />}
-      {variant === "product-create" && <Form cards />}
+      {variant === "product-create" && <ProductCreate />}
       {variant === "campaign-editor" && <Form />}
       {variant === "profile" && <Profile />}
-      {variant === "branches" && <Form />}
+      {variant === "branches" && <Branches />}
     </div>
   );
 }
