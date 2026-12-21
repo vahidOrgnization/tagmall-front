@@ -20,10 +20,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  BoxShieldIcon,
-  InfoSquareIcon,
-} from "@/icons";
 import { toEnglishNumber, toPersianNumber } from "@/lib/client/utils";
 
 const STATUSES = [
@@ -74,6 +70,7 @@ function SelectControl({
   disabled = false,
   field = false,
   id,
+  label,
   invalid = false,
 }) {
   const choices = placeholder
@@ -89,6 +86,7 @@ function SelectControl({
           id={id}
           type="button"
           disabled={disabled}
+          aria-label={label ? `${label}، ${selectedLabel}` : undefined}
           data-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}
           className={`flex w-full items-center justify-between gap-2 rounded-lg border-2 border-border-default bg-surface px-3 text-small [font-weight:325] text-text-primary hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60 ${field ? "h-11 max-lg:h-14" : "h-10 max-lg:h-12"} ${CONTROL}`}
@@ -151,7 +149,7 @@ function UserActions({ user, onEdit, onPermissions, canManage }) {
           aria-label="مشاهده دسترسی‌های اختصاص‌یافته"
           onClick={() => onPermissions(user)}
         >
-          <BoxShieldIcon size={20} />
+          <UserIcon name="row-shield" size={20} />
         </button>
       )}
       {canManage && user.membershipRole === "STAFF" && <button
@@ -348,6 +346,11 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
         }
         setErrors(fieldErrors);
         setFailure(Object.keys(fieldErrors).length ? "" : result.message || "ذخیره اطلاعات انجام نشد.");
+        if (Object.keys(fieldErrors).length) {
+          requestAnimationFrame(() =>
+            formRef.current?.querySelector('[aria-invalid="true"], [data-invalid="true"]')?.focus(),
+          );
+        }
       } else { toast.success(result.message || "اطلاعات ذخیره شد."); onSaved(); }
     } catch {
       setFailure("ارتباط با سرویس برقرار نشد.");
@@ -366,7 +369,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !saving) onClose();
       }}
     >
       <DialogContent
@@ -380,7 +383,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
           aria-hidden="true"
           className="mx-auto mb-4 h-1 w-10 rounded-full bg-border-default lg:hidden"
         />
-        <div className="mb-[18px] flex items-start justify-between gap-3">
+        <div className="mb-[18px] flex items-center justify-between gap-3">
           <div>
             <DialogTitle className="text-h4! text-right leading-(--text-h4--line-height)! [font-weight:450]! tracking-normal!">
               {readOnly ? "دسترسی‌های اختصاص‌یافته" : user ? "ویرایش اطلاعات کاربر" : "معرفی کاربر"}
@@ -390,7 +393,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
             </DialogDescription>
           </div>
           <DialogClose asChild>
-            <button type="button" aria-label="بستن" className={`${ICON_BUTTON} max-lg:hidden`}>
+            <button type="button" aria-label="بستن" disabled={saving} className={`${ICON_BUTTON} max-lg:hidden`}>
               <UserIcon name="close" size={20} />
             </button>
           </DialogClose>
@@ -439,6 +442,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
                   <SelectControl
                     field
                     id="seller-user-status"
+                    invalid={Boolean(errors.status)}
                     value={form.status}
                     onChange={(value) => change("status", value)}
                     options={STATUSES}
@@ -461,7 +465,11 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
               </div>
             </>
           )}
-          <section className="mt-[18px] rounded-xl border border-border-default p-4">
+          <section
+            tabIndex={errors.permissions ? -1 : undefined}
+            data-invalid={errors.permissions ? "true" : undefined}
+            className="mt-[18px] rounded-lg border border-border-default p-4"
+          >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-small [font-weight:325]">دسترسی‌های اختصاص‌یافته</h2>
               <span className="rounded-lg bg-primary-50 px-[10px] py-[3px] text-caption text-primary">
@@ -495,7 +503,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
           <div className="mt-[18px] flex flex-wrap items-center justify-between gap-4 border-t border-border-default pt-4">
             {!readOnly && (
               <p className="flex items-start gap-2 text-caption text-text-muted">
-                <InfoSquareIcon size={16} className="shrink-0" />
+                <span className="flex size-4 shrink-0 items-center justify-center"><UserIcon name="info" size={14} /></span>
                 {user ? "اطلاعات هویتی حساب قابل تغییر نیست." : "پس از معرفی، کاربر با شماره همراه ثبت‌شده به پنل دسترسی خواهد داشت."}
               </p>
             )}
@@ -507,6 +515,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
               )}
               <button
                 type="button"
+                disabled={saving}
                 className={`${SECONDARY} flex-1 lg:flex-none`}
                 onClick={onClose}
               >
@@ -533,6 +542,7 @@ function displayUser(user) {
 
 export default function SellerUsers({ date, initial }) {
   const [result, setResult] = useState(initial);
+  const [metadata, setMetadata] = useState(initial?.ok ? initial.data : null);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(false);
   const first = useRef(Boolean(initial?.ok));
@@ -550,13 +560,16 @@ export default function SellerUsers({ date, initial }) {
       setLoading(true);
       try {
         const response = await getSellerUsers({
-          search: query.trim(), group, role: role === "all" ? undefined : role,
+          search: toEnglishNumber(query.trim()), group, role: role === "all" ? undefined : role,
           active: status === "all" ? undefined : Number(status === "active"), page,
         });
         if (active) {
           const lastPage = response.ok ? response.data?.pagination?.last_page : null;
           if (lastPage && page > lastPage) setPage(lastPage);
-          else setResult(response);
+          else {
+            setResult(response);
+            if (response.ok) setMetadata(response.data);
+          }
         }
       } catch {
         if (active) setResult({ ok: false, message: "ارتباط با سرویس برقرار نشد." });
@@ -567,9 +580,9 @@ export default function SellerUsers({ date, initial }) {
     return () => { active = false; clearTimeout(timer); };
   }, [group, query, status, role, page, revision]);
   const data = result?.ok ? result.data : null;
-  const branches = data?.stores ?? [];
-  const roles = optionsFrom(data?.roles);
-  const permissionOptions = optionsFrom(data?.permission_options);
+  const branches = metadata?.stores ?? [];
+  const roles = optionsFrom(metadata?.roles);
+  const permissionOptions = optionsFrom(metadata?.permission_options);
   const visible = (data?.users ?? []).map(displayUser);
   const pages = data?.pagination?.last_page ?? 1;
   const currentPage = page;
@@ -648,6 +661,7 @@ export default function SellerUsers({ date, initial }) {
           <div className="grid grid-cols-2 gap-2 lg:flex">
             <div className="lg:w-40">
               <SelectControl
+                label="وضعیت کاربر"
                 value={status}
                 onChange={filterChange(setStatus)}
                 options={STATUSES}
@@ -657,6 +671,7 @@ export default function SellerUsers({ date, initial }) {
             </div>
             <div className="lg:w-40">
               <SelectControl
+                label="سمت کاربر"
                 value={role}
                 onChange={changeRole}
                 options={roles}
@@ -694,14 +709,23 @@ export default function SellerUsers({ date, initial }) {
             ))}
           </div>
           {!visible.length && (
-            <p
-              role="status"
-              className="rounded-card bg-surface p-6 text-center text-small text-text-muted lg:rounded-none"
-            >
-              {!data
-                ? result?.message || "دریافت اطلاعات کاربران انجام نشد."
-                : "کاربری مطابق این جستجو و فیلترها یافت نشد."}
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-card bg-surface p-6 text-center text-small text-text-muted lg:rounded-none">
+              <p role="status">
+                {!data
+                  ? result?.message || "دریافت اطلاعات کاربران انجام نشد."
+                  : "کاربری مطابق این جستجو و فیلترها یافت نشد."}
+              </p>
+              {!data && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  className={SECONDARY}
+                  onClick={() => setRevision((value) => value + 1)}
+                >
+                  تلاش دوباره
+                </button>
+              )}
+            </div>
           )}
           {total > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 text-caption text-text-muted">

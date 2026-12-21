@@ -390,7 +390,9 @@ function SellerSidebar() {
                       ${isActive && item.id === "dashboard" ? "[&_g]:opacity-100" : ""}
                     `}
                   >
-                    <Icon size={hasDashboardNavigationStyle ? 20 : item.iconSize} />
+                    {isActive && item.id === "users" ? (
+                      <Image src="/assets/figma-seller-users/user-plus.svg" alt="" width={20} height={20} />
+                    ) : <Icon size={hasDashboardNavigationStyle ? 20 : item.iconSize} />}
                   </span>
                   <span
                     className="text-body leading-[26px] [font-weight:325]"
