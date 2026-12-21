@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import SellerPageSkeleton from "@/components/modules/seller-panel/components/SellerPageSkeleton";
 import {
   FigmaAuthField,
   FigmaAuthHeader,
@@ -342,13 +343,21 @@ export function FigmaSellerLegalLoginPage() {
     }
     return runRequest(async () => {
       const generation = requestGeneration.current;
-      const result = await verifySellerOtp({ challenge_id: challenge.challenge_id, code });
-      if (generation !== requestGeneration.current) return;
-      if (!result.ok) return handleOtpFailure(result);
-      if (result.data.status === "REGISTRATION_REQUIRED") {
-        setPreview(result.data.seller_preview);
-        setStage("register");
-      } else router.replace("/seller");
+      setStage("verifying");
+      try {
+        const result = await verifySellerOtp({ challenge_id: challenge.challenge_id, code });
+        if (generation !== requestGeneration.current) return;
+        if (!result.ok) return handleOtpFailure(result);
+        if (result.data.status === "REGISTRATION_REQUIRED") {
+          setPreview(result.data.seller_preview);
+          setStage("register");
+        } else {
+          setStage("dashboard");
+          router.replace("/seller");
+        }
+      } finally {
+        setStage((current) => current === "verifying" ? "otp" : current);
+      }
     });
   }
 
@@ -375,10 +384,21 @@ export function FigmaSellerLegalLoginPage() {
         fields,
       );
       if (generation !== requestGeneration.current) return;
-      if (result.ok) return router.replace("/seller");
+      if (result.ok) {
+        setStage("dashboard");
+        return router.replace("/seller");
+      }
       if (result.code === "REGISTRATION_TOKEN_INVALID") handleBackToCredentials();
       setError(result);
     });
+  }
+
+  if (stage === "verifying" || stage === "dashboard") {
+    return (
+      <div className="theme-new yekan-bakh-ui flex min-h-dvh bg-surface-muted">
+        <SellerPageSkeleton variant="dashboard" />
+      </div>
+    );
   }
 
   return (
