@@ -89,7 +89,7 @@ function SelectControl({
           aria-label={label ? `${label}، ${selectedLabel}` : undefined}
           data-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}
-          className={`flex w-full items-center justify-between gap-2 rounded-lg border-2 border-border-default bg-surface px-3 text-small [font-weight:325] text-text-primary hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60 ${field ? "h-11 max-lg:h-14" : "h-10 max-lg:h-12"} ${CONTROL}`}
+          className={`flex w-full items-center justify-between gap-2 rounded-lg border-border-default bg-surface px-3 text-small [font-weight:325] text-text-primary hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60 ${field ? "h-11 border max-lg:h-14" : "h-10 border-2 max-lg:h-12"} ${CONTROL}`}
         >
           <span className="truncate">{selectedLabel}</span>
           <UserIcon name="chevron-down" size={20} />
@@ -388,7 +388,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
             <DialogTitle className="text-h4! text-right leading-(--text-h4--line-height)! [font-weight:450]! tracking-normal!">
               {readOnly ? "دسترسی‌های اختصاص‌یافته" : user ? "ویرایش اطلاعات کاربر" : "معرفی کاربر"}
             </DialogTitle>
-            <DialogDescription className="mt-1 text-right text-small text-text-muted">
+            <DialogDescription className="mt-0.5 text-right text-small leading-(--text-small--line-height) text-text-muted">
               {readOnly ? user?.name : user ? "سمت، وضعیت و دسترسی‌های کاربر را ویرایش کنید." : "اطلاعات، سمت و دسترسی های کاربر جدید را مشخص کنید."}
             </DialogDescription>
           </div>
@@ -415,7 +415,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
                     <Input
                       id={`seller-user-${key}`}
                       variant="seller"
-                      value={form[key]}
+                      value={numeric ? toPersianNumber(form[key]) : form[key]}
                       numeric={numeric}
                       readOnly={Boolean(user) && key !== "ip"}
                       maxLength={key === "nationalId" ? 10 : key === "mobile" ? 11 : undefined}
@@ -423,7 +423,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
                       aria-invalid={Boolean(errors[key])}
                       aria-describedby={errors[key] ? `seller-user-${key}-error` : undefined}
                       required={key !== "ip"}
-                      className="w-full rounded-lg bg-transparent text-small [font-weight:325] max-lg:h-14"
+                      className="w-full rounded-lg! bg-surface! text-small [font-weight:325] max-lg:h-14"
                     />
                   </Field>
                 ))}
@@ -468,7 +468,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
           <section
             tabIndex={errors.permissions ? -1 : undefined}
             data-invalid={errors.permissions ? "true" : undefined}
-            className="mt-[18px] rounded-lg border border-border-default p-4"
+            className="mt-[18px] rounded-lg p-4 ring-1 ring-inset ring-border-default"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-small [font-weight:325]">دسترسی‌های اختصاص‌یافته</h2>
@@ -482,11 +482,6 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
                   <FigmaCheckbox
                     checked={form.permissions.includes(permission.value)}
                     disabled={readOnly || (form.branchId !== "all" && ["messages", "users"].includes(permission.value) && !form.permissions.includes(permission.value))}
-                    className={
-                      readOnly && form.permissions.includes(permission.value)
-                        ? "border-0! bg-primary! bg-[url('/assets/figma-inputs/checkbox-check.svg')]! bg-[length:12px_9px]! bg-[position:4.3338px_5.5px]! bg-no-repeat!"
-                        : undefined
-                    }
                     onChange={(event) => togglePermission(permission.value, event.target.checked)}
                   />
                   {permission.label}
@@ -500,7 +495,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
               {failure}
             </p>
           )}
-          <div className="mt-[18px] flex flex-wrap items-center justify-between gap-4 border-t border-border-default pt-4">
+          <div className="relative mt-[18px] flex flex-wrap items-center justify-between gap-4 pt-4 before:absolute before:inset-x-0 before:top-0 before:border-t before:border-border-default">
             {!readOnly && (
               <p className="flex items-start gap-2 text-caption text-text-muted">
                 <span className="flex size-4 shrink-0 items-center justify-center"><UserIcon name="info" size={14} /></span>

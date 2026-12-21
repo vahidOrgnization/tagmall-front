@@ -22,10 +22,10 @@ export function FigmaCheckbox({
         onChange?.(e);
       }}
       className={cn(
-        "size-5 shrink-0 appearance-none rounded-[6px] border border-border-default bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:bg-surface-muted",
-        active &&
-          !disabled &&
-          "border-0 bg-primary bg-[url('/assets/figma-inputs/checkbox-check.svg')] bg-[length:12px_9px] bg-[position:4.3338px_5.5px] bg-no-repeat",
+        "size-5 shrink-0 appearance-none rounded-[5px] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+        active
+          ? "border-0 bg-primary bg-[url('/assets/figma-inputs/checkbox-check.svg')] bg-[length:12px_9px] bg-[position:center] bg-no-repeat disabled:bg-primary"
+          : "border border-border-default bg-transparent disabled:bg-surface-muted",
         className,
       )}
     />
