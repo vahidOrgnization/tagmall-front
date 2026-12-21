@@ -375,15 +375,15 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
       <DialogContent
         showCloseButton={false}
         overlayClassName="theme-new yekan-bakh-ui bg-text-primary/40! backdrop-blur-none!"
-        className="theme-new yekan-bakh-ui bottom-0! left-0! top-auto! w-full! max-w-none! max-h-[90dvh] translate-x-0! translate-y-0! overflow-y-auto rounded-b-none! rounded-t-card! border-0 bg-surface p-6! text-right text-text-primary shadow-modal lg:bottom-auto! lg:left-1/2! lg:top-1/2! lg:w-11/12! lg:max-w-[760px]! lg:-translate-x-1/2! lg:-translate-y-1/2! lg:rounded-card!"
+        className="theme-new yekan-bakh-ui bottom-0! left-0! top-auto! flex max-h-[90dvh] w-full! max-w-none! translate-x-0! translate-y-0! flex-col overflow-hidden rounded-b-none! rounded-t-card! border-0 bg-surface p-6! text-right text-text-primary shadow-modal lg:bottom-auto! lg:left-1/2! lg:top-1/2! lg:w-11/12! lg:max-w-[760px]! lg:-translate-x-1/2! lg:-translate-y-1/2! lg:rounded-card!"
         dir="rtl"
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <div
           aria-hidden="true"
-          className="mx-auto mb-4 h-1 w-10 rounded-full bg-border-default lg:hidden"
+          className="mx-auto mb-4 h-1 w-10 shrink-0 rounded-full bg-border-default lg:hidden"
         />
-        <div className="mb-[18px] flex items-center justify-between gap-3">
+        <div className="mb-[18px] flex shrink-0 items-center justify-between gap-3">
           <div>
             <DialogTitle className="text-h4! text-right leading-(--text-h4--line-height)! [font-weight:450]! tracking-normal!">
               {readOnly ? "دسترسی‌های اختصاص‌یافته" : user ? "ویرایش اطلاعات کاربر" : "معرفی کاربر"}
@@ -398,104 +398,106 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
             </button>
           </DialogClose>
         </div>
-        <form ref={formRef} onSubmit={submit} noValidate>
-          {!readOnly && (
-            <>
-              <h2 className="mb-3.5 hidden text-small [font-weight:325] lg:block">
-                اطلاعات هویتی و حساب کاربری
-              </h2>
-              <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 lg:grid-cols-2">
-                {[
-                  ["name", "نام و نام خانوادگی *", false],
-                  ["nationalId", "کد ملی *", true],
-                  ["mobile", "شماره همراه *", true],
-                  ["ip", "نشانی ip", false],
-                ].map(([key, label, numeric]) => (
-                  <Field key={key} label={label} id={`seller-user-${key}`} error={errors[key]}>
-                    <Input
-                      id={`seller-user-${key}`}
-                      variant="seller"
-                      value={numeric ? toPersianNumber(form[key]) : form[key]}
-                      numeric={numeric}
-                      readOnly={Boolean(user) && key !== "ip"}
-                      maxLength={key === "nationalId" ? 10 : key === "mobile" ? 11 : undefined}
-                      onChange={(event) => change(key, event.target.value)}
-                      aria-invalid={Boolean(errors[key])}
-                      aria-describedby={errors[key] ? `seller-user-${key}-error` : undefined}
-                      required={key !== "ip"}
-                      className="w-full rounded-lg! bg-surface! text-small [font-weight:325] max-lg:h-14"
+        <form ref={formRef} onSubmit={submit} noValidate className="flex min-h-0 flex-col">
+          <div className="seller-panel-scroll min-h-0 overflow-y-auto overscroll-contain">
+            {!readOnly && (
+              <>
+                <h2 className="mb-3.5 hidden text-small [font-weight:325] lg:block">
+                  اطلاعات هویتی و حساب کاربری
+                </h2>
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 lg:grid-cols-2">
+                  {[
+                    ["name", "نام و نام خانوادگی *", false],
+                    ["nationalId", "کد ملی *", true],
+                    ["mobile", "شماره همراه *", true],
+                    ["ip", "نشانی ip", false],
+                  ].map(([key, label, numeric]) => (
+                    <Field key={key} label={label} id={`seller-user-${key}`} error={errors[key]}>
+                      <Input
+                        id={`seller-user-${key}`}
+                        variant="seller"
+                        value={numeric ? toPersianNumber(form[key]) : form[key]}
+                        numeric={numeric}
+                        readOnly={Boolean(user) && key !== "ip"}
+                        maxLength={key === "nationalId" ? 10 : key === "mobile" ? 11 : undefined}
+                        onChange={(event) => change(key, event.target.value)}
+                        aria-invalid={Boolean(errors[key])}
+                        aria-describedby={errors[key] ? `seller-user-${key}-error` : undefined}
+                        required={key !== "ip"}
+                        className="w-full rounded-lg! bg-surface! text-small [font-weight:325] max-lg:h-14"
+                      />
+                    </Field>
+                  ))}
+                  <Field label="سمت کاربر *" id="seller-user-role" error={errors.role}>
+                    <SelectControl
+                      field
+                      id="seller-user-role"
+                      invalid={Boolean(errors.role)}
+                      value={form.role}
+                      onChange={(value) => change("role", value)}
+                      options={roles}
+                      placeholder="انتخاب سمت"
                     />
                   </Field>
-                ))}
-                <Field label="سمت کاربر *" id="seller-user-role" error={errors.role}>
-                  <SelectControl
-                    field
-                    id="seller-user-role"
-                    invalid={Boolean(errors.role)}
-                    value={form.role}
-                    onChange={(value) => change("role", value)}
-                    options={roles}
-                    placeholder="انتخاب سمت"
-                  />
-                </Field>
-                <Field label="وضعیت کاربر *" id="seller-user-status" error={errors.status}>
-                  <SelectControl
-                    field
-                    id="seller-user-status"
-                    invalid={Boolean(errors.status)}
-                    value={form.status}
-                    onChange={(value) => change("status", value)}
-                    options={STATUSES}
-                  />
-                </Field>
-                <Field label="شعبه *" id="seller-user-branch" error={errors.branchId}>
-                  <SelectControl
-                    field
-                    id="seller-user-branch"
-                    invalid={Boolean(errors.branchId)}
-                    value={form.branchId}
-                    onChange={(value) => change("branchId", value)}
-                    options={[{ value: "all", label: "همه شعب" }, ...(user?.storeIds?.length > 1 ? [{ value: "current", label: user.branchName }] : []), ...(branches ?? []).map((branch) => ({
-                      value: String(branch.id),
-                      label: branch.name,
-                    }))]}
-                    placeholder={branches?.length ? "انتخاب شعبه" : "اطلاعات شعبه در دسترس نیست"}
-                  />
-                </Field>
+                  <Field label="وضعیت کاربر *" id="seller-user-status" error={errors.status}>
+                    <SelectControl
+                      field
+                      id="seller-user-status"
+                      invalid={Boolean(errors.status)}
+                      value={form.status}
+                      onChange={(value) => change("status", value)}
+                      options={STATUSES}
+                    />
+                  </Field>
+                  <Field label="شعبه *" id="seller-user-branch" error={errors.branchId}>
+                    <SelectControl
+                      field
+                      id="seller-user-branch"
+                      invalid={Boolean(errors.branchId)}
+                      value={form.branchId}
+                      onChange={(value) => change("branchId", value)}
+                      options={[{ value: "all", label: "همه شعب" }, ...(user?.storeIds?.length > 1 ? [{ value: "current", label: user.branchName }] : []), ...(branches ?? []).map((branch) => ({
+                        value: String(branch.id),
+                        label: branch.name,
+                      }))]}
+                      placeholder={branches?.length ? "انتخاب شعبه" : "اطلاعات شعبه در دسترس نیست"}
+                    />
+                  </Field>
+                </div>
+              </>
+            )}
+            <section
+              tabIndex={errors.permissions ? -1 : undefined}
+              data-invalid={errors.permissions ? "true" : undefined}
+              className="mt-[18px] rounded-lg p-4 ring-1 ring-inset ring-border-default"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-small [font-weight:325]">دسترسی‌های اختصاص‌یافته</h2>
+                <span className="rounded-lg bg-primary-50 px-[10px] py-[3px] text-caption text-primary">
+                  {toPersianNumber(form.permissions.length)} دسترسی انتخاب شده
+                </span>
               </div>
-            </>
-          )}
-          <section
-            tabIndex={errors.permissions ? -1 : undefined}
-            data-invalid={errors.permissions ? "true" : undefined}
-            className="mt-[18px] rounded-lg p-4 ring-1 ring-inset ring-border-default"
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-small [font-weight:325]">دسترسی‌های اختصاص‌یافته</h2>
-              <span className="rounded-lg bg-primary-50 px-[10px] py-[3px] text-caption text-primary">
-                {toPersianNumber(form.permissions.length)} دسترسی انتخاب شده
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-              {permissionOptions.map((permission) => (
-                <label key={permission.value} className="flex items-center gap-2.5 text-small [font-weight:325]">
-                  <FigmaCheckbox
-                    checked={form.permissions.includes(permission.value)}
-                    disabled={readOnly || (form.branchId !== "all" && ["messages", "users"].includes(permission.value) && !form.permissions.includes(permission.value))}
-                    onChange={(event) => togglePermission(permission.value, event.target.checked)}
-                  />
-                  {permission.label}
-                </label>
-              ))}
-            </div>
-            {errors.permissions && <p role="alert" className="mt-2 text-caption text-error-medium">{errors.permissions}</p>}
-          </section>
-          {failure && (
-            <p role="alert" className="mt-3 text-small text-error-medium">
-              {failure}
-            </p>
-          )}
-          <div className="relative mt-[18px] flex flex-wrap items-center justify-between gap-4 pt-4 before:absolute before:inset-x-0 before:top-0 before:border-t before:border-border-default">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+                {permissionOptions.map((permission) => (
+                  <label key={permission.value} className="flex items-center gap-2.5 text-small [font-weight:325]">
+                    <FigmaCheckbox
+                      checked={form.permissions.includes(permission.value)}
+                      disabled={readOnly || (form.branchId !== "all" && ["messages", "users"].includes(permission.value) && !form.permissions.includes(permission.value))}
+                      onChange={(event) => togglePermission(permission.value, event.target.checked)}
+                    />
+                    {permission.label}
+                  </label>
+                ))}
+              </div>
+              {errors.permissions && <p role="alert" className="mt-2 text-caption text-error-medium">{errors.permissions}</p>}
+            </section>
+            {failure && (
+              <p role="alert" className="mt-3 text-small text-error-medium">
+                {failure}
+              </p>
+            )}
+          </div>
+          <div className="relative mt-[18px] flex shrink-0 flex-wrap items-center justify-between gap-4 pt-4 before:absolute before:inset-x-0 before:top-0 before:border-t before:border-border-default">
             {!readOnly && (
               <p className="flex items-start gap-2 text-caption text-text-muted">
                 <span className="flex size-4 shrink-0 items-center justify-center"><UserIcon name="info" size={14} /></span>
@@ -504,14 +506,14 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
             )}
             <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row-reverse">
               {!readOnly && (
-                <button type="submit" disabled={saving} className={`${PRIMARY} h-11! px-5! flex-1 lg:flex-none`}>
+                <button type="submit" disabled={saving} className={`${PRIMARY} h-11! px-5! w-full shrink-0 lg:w-auto`}>
                   {user ? "ذخیره تغییرات" : "معرفی کاربر"}
                 </button>
               )}
               <button
                 type="button"
                 disabled={saving}
-                className={`${SECONDARY} flex-1 lg:flex-none`}
+                className={`${SECONDARY} w-full shrink-0 lg:w-auto`}
                 onClick={onClose}
               >
                 {readOnly ? "بستن" : "انصراف"}
