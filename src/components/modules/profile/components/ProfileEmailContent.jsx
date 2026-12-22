@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { isValidEmail } from "@/lib/client/validations";
 import { useState } from "react";
 import { sendEmailOtp } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
@@ -27,10 +26,7 @@ function ProfileEmailContent({ email, setReceivedOtp, setEmail, onNext }) {
     }
 
     setIsLoading(true);
-    const token = await getToken();
-    const { sendEmailOtpRes, sendEmailOtpErr } = await sendEmailOtp(token, {
-      email,
-    });
+    const { sendEmailOtpRes, sendEmailOtpErr } = await sendEmailOtp({ email });
 
     if (sendEmailOtpRes) {
       setReceivedOtp(sendEmailOtpRes?.otp);

@@ -3,16 +3,15 @@
 import { logActionError, serializeActionError } from "@/lib/server/actionError";
 
 import http from "@/app/api/axiosInstance";
+import { getBuyerAuthorizationHeaders } from "@/lib/server/buyerSession";
 
 // Get user chats list
-export async function getConversations(token) {
+export async function getConversations() {
   try {
     const response = await http({
       url: "/support/conversations",
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { conversationsRes: response.data };
   } catch (err) {
@@ -22,14 +21,12 @@ export async function getConversations(token) {
 }
 
 // Start a new chat or recover it
-export async function createConversation(token, bodyData) {
+export async function createConversation(bodyData) {
   try {
     const response = await http({
       url: "/support/conversations",
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
       data: bodyData,
     });
     return { createConversationRes: response.data };
@@ -40,14 +37,12 @@ export async function createConversation(token, bodyData) {
 }
 
 // Get chat's messages
-export async function getConversationMessages(token, conversationId) {
+export async function getConversationMessages(conversationId) {
   try {
     const response = await http({
       url: `/support/conversations/${conversationId}/messages`,
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { messagesRes: response.data };
   } catch (err) {
@@ -57,13 +52,13 @@ export async function getConversationMessages(token, conversationId) {
 }
 
 // Send a message in the chat
-export async function sendMessage(token, conversationId, bodyData) {
+export async function sendMessage(conversationId, bodyData) {
   try {
     const response = await http({
       url: `/support/conversations/${conversationId}/messages`,
       method: "POST",
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(await getBuyerAuthorizationHeaders()),
         "Content-Type": "multipart/form-data",
       },
       data: bodyData,
@@ -76,14 +71,12 @@ export async function sendMessage(token, conversationId, bodyData) {
 }
 
 // Delete a message from the chat
-export async function deleteMessage(token, messageId) {
+export async function deleteMessage(messageId) {
   try {
     const response = await http({
       url: `/support/messages/${messageId}`,
       method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { deleteMessageRes: response.data };
   } catch (err) {
@@ -93,15 +86,13 @@ export async function deleteMessage(token, messageId) {
 }
 
 // Delete a chat
-export async function deleteConversations(token, bodyData) {
+export async function deleteConversations(bodyData) {
   try {
     const response = await http({
       url: `/support/conversations/delete-many`,
       method: "POST",
       data: bodyData,
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { deleteConversationRes: response.data };
   } catch (err) {
@@ -111,14 +102,12 @@ export async function deleteConversations(token, bodyData) {
 }
 
 // Get preset messages for a user
-export async function getPresetMessages(token, userId) {
+export async function getPresetMessages(userId) {
   try {
     const response = await http({
       url: `/support/users/preset-messages`,
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { presetMessagesRes: response.data };
   } catch (err) {

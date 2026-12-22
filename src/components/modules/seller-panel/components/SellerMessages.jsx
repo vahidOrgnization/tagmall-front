@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SupportChatContent } from "@/components/modules/support";
 import { Input } from "@/components/ui/input";
+import ClippedText from "@/components/ui/ClippedText";
 import { FigmaDropdown } from "@/components/ui/figma-inputs";
 import {
   DropdownMenu,
@@ -229,9 +230,9 @@ export default function SellerMessages({ category = "experts" }) {
                             className="h-11 w-11 shrink-0 rounded-lg object-cover"
                           />
                           <div className="min-w-0 flex-1 self-start">
-                            <p className="truncate text-caption [font-weight:450] leading-4 text-text-primary">
+                            <ClippedText focusable={false} className="block truncate text-caption [font-weight:450] leading-4 text-text-primary">
                               {item.name}
-                            </p>
+                            </ClippedText>
                             <p className="mt-1 text-[11px] leading-[17px] text-text-muted">
                               {item.summary}
                             </p>
@@ -255,7 +256,7 @@ export default function SellerMessages({ category = "experts" }) {
                                   <SellerUserIcon size={14} />
                                 )}
                               </span>
-                              <span className="truncate">{item.name}</span>
+                              <ClippedText focusable={false} className="min-w-0 truncate">{item.name}</ClippedText>
                             </span>
                             <time
                               className={`shrink-0 leading-4 ${item.isSupport ? "text-caption [font-weight:450] text-primary max-lg:text-[11px] max-lg:[font-weight:325]" : "text-caption [font-weight:450] text-text-secondary max-lg:text-[11px] max-lg:[font-weight:325]"}`}
@@ -264,9 +265,9 @@ export default function SellerMessages({ category = "experts" }) {
                             </time>
                           </div>
                           <div className="flex h-[18px] items-center justify-between gap-2">
-                            <p className="truncate text-caption [font-weight:325] leading-[18px] text-text-secondary max-lg:text-mobile-body max-lg:[font-weight:325]">
+                            <ClippedText focusable={false} className="min-w-0 truncate text-caption [font-weight:325] leading-[18px] text-text-secondary max-lg:text-mobile-body max-lg:[font-weight:325]">
                               {item.summary}
-                            </p>
+                            </ClippedText>
                             {item.unread && (
                               <span
                                 aria-label="پیام خوانده‌نشده"

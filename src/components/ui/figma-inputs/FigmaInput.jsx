@@ -50,7 +50,6 @@ export function FigmaInput({
   onChange,
   errorMessage,
   placeholder,
-  width,
   size = "large",
   className,
   controlClassName,
@@ -62,7 +61,8 @@ export function FigmaInput({
 }) {
   const [visible, setVisible] = useState(state === "visible");
   const config = inputTypes[variant] ?? inputTypes.text;
-  const resolvedWidth = width ?? (variant === "password" && state === "default" ? 246 : 220);
+  const widthClassName =
+    variant === "password" && state === "default" ? "w-[246px]" : "w-[220px]";
   const sizeTokens = getFigmaInputSize(size);
   const isError = state === "error";
   const isDisabled = disabled || state === "disabled";
@@ -94,7 +94,7 @@ export function FigmaInput({
     ) : null;
 
   return (
-    <div className={cn("flex flex-col gap-[6px]", className)} style={{ width: resolvedWidth }}>
+    <div className={cn(widthClassName, "flex flex-col gap-[6px]", className)}>
       <div
         dir="ltr"
         className={cn(

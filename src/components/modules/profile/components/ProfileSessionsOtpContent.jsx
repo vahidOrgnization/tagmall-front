@@ -6,7 +6,6 @@ import { formatTime } from "@/lib/client/utils";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { sendMobileOtp } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 
 function ProfileSessionsOtpContent({ phone, onBack, onVerify }) {
@@ -23,8 +22,7 @@ function ProfileSessionsOtpContent({ phone, onBack, onVerify }) {
   const sendOtp = useCallback(async () => {
     if (!phone) return false;
 
-    const token = await getToken();
-    const { sendMobileOtpRes, sendMobileOtpErr } = await sendMobileOtp(token, {
+    const { sendMobileOtpRes, sendMobileOtpErr } = await sendMobileOtp({
       mobile: phone,
     });
 

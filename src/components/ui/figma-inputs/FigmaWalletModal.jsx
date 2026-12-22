@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { FigmaContactModal } from "./FigmaContactModal";
 import { useFigmaDialog } from "./useFigmaDialog";
-import typography from "./FigmaTypography.module.css";
 
 /** Wallet credit and withdrawal frames from Figma 177:4763. */
 export function FigmaWalletModal({
@@ -89,7 +88,7 @@ export function FigmaWalletModal({
         aria-modal="true"
         aria-labelledby="figma-wallet-title"
         dir="rtl"
-        className={`${typography.root} flex w-[460px] max-w-full flex-col gap-8 rounded-[28px] border border-border-default bg-white p-10 text-text-primary`}
+        className={`figma-typography flex w-[460px] max-w-full flex-col gap-8 rounded-[28px] border border-border-default bg-white p-10 text-text-primary`}
       >
         {stage === "success" ? (
           <>
@@ -154,7 +153,7 @@ export function FigmaWalletModal({
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
                   placeholder={withdraw ? "مبلغ" : ""}
-                  className={`${typography.input18} ${withdraw && !amount ? "w-[30px] text-center" : "w-[75px] text-right"} bg-transparent font-semibold leading-[26px] text-text-primary outline-none placeholder:text-base placeholder:font-normal placeholder:text-text-disabled`}
+                  className={`text-lg ${withdraw && !amount ? "w-[30px] text-center" : "w-[75px] text-right"} bg-transparent font-semibold leading-[26px] text-text-primary outline-none placeholder:text-base placeholder:font-normal placeholder:text-text-disabled`}
                 />
                 {!withdraw && (
                   <span className="text-base leading-[26px] text-text-disabled">تومان</span>

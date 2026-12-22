@@ -16,7 +16,7 @@ import {
   sendMessage,
   deleteMessage,
 } from "@/lib/server/actions/support";
-import { getToken, getUser } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
 import { ChatSkeleton } from "@/components/ui/loading";
@@ -59,15 +59,13 @@ function SupportSingleChat({ setIsOpen, conversation }) {
   const IMAGE_LONG_PRESS_MS = 500;
 
   const fetchMessages = async () => {
-    const token = await getToken();
-    if (!token || !conversation?.id) {
+    if (!(await hasBuyerSession()) || !conversation?.id) {
       setLoading(false);
       return;
     }
 
     setLoading(true);
     const { messagesRes, messagesErr } = await getConversationMessages(
-      token,
       conversation?.id,
     );
 
@@ -112,16 +110,10 @@ function SupportSingleChat({ setIsOpen, conversation }) {
   };
 
   const fetchPresetMessages = async () => {
-    const token = await getToken();
-    const cookieUser = await getUser();
-
-    if (!token || !cookieUser) return;
+    if (!(await hasBuyerSession())) return;
 
     const otherUserId = conversation?.other_user?.id;
-    const { presetMessagesRes, presetMessagesErr } = await getPresetMessages(
-      token,
-      otherUserId,
-    );
+    const { presetMessagesRes, presetMessagesErr } = await getPresetMessages(otherUserId);
 
     if (presetMessagesRes) {
       // Transform API data to component format - استفاده از فیلد question
@@ -148,8 +140,7 @@ function SupportSingleChat({ setIsOpen, conversation }) {
 
     // Show the answer
     setTimeout(async () => {
-      const token = await getToken();
-      if (!token) {
+      if (!(await hasBuyerSession())) {
         toast.error("لطفاً وارد حساب کاربری خود شوید");
         return;
       }
@@ -158,7 +149,6 @@ function SupportSingleChat({ setIsOpen, conversation }) {
       formData.append("body", recommendedItem.answer);
 
       const { sendMessageRes, sendMessageErr } = await sendMessage(
-        token,
         conversation?.id,
         formData,
       );
@@ -184,8 +174,7 @@ function SupportSingleChat({ setIsOpen, conversation }) {
   const handleSendMessage = async (messageText) => {
     if (!messageText.trim()) return;
 
-    const token = await getToken();
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       toast.error("لطفاً وارد حساب کاربری خود شوید");
       return;
     }
@@ -198,7 +187,6 @@ function SupportSingleChat({ setIsOpen, conversation }) {
     }
 
     const { sendMessageRes, sendMessageErr } = await sendMessage(
-      token,
       conversation?.id,
       formData,
     );
@@ -227,8 +215,7 @@ function SupportSingleChat({ setIsOpen, conversation }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const token = await getToken();
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       toast.error("لطفاً وارد حساب کاربری خود شوید");
       return;
     }
@@ -270,7 +257,6 @@ function SupportSingleChat({ setIsOpen, conversation }) {
     }
 
     const { sendMessageRes, sendMessageErr } = await sendMessage(
-      token,
       conversation?.id,
       formData,
     );
@@ -383,8 +369,7 @@ function SupportSingleChat({ setIsOpen, conversation }) {
   };
 
   const handleDeleteMessage = async (messageId) => {
-    const token = await getToken();
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       toast.error("لطفاً وارد حساب کاربری خود شوید");
       handleCloseMenu();
       return;
@@ -392,7 +377,7 @@ function SupportSingleChat({ setIsOpen, conversation }) {
 
     setDeletingMessageId(messageId);
 
-    const { deleteMessageErr } = await deleteMessage(token, messageId);
+    const { deleteMessageErr } = await deleteMessage(messageId);
 
     if (deleteMessageErr) {
       toast.error("خطا در حذف پیام");

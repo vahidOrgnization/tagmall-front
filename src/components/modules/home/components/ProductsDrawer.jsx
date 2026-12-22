@@ -1,6 +1,11 @@
 "use client";
 
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import {
   ChevronDownIcon,
   ClockIcon,
@@ -24,7 +29,7 @@ import {
   DrawerProductCardSkeleton,
   DrawerEmptyState,
 } from "@/components/ui/loading";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import { createConversation } from "@/lib/server/actions/support";
 import { buildSupportConversation } from "@/lib/client/conversation";
 import toast from "react-hot-toast";
@@ -87,31 +92,6 @@ function getDrawerSnapPoints(
 const DRAWER_HANDLE_CHROME_PX = 40;
 const DRAWER_INNER_BOTTOM_PADDING_PX = 8;
 const DRAWER_SEARCH_BLOCK_PX = 52;
-
-function getClosedVerticalSliderHeightPx(
-  withSearch = false,
-  viewportHeight = SNAP_FALLBACK_VIEWPORT_HEIGHT,
-  withOrders = false,
-) {
-  const closedDefault = withOrders
-    ? withSearch
-      ? SNAP_CLOSED_WITH_ORDERS_AND_SEARCH_HEIGHT
-      : SNAP_CLOSED_WITH_ORDERS_HEIGHT
-    : withSearch
-      ? SNAP_CLOSED_WITH_SEARCH_HEIGHT
-      : SNAP_CLOSED_DEFAULT_HEIGHT;
-
-  const closedHeight = Math.min(closedDefault, viewportHeight * 0.9);
-  const searchOffset = withSearch ? DRAWER_SEARCH_BLOCK_PX : 0;
-
-  return Math.max(
-    closedHeight -
-      DRAWER_HANDLE_CHROME_PX -
-      DRAWER_INNER_BOTTOM_PADDING_PX -
-      searchOffset,
-    160,
-  );
-}
 
 // Matches ProductCardMobile layout inside the closed drawer
 
@@ -431,15 +411,13 @@ export default function ProductsDrawer({
   const useDualCardClosedHeight =
     hasAnyStoreWithOrders && !showSellerDetails && !showSliderPlaceholder;
 
-  const closedVerticalSliderHeightPx = useMemo(
-    () =>
-      getClosedVerticalSliderHeightPx(
-        showSearchResultBox,
-        viewportHeight,
-        useDualCardClosedHeight,
-      ),
-    [showSearchResultBox, viewportHeight, useDualCardClosedHeight],
-  );
+  const closedVerticalSliderHeightClass = useDualCardClosedHeight
+    ? showSearchResultBox
+      ? "h-[max(160px,calc(min(525px,90dvh)_-_100px))]"
+      : "h-[max(160px,calc(min(470px,90dvh)_-_48px))]"
+    : showSearchResultBox
+      ? "h-[max(160px,calc(min(375px,90dvh)_-_100px))]"
+      : "h-[max(160px,calc(min(320px,90dvh)_-_48px))]";
 
   const closedStateProductsBySellerRef = useRef(closedStateProductsBySeller);
   useEffect(() => {
@@ -524,9 +502,7 @@ export default function ProductsDrawer({
   }, [snapPoints]);
 
   const handleSupport = useCallback(async () => {
-    const token = await getToken();
-
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       setLoginOpen(true);
       return;
     }
@@ -536,7 +512,7 @@ export default function ProductsDrawer({
     };
 
     const { createConversationRes, createConversationErr } =
-      await createConversation(token, bodyData);
+      await createConversation(bodyData);
 
     if (createConversationRes) {
       const conversationId = createConversationRes.data?.id;
@@ -567,7 +543,7 @@ export default function ProductsDrawer({
     verticalSwiperRef.current.update();
   }, [
     closedStateProductsBySeller,
-    closedVerticalSliderHeightPx,
+    closedVerticalSliderHeightClass,
     showSliderPlaceholder,
     useDualCardClosedHeight,
   ]);
@@ -717,6 +693,10 @@ export default function ProductsDrawer({
           // dragHandleClassName="pb-1"
           dragHandleLineClassName="bg-gray-800!"
         >
+          <DrawerTitle className="sr-only">محصولات فروشگاه</DrawerTitle>
+          <DrawerDescription className="sr-only">
+            فهرست محصولات، فروش ویژه و سفارش‌های فروشگاه.
+          </DrawerDescription>
           <div
             ref={drawerContentRef}
             className={cn(
@@ -830,10 +810,7 @@ export default function ProductsDrawer({
                 </div>
               ) : isListMode ? (
                 <div
-                  className="flex-1 min-h-0 overflow-y-auto scroll-hidden flex flex-col gap-2"
-                  style={{
-                    paddingBottom: `calc(${MOBILE_DRAWER_BOTTOM_OFFSET_PX}px + env(safe-area-inset-bottom))`,
-                  }}
+                  className="flex-1 min-h-0 overflow-y-auto scroll-hidden flex flex-col gap-2 pb-[calc(120px+env(safe-area-inset-bottom))]"
                 >
                   {showSliderPlaceholder ? (
                     <DrawerSliderPlaceholder
@@ -953,12 +930,10 @@ export default function ProductsDrawer({
                                 return (
                                   <div
                                     key={storeId}
-                                    className="shrink-0"
-                                    style={
-                                      joinOrderAndSpecial && index === 0
-                                        ? { marginTop: "5px" }
-                                        : undefined
-                                    }
+                                    className={cn(
+                                      "shrink-0",
+                                      joinOrderAndSpecial && index === 0 && "mt-[5px]",
+                                    )}
                                   >
                                     <SellerHorizontalSlider
                                       products={products}
@@ -982,17 +957,11 @@ export default function ProductsDrawer({
                   )}
                 </div>
               ) : showSliderPlaceholder ? (
-                <div
-                  className="w-full shrink-0 overflow-hidden"
-                  style={{ height: closedVerticalSliderHeightPx }}
-                >
+                <div className={cn("w-full shrink-0 overflow-hidden", closedVerticalSliderHeightClass)}>
                   <DrawerSliderPlaceholder isLoading={isStoresLoading} />
                 </div>
               ) : (
-                <div
-                  className="w-full shrink-0 overflow-hidden"
-                  style={{ height: closedVerticalSliderHeightPx }}
-                >
+                <div className={cn("w-full shrink-0 overflow-hidden", closedVerticalSliderHeightClass)}>
                   <Swiper
                     key={filterMode}
                     direction="vertical"

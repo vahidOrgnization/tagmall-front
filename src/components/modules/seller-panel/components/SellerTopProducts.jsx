@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { BarcodeReadIcon } from "@/icons";
+import ClippedText from "@/components/ui/ClippedText";
 import { formatPrice } from "@/lib/client/utils";
 import { getSellerProductImage } from "@/lib/client/sellerSummaryProducts";
 
@@ -46,10 +47,10 @@ function SellerTopProducts({ products }) {
                     <BarcodeReadIcon size={24} className="text-text-muted" />
                   )}
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 overflow-hidden sm:flex-row sm:items-center sm:gap-3">
-                  <span className="w-full truncate text-right text-[14px] leading-[22px] text-text-primary [font-weight:325] sm:text-caption sm:leading-[18px] sm:[font-weight:325]">
+                <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                  <ClippedText focusable={false} className="w-full min-w-0 truncate text-right text-[14px] leading-[22px] text-text-primary [font-weight:325] sm:text-caption sm:leading-[18px] sm:[font-weight:325]">
                     {product.name}
-                  </span>
+                  </ClippedText>
                   <div className="flex w-full min-w-0 flex-row-reverse items-center justify-between gap-0 sm:w-auto sm:shrink-0 sm:flex-col sm:items-start sm:gap-[2px]">
                     <span className="shrink-0 whitespace-nowrap text-left text-caption leading-[18px] [font-weight:325] sm:[font-weight:600] text-success-strong">
                       {product.sales_count == null ? "—" : formatPrice(product.sales_count)} فروش

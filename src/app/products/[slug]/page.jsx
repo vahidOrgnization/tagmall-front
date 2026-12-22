@@ -3,20 +3,17 @@ import {
   getProductById,
   getProductComments,
 } from "@/lib/server/actions/product";
-import { getToken } from "@/lib/server/cookies";
 import { getFallbackProduct } from "@/lib/client/fallbackProduct";
 
 export default async function ProductPage({ params }) {
   params = await params;
   const productId = params.slug;
 
-  const token = await getToken();
-
   // Fetch product and comments in parallel
   const [{ productRes, productErr }, { commentsRes, commentsErr }] =
     await Promise.all([
       getProductById(productId),
-      getProductComments(productId, token),
+      getProductComments(productId),
     ]);
 
   const product = productRes?.data || getFallbackProduct(productId);

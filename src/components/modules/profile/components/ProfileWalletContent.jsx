@@ -4,7 +4,6 @@ import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
 import { HintIcon } from "@/icons";
 import { formatPrice, toEnglishNumber } from "@/lib/client/utils";
 import { chargeWalletAmount } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
@@ -43,13 +42,8 @@ function ProfileWalletContent({ setIsOpen }) {
       amount: numericAmount,
     };
 
-    const token = await getToken();
-
     setIsLoading(true);
-    const { chargeWalletRes, chargeWalletErr } = await chargeWalletAmount(
-      token,
-      payload,
-    );
+    const { chargeWalletRes, chargeWalletErr } = await chargeWalletAmount(payload);
     if (chargeWalletRes) {
       setAmount("");
       window.open(

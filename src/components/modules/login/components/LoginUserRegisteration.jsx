@@ -39,7 +39,7 @@ function LoginUserRegisteration({
   const requestInFlight = useRef(false);
 
   const setUserInfo = usePublicStore((state) => state.setUserInfo);
-  const setAccessToken = usePublicStore((state) => state.setAccessToken);
+  const setAuthenticated = usePublicStore((state) => state.setAuthenticated);
 
   const isFormValid =
     fullName.trim().length >= 3 &&
@@ -114,7 +114,7 @@ function LoginUserRegisteration({
       if (registerRes?.data) {
         await persistAuthSession({
           authData: registerRes.data,
-          setAccessToken,
+          setAuthenticated,
           setUserInfo,
         });
         toast.success("ثبت‌نام با موفقیت انجام شد");

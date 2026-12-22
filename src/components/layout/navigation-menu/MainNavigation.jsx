@@ -20,7 +20,7 @@ import HomeFilterContent from "@/components/ui/filter/HomeFilterContent";
 import usePublicStore from "@/app/store/publicStore";
 import { ProfileModal } from "@/components/modules/profile";
 import { PopoverWithTrigger } from "@/components/ui/popover";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import { getUserProfile } from "@/lib/server/actions/profile";
 import toast from "react-hot-toast";
 
@@ -56,7 +56,7 @@ function MainNavigation({ isHomePage = false, hasSearchBox = false }) {
   const pathname = usePathname();
   const router = useRouter();
   const user = usePublicStore((state) => state.userInfo);
-  const accessToken = usePublicStore((state) => state.token);
+  const isAuthenticated = usePublicStore((state) => state.isAuthenticated);
   const setUserInfo = usePublicStore((state) => state.setUserInfo);
   const setLoginOpen = usePublicStore((state) => state.setLoginOpen);
   const cartItemsCount = usePublicStore((state) => state.cartItemsCount);
@@ -88,11 +88,9 @@ function MainNavigation({ isHomePage = false, hasSearchBox = false }) {
   const setSearchBoxOpen = usePublicStore((s) => s.setSearchBoxOpen);
 
   const getUserData = async () => {
-    const token = await getToken();
+    if (!(await hasBuyerSession())) return;
 
-    if (!token) return;
-
-    const { userProfileRes, userProfileErr } = await getUserProfile(token);
+    const { userProfileRes, userProfileErr } = await getUserProfile();
     if (userProfileRes) {
       setUserInfo(userProfileRes?.data?.user);
     } else if (userProfileErr) {
@@ -102,10 +100,7 @@ function MainNavigation({ isHomePage = false, hasSearchBox = false }) {
 
   // Open modal if user is logged in
   const handleAvatarClick = async () => {
-    // چک کردن token برای تشخیص لاگین بودن
-    const token = await getToken();
-
-    if (token || accessToken) {
+    if ((await hasBuyerSession()) || isAuthenticated) {
       setIsProfileOpen(true);
     } else {
       setLoginOpen(true);
@@ -204,8 +199,7 @@ function MainNavigation({ isHomePage = false, hasSearchBox = false }) {
     e.preventDefault();
     handleOtherButtonClick();
 
-    const token = await getToken();
-    if (!token && !accessToken) {
+    if (!(await hasBuyerSession()) && !isAuthenticated) {
       setLoginOpen(true);
       return;
     }

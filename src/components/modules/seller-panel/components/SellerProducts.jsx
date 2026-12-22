@@ -14,6 +14,7 @@ import {
   StrokeSearchIcon,
 } from "@/icons";
 import { Input } from "@/components/ui/input";
+import ClippedText from "@/components/ui/ClippedText";
 import SellerHeader from "./SellerHeader";
 import SellerPageSkeleton from "./SellerPageSkeleton";
 import SellerProductThumbnail from "./SellerProductThumbnail";
@@ -581,10 +582,10 @@ function SellerProducts() {
               {/* Product Info & Thumb */}
               <div className="flex items-center gap-3 overflow-hidden pr-2">
                 <SellerProductThumbnail src={product.image} alt={product.title} className="size-11 rounded-md ring-1 ring-inset ring-border-default" sizes="44px" cover />
-                <div className="flex flex-col gap-0.5 truncate text-right">
-                  <span className="text-[14px] leading-[22px] [font-weight:325] text-text-primary truncate">
+                <div className="flex min-w-0 flex-col gap-0.5 text-right">
+                  <ClippedText className="text-[14px] leading-[22px] [font-weight:325] text-text-primary truncate">
                     {product.title}
-                  </span>
+                  </ClippedText>
                   <span className="text-[12px] leading-[16px] [font-weight:450] text-text-muted">
                     {product.code}
                   </span>
@@ -592,8 +593,8 @@ function SellerProducts() {
               </div>
 
               {/* Category */}
-              <div className="text-center text-[14px] leading-[22px] [font-weight:325] text-text-muted truncate px-2">
-                {product.category}
+              <div className="text-center text-[14px] leading-[22px] [font-weight:325] text-text-muted px-2">
+                <ClippedText className="block truncate">{product.category}</ClippedText>
               </div>
 
               {/* Price Range */}

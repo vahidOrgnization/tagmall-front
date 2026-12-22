@@ -24,12 +24,17 @@ import {
 import { isValidIranianMobile } from "@/lib/client/validations";
 import { toEnglishNumber } from "@/lib/client/utils";
 const styles = {
+  credentialsPage: "min-[481px]:h-auto! min-[481px]:min-h-dvh! min-[481px]:pt-20 min-[481px]:pb-16",
+  credentialsCard: "min-[481px]:relative! min-[481px]:left-auto! min-[481px]:top-auto! min-[481px]:h-auto! min-[481px]:translate-x-0!",
+  credentialsHeading: "min-[481px]:h-[221.899536px]! min-[481px]:gap-[6px]!",
+  credentialsLogo: "min-[481px]:h-[91.8995285px]!",
+  credentialsTerms: "min-[481px]:[@media(max-height:740px)]:bottom-4!",
   page: "relative isolate flex h-screen min-h-[720px] w-full items-center justify-center overflow-hidden bg-surface-muted [@media(max-width:480px)]:block [@media(max-width:480px)]:h-dvh [@media(max-width:480px)]:bg-surface has-[[data-feedback=true]]:h-auto has-[[data-feedback=true]]:min-h-dvh has-[[data-feedback=true]]:overflow-visible has-[[data-feedback=true]]:py-[85px] has-[[data-feedback=true]]:pb-[110px]",
   backgroundPattern: "pointer-events-none absolute inset-0 z-0 bg-[url('/assets/figma-seller-auth/pattern-tile.png')] bg-repeat bg-size-[13.7312px_13.7312px] opacity-4 [@media(max-width:480px)]:hidden",
   announcementBar: "absolute inset-x-0 top-0 z-2 flex h-[61px] items-center justify-center bg-primary",
   announcement: "absolute top-[18px] left-[calc(50%-125.5px)] flex h-[26px] w-[250px] items-center justify-center gap-2 whitespace-nowrap [@media(max-width:480px)]:left-1/2 [@media(max-width:480px)]:-translate-x-1/2",
   card: "absolute left-1/2 top-[max(61px,calc((100vh-577.899536px)/2))] z-1 box-border flex h-[577.899536px] w-[min(460px,calc(100%-32px))] shrink-0 -translate-x-1/2 flex-col gap-3 overflow-hidden rounded-[20px] bg-surface p-[25px] font-[YekanBakh,sans-serif] shadow-[inset_0_0_0_1px_var(--color-border-default),0_6px_28px_rgba(37,32,76,0.0235294)] [@media(max-width:480px)]:top-[calc(50%-284px)] [@media(max-width:480px)]:h-[541.899536px] [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))] [@media(max-width:480px)]:gap-6 [@media(max-width:480px)]:p-0 [@media(max-width:480px)]:shadow-none data-[feedback=true]:relative! data-[feedback=true]:top-auto! data-[feedback=true]:left-auto! data-[feedback=true]:h-auto! data-[feedback=true]:translate-x-0! data-[feedback=true]:p-6!",
-  individualCard: "top-[max(61px,calc((100vh-471.899536px)/2))]! h-[471.899536px]! [@media(max-width:480px)]:top-[calc(50%-284px)]! [@media(max-width:480px)]:h-[541.899536px]! [@media(max-width:480px)]:justify-center",
+  individualCard: "[@media(max-width:480px)]:top-[calc(50%-284px)]! [@media(max-width:480px)]:h-[541.899536px]! [@media(max-width:480px)]:justify-center",
   otpCard: "top-[max(61px,calc((100vh-484.61383px)/2+0.449768px))]! h-[484.61383px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-190.806915px)]! [@media(max-width:480px)]:h-[381.61383px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0! [@media(max-width:480px)]:rounded-none [@media(max-width:480px)]:shadow-none",
   individualRegistrationCard: "top-[max(61px,calc((100vh-515.899536px)/2))]! h-[515.899536px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-206px)]! [@media(max-width:480px)]:h-[473.899536px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0!",
   legalRegistrationCard: "top-[max(61px,calc((100vh-739.899536px)/2))]! h-[739.899536px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-354.949768px)]! [@media(max-width:480px)]:h-[709.899536px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0!",
@@ -403,7 +408,7 @@ export function FigmaSellerLegalLoginPage() {
 
   return (
     <main
-      className={`${styles.page} yekan-bakh-ui ${stage === "register" && isLegalSeller ? "min-h-224! [@media(max-width:480px)]:min-h-208!" : ""}`}
+      className={`${styles.page} yekan-bakh-ui ${stage === "credentials" ? styles.credentialsPage : ""} ${stage === "register" && isLegalSeller ? "min-h-224! [@media(max-width:480px)]:min-h-208!" : ""}`}
       data-figma-node={isLegalSeller ? "590:3292" : "590:3356"}
       dir="rtl"
     >
@@ -415,7 +420,7 @@ export function FigmaSellerLegalLoginPage() {
         className={`${styles.card} ${
           stage === "otp" ? styles.otpCard :
           stage === "register" ? (isLegalSeller ? styles.legalRegistrationCard : styles.individualRegistrationCard) :
-          isLegalSeller ? "" : styles.individualCard
+          stage === "credentials" ? `${styles.credentialsCard} ${isLegalSeller ? "" : styles.individualCard}` : ""
         } font-[YekanBakhUI]! ${stage === "register" && (registrationFeedback || error) ? "mx-auto! [@media(max-width:480px)]:p-0!" : ""}`}
         data-figma-node={
           stage === "credentials"
@@ -444,8 +449,8 @@ export function FigmaSellerLegalLoginPage() {
             className={styles.credentialsForm}
             onSubmit={handleCredentialsSubmit}
           >
-            <div className={styles.headingBlock} data-figma-node={isLegalSeller ? "590:3304" : "590:3368"}>
-              <div className={styles.logoSlot} data-figma-node={isLegalSeller ? "590:3305" : "590:3369"}>
+            <div className={`${styles.headingBlock} ${styles.credentialsHeading}`} data-figma-node={isLegalSeller ? "590:3304" : "590:3368"}>
+              <div className={`${styles.logoSlot} ${styles.credentialsLogo}`} data-figma-node={isLegalSeller ? "590:3305" : "590:3369"}>
                 <Image
                   src="/assets/figma-seller-auth/legal-seller-logo.svg"
                   alt="تگ مال"
@@ -577,7 +582,7 @@ export function FigmaSellerLegalLoginPage() {
         )}
       </section>
 
-      <footer className={styles.legalTermsDesktop}>
+      <footer className={`${styles.legalTermsDesktop} ${stage === "credentials" ? styles.credentialsTerms : ""}`}>
         <Image
           src="/assets/figma-seller-auth/legal-terms.svg"
           alt={legalTermsAlt}

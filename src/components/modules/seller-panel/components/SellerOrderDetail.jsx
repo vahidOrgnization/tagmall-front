@@ -83,7 +83,7 @@ function OrderActionDialog({ action, orderId, onClose, returnFocusRef }) {
           {isCancel ? (
             <>
               <div className="flex flex-col gap-2">
-                <span className="text-small">دلیل لغو سفارش *</span>
+                <span className="text-small">دلیل لغو سفارش <span className="text-error">*</span></span>
                 <FigmaDropdown
                   aria-label="دلیل لغو سفارش"
                   value={reason}
@@ -116,7 +116,7 @@ function OrderActionDialog({ action, orderId, onClose, returnFocusRef }) {
           ) : (
             <>
               <label className="flex flex-col gap-2 text-small">
-                {action === "delivery" ? "کد تحویل *" : "کد رهگیری پستی *"}
+                <span>{action === "delivery" ? "کد تحویل" : "کد رهگیری پستی"} <span className="text-error">*</span></span>
                 <Input
                   variant="sellerProfileStrong"
                   required

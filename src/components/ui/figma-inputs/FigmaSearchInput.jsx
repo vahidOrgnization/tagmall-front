@@ -19,7 +19,6 @@ export function FigmaSearchInput({
   onClear,
   placeholder = "جستجو در تگ مال...",
   size = "large",
-  width = 220,
   className,
   ...props
 }) {
@@ -38,9 +37,8 @@ export function FigmaSearchInput({
   return (
     <div
       dir="ltr"
-      style={{ width }}
       className={cn(
-        "box-border flex max-w-full items-center gap-2 border",
+        "box-border flex w-[220px] max-w-full items-center gap-2 border",
         s.height,
         filled ? "border-primary bg-transparent" : "border-border-default bg-surface-subtle",
         size === "large"

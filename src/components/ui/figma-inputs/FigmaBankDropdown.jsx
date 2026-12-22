@@ -2,7 +2,6 @@
 
 import { useId, useState } from "react";
 import Image from "next/image";
-import typography from "./FigmaTypography.module.css";
 import { getFigmaInputSize } from "./FigmaInputSizes";
 
 const initialAccounts = [
@@ -90,7 +89,7 @@ export function FigmaBankDropdown({
     }
   };
   return (
-    <div className={`${typography.root} flex flex-col gap-2 ${className || "w-[474px]"}`}>
+    <div className={`figma-typography flex flex-col gap-2 ${className || "w-[474px]"}`}>
       <button
         type="button"
         id={triggerId}
@@ -141,7 +140,7 @@ export function FigmaBankDropdown({
                   onChange={(event) => setIban(event.target.value)}
                   placeholder="IR95 0170 0000 0034 0562 0900 04"
                   aria-label="شماره شبا"
-                  className={`${typography.input16} min-w-0 flex-1 bg-transparent text-left leading-[26px] text-figma-input-strong outline-none placeholder:text-figma-input-strong`}
+                  className={`text-base leading-normal min-w-0 flex-1 bg-transparent text-left leading-[26px] text-figma-input-strong outline-none placeholder:text-figma-input-strong`}
                 />
               </div>
               <div className="flex h-[22px] items-center gap-2 text-sm leading-[22px] text-text-primary">

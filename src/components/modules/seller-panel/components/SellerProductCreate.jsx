@@ -456,7 +456,7 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                 onClick={() => setDraftsOpen(true)}
                 className="min-h-11 text-[12px] text-text-primary hover:text-primary transition-colors flex items-center gap-1 select-none cursor-pointer"
               >
-                <span>مشاهده همه</span>
+                <span className="translate-y-0.5">مشاهده همه</span>
                 <ChevronLeftIcon size={18} />
               </button>
             </div>

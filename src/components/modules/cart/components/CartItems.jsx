@@ -24,7 +24,7 @@ import {
   deleteCartItem,
   getCartItemNotes,
 } from "@/lib/server/actions/cart";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import CartMobileFooter from "./CartMobileFooter";
 import ProductOrderAccessoriesDrawer from "@/components/modules/product-single/components/ProductOrderAccessoriesDrawer";
@@ -127,17 +127,14 @@ function CartItems({
   const handleDeleteItem = async (itemId) => {
     setIsUpdating((prev) => ({ ...prev, [itemId]: true }));
 
-    const token = await getToken();
-    if (!token) {
+    const hasSession = await hasBuyerSession();
+    if (!hasSession) {
       toast.error("لطفا ابتدا وارد شوید");
       setIsUpdating((prev) => ({ ...prev, [itemId]: false }));
       return;
     }
 
-    const { deleteCartItemRes, deleteCartItemErr } = await deleteCartItem(
-      token,
-      itemId,
-    );
+    const { deleteCartItemRes, deleteCartItemErr } = await deleteCartItem(itemId);
 
     if (deleteCartItemErr) {
       toast.error("خطا در حذف محصول");
@@ -169,13 +166,13 @@ function CartItems({
   };
 
   const handleShowNotes = async (itemId) => {
-    const token = await getToken();
-    if (!token) {
+    const hasSession = await hasBuyerSession();
+    if (!hasSession) {
       toast.error("لطفا ابتدا وارد شوید");
       return;
     }
 
-    const { notesRes, notesErr } = await getCartItemNotes(token, itemId);
+    const { notesRes, notesErr } = await getCartItemNotes(itemId);
 
     if (notesRes) {
       setSelectedItemNotes(notesRes.data || []);
@@ -186,9 +183,9 @@ function CartItems({
   };
 
   const syncCartChanges = async () => {
-    const token = await getToken();
+    const hasSession = await hasBuyerSession();
 
-    if (!token) {
+    if (!hasSession) {
       toast.error("لطفا ابتدا وارد شوید");
       return false;
     }
@@ -198,9 +195,9 @@ function CartItems({
 
       for (const [itemId, quantity] of Object.entries(pendingChanges)) {
         if (quantity === 0) {
-          await deleteCartItem(token, itemId);
+          await deleteCartItem(itemId);
         } else {
-          await updateCartItem(token, itemId, {
+          await updateCartItem(itemId, {
             quantity,
           });
         }

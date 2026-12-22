@@ -5,12 +5,7 @@ function UserMarker({ heading = 0, isManual = false, variant = "default" }) {
         {/* User Heading Radial Arc if available */}
         {heading !== undefined && heading !== 0 && (
           <div
-            className="absolute size-20 pointer-events-none -top-6"
-            style={{
-              transform: `rotate(${heading}deg)`,
-              background:
-                "radial-gradient(circle, rgba(245, 130, 32, 0.4) 0%, rgba(245, 130, 32, 0) 70%)",
-            }}
+            className="absolute -top-6 size-20 pointer-events-none bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-secondary)_40%,transparent)_0%,transparent_70%)]"
           />
         )}
         {/* Orange center dot with soft orange ring */}
@@ -27,12 +22,9 @@ function UserMarker({ heading = 0, isManual = false, variant = "default" }) {
   if (isManual) {
     return (
       <div className="flex flex-col-reverse items-center justify-end">
-        <div
-          className="w-1 h-2.5 -mt-1 z-0 bg-[#3D3183]"
-          style={{ marginTop: "-4px", zIndex: 0 }}
-        />
-        <div className="relative w-12 h-12 rounded-[14px] border-3 border-[#3D3183] shadow-md bg-white z-10 flex items-center justify-center">
-          <span className="text-[10px] font-medium text-[#3D3183] text-center leading-tight">
+        <div className="z-0 -mt-1 h-2.5 w-1 bg-primary" />
+        <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-[14px] border-3 border-primary bg-white shadow-md">
+          <span className="text-center text-[10px] font-medium leading-tight text-primary">
             موقعیت شما
           </span>
         </div>
@@ -47,8 +39,7 @@ function UserMarker({ heading = 0, isManual = false, variant = "default" }) {
         style={{ transform: `rotate(${heading}deg)` }}
       />
       <div
-        className="relative z-10 w-5 h-5 rounded-full border-[3px] border-white shadow-md bg-[#3D3183]"
-        style={{ boxShadow: "0 4px 6px rgba(0,0,0,0.3)" }}
+        className="relative z-10 h-5 w-5 rounded-full border-[3px] border-white bg-primary [box-shadow:0_4px_6px_rgba(0,0,0,0.3)]"
       />
     </div>
   );

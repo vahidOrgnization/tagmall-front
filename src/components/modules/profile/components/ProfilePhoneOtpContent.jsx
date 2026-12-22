@@ -6,7 +6,6 @@ import { formatTime } from "@/lib/client/utils";
 import { useEffect, useState, useCallback } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { verifyMobileOtp, sendMobileOtp } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 
 function ProfilePhoneOtpContent({
@@ -37,14 +36,10 @@ function ProfilePhoneOtpContent({
   const handleVerifyOtp = useCallback(
     async (otpCode) => {
       setIsVerifying(true);
-      const token = await getToken();
-      const { verifyMobileOtpRes, verifyMobileOtpErr } = await verifyMobileOtp(
-        token,
-        {
-          mobile: phone,
-          otp: otpCode,
-        },
-      );
+      const { verifyMobileOtpRes, verifyMobileOtpErr } = await verifyMobileOtp({
+        mobile: phone,
+        otp: otpCode,
+      });
 
       if (verifyMobileOtpRes) {
         toast.success("شماره موبایل با موفقیت تایید شد");
@@ -66,8 +61,7 @@ function ProfilePhoneOtpContent({
   }, [otp, handleVerifyOtp]);
 
   const handleResendOtp = async () => {
-    const token = await getToken();
-    const { sendMobileOtpRes, sendMobileOtpErr } = await sendMobileOtp(token, {
+    const { sendMobileOtpRes, sendMobileOtpErr } = await sendMobileOtp({
       mobile: phone,
     });
 

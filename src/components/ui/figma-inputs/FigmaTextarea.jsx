@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/client/utils";
-import typography from "./FigmaTypography.module.css";
 
 export function FigmaTextarea({
   value,
@@ -17,7 +16,7 @@ export function FigmaTextarea({
   const [internalValue, setInternalValue] = useState(defaultValue);
   const current = value === undefined ? internalValue : value;
   return (
-    <div className={cn(typography.root, "flex w-[500px] max-w-full flex-col gap-2", className)}>
+    <div className={cn("figma-typography", "flex w-[500px] max-w-full flex-col gap-2", className)}>
       <textarea
         {...props}
         disabled={disabled}

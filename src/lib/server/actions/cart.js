@@ -3,16 +3,15 @@
 import { logActionError, serializeActionError } from "@/lib/server/actionError";
 
 import http from "@/app/api/axiosInstance";
+import { getBuyerAuthorizationHeaders } from "@/lib/server/buyerSession";
 
 // Get cart items list with financial summary
-export async function getCart(token) {
+export async function getCart() {
   try {
     const response = await http({
       url: "/cart",
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { cartRes: response.data };
   } catch (err) {
@@ -22,14 +21,12 @@ export async function getCart(token) {
 }
 
 // Add item to cart
-export async function addCartItem(token, bodyData) {
+export async function addCartItem(bodyData) {
   try {
     const response = await http({
       url: "/cart",
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
       data: bodyData,
     });
     return { addCartItemRes: response.data };
@@ -40,14 +37,12 @@ export async function addCartItem(token, bodyData) {
 }
 
 // Update item quantity in cart
-export async function updateCartItem(token, itemId, bodyData) {
+export async function updateCartItem(itemId, bodyData) {
   try {
     const response = await http({
       url: `/cart/${itemId}`,
       method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
       data: bodyData,
     });
     return { updateCartItemRes: response.data };
@@ -58,14 +53,12 @@ export async function updateCartItem(token, itemId, bodyData) {
 }
 
 // Remove item from cart
-export async function deleteCartItem(token, itemId) {
+export async function deleteCartItem(itemId) {
   try {
     const response = await http({
       url: `/cart/${itemId}`,
       method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { deleteCartItemRes: response.data };
   } catch (err) {
@@ -75,14 +68,12 @@ export async function deleteCartItem(token, itemId) {
 }
 
 // Get invoice before payment
-export async function getCartInvoice(token) {
+export async function getCartInvoice() {
   try {
     const response = await http({
       url: "/cart/invoice",
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { invoiceRes: response.data };
   } catch (err) {
@@ -92,14 +83,12 @@ export async function getCartInvoice(token) {
 }
 
 // Get notes list for a cart item
-export async function getCartItemNotes(token, itemId) {
+export async function getCartItemNotes(itemId) {
   try {
     const response = await http({
       url: `/cart/${itemId}/notes`,
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { notesRes: response.data };
   } catch (err) {
@@ -109,14 +98,12 @@ export async function getCartItemNotes(token, itemId) {
 }
 
 // Create new note for a cart item
-export async function createCartItemNote(token, itemId, bodyData) {
+export async function createCartItemNote(itemId, bodyData) {
   try {
     const response = await http({
       url: `/cart/${itemId}/notes`,
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
       data: bodyData,
     });
     return { createNoteRes: response.data };
@@ -127,14 +114,12 @@ export async function createCartItemNote(token, itemId, bodyData) {
 }
 
 // Update a note on cart item
-export async function updateCartItemNote(token, itemId, noteId, bodyData) {
+export async function updateCartItemNote(itemId, noteId, bodyData) {
   try {
     const response = await http({
       url: `/cart/${itemId}/notes/${noteId}`,
       method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
       data: bodyData,
     });
     return { updateNoteRes: response.data };
@@ -145,14 +130,12 @@ export async function updateCartItemNote(token, itemId, noteId, bodyData) {
 }
 
 // Delete a note from cart item
-export async function deleteCartItemNote(token, itemId, noteId) {
+export async function deleteCartItemNote(itemId, noteId) {
   try {
     const response = await http({
       url: `/cart/${itemId}/notes/${noteId}`,
       method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { deleteNoteRes: response.data };
   } catch (err) {
@@ -162,14 +145,12 @@ export async function deleteCartItemNote(token, itemId, noteId) {
 }
 
 // Checkout and start payment process
-export async function checkoutOrder(token, bodyData) {
+export async function checkoutOrder(bodyData) {
   try {
     const response = await http({
       url: "/orders/checkout",
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
       data: bodyData,
     });
     return { checkoutRes: response.data };
@@ -180,14 +161,12 @@ export async function checkoutOrder(token, bodyData) {
 }
 
 // Get user orders list (paginated 15 items)
-export async function getUserOrders(token, page = 1) {
+export async function getUserOrders(page = 1) {
   try {
     const response = await http({
       url: `/orders?page=${page}`,
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { ordersRes: response.data };
   } catch (err) {
@@ -197,14 +176,12 @@ export async function getUserOrders(token, page = 1) {
 }
 
 // Get order details by ID
-export async function getOrderById(token, orderId) {
+export async function getOrderById(orderId) {
   try {
     const response = await http({
       url: `/orders/${orderId}`,
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { orderRes: response.data };
   } catch (err) {
@@ -214,14 +191,12 @@ export async function getOrderById(token, orderId) {
 }
 
 // Cancel order (only pending, reserved, or awaiting_payment status)
-export async function cancelOrder(token, orderId) {
+export async function cancelOrder(orderId) {
   try {
     const response = await http({
       url: `/orders/${orderId}/cancel`,
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { cancelOrderRes: response.data };
   } catch (err) {

@@ -30,7 +30,6 @@ import {
   setDefaultAddress,
   submitUserAddress,
 } from "@/lib/server/actions/profile";
-import { getToken, saveUser } from "@/lib/server/cookies";
 import { CustomAccordion } from "@/components/ui/accordion";
 import { getBankBySheba } from "@/lib/client/banks";
 import { formatSheba } from "@/lib/client/utils";
@@ -139,17 +138,15 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Upload avatar to server
   const uploadAvatar = async (file) => {
-    const token = await getToken();
     const formData = new FormData();
     formData.append("avatar", file);
 
     setIsUpdating(true);
-    const { updateProfileRes } = await updateUserProfileAvatar(token, formData);
+    const { updateProfileRes } = await updateUserProfileAvatar(formData);
 
     if (updateProfileRes) {
       toast.success("تصویر پروفایل با موفقیت بروزرسانی شد");
       setUserInfo(updateProfileRes.data.user);
-      await saveUser(JSON.stringify(updateProfileRes.data.user));
       setProfilePreview(updateProfileRes.data.user.avatar);
     } else {
       toast.error("خطا در بروزرسانی تصویر پروفایل");
@@ -160,17 +157,15 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Remove avatar from server
   const removeAvatar = async () => {
-    const token = await getToken();
     const formData = new FormData();
     formData.append("delete_avatar", "1");
 
     setIsUpdating(true);
-    const { updateProfileRes } = await updateUserProfileAvatar(token, formData);
+    const { updateProfileRes } = await updateUserProfileAvatar(formData);
 
     if (updateProfileRes) {
       toast.success("تصویر پروفایل با موفقیت حذف شد");
       setUserInfo(updateProfileRes.data.user);
-      await saveUser(JSON.stringify(updateProfileRes.data.user));
       setProfilePreview(null);
     } else {
       toast.error("خطا در حذف تصویر پروفایل");
@@ -181,10 +176,9 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Fetch profile data
   const getUserData = async () => {
-    const token = await getToken();
     setIsLoading(true);
 
-    const { userProfileRes } = await getUserProfile(token);
+    const { userProfileRes } = await getUserProfile();
 
     if (userProfileRes) {
       const user = userProfileRes.data.user;
@@ -200,9 +194,8 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Fetch user emails
   const getUserEmailsList = async () => {
-    const token = await getToken();
     setIsLoadingEmails(true);
-    const { getEmailsRes } = await getUserEmails(token);
+    const { getEmailsRes } = await getUserEmails();
 
     if (getEmailsRes && getEmailsRes.data) {
       const emails = getEmailsRes.data.map((email) => ({
@@ -225,9 +218,8 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Fetch user mobiles
   const getUserMobilesList = async () => {
-    const token = await getToken();
     setIsLoadingMobiles(true);
-    const { getMobilesRes, getMobilesErr } = await getUserMobiles(token);
+    const { getMobilesRes, getMobilesErr } = await getUserMobiles();
 
     if (getMobilesRes) {
       const mobiles = getMobilesRes.data.map((mobile) => ({
@@ -250,9 +242,8 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Fetch user bank accounts
   const getUserBankAccountsList = async () => {
-    const token = await getToken();
     setIsLoadingBankAccounts(true);
-    const { getBankAccountsRes } = await getUserBankAccounts(token);
+    const { getBankAccountsRes } = await getUserBankAccounts();
 
     if (getBankAccountsRes) {
       const bankAccounts = getBankAccountsRes.data.map((account) => ({
@@ -276,9 +267,8 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Fetch user addresses
   const getUserAddressesList = async () => {
-    const token = await getToken();
     setIsLoadingAddresses(true);
-    const { getAddressesRes, getAddressesErr } = await getUserAddresses(token);
+    const { getAddressesRes, getAddressesErr } = await getUserAddresses();
 
     if (getAddressesRes) {
       const addresses = getAddressesRes.data.map((address) => ({
@@ -305,11 +295,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
   // Set default email
   const handleSetDefaultEmail = async (emailId) => {
     const previousSelectedEmail = selectedEmailOption;
-    const token = await getToken();
-    const { setDefaultEmailRes, setDefaultEmailErr } = await setDefaultEmail(
-      token,
-      emailId,
-    );
+    const { setDefaultEmailRes, setDefaultEmailErr } = await setDefaultEmail(emailId);
 
     if (setDefaultEmailRes) {
       await getUserEmailsList();
@@ -322,11 +308,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
   // Set default mobile
   const handleSetDefaultMobile = async (mobileId) => {
     const previousSelectedMobile = selectedPhoneOption;
-    const token = await getToken();
-    const { setDefaultMobileRes, setDefaultMobileErr } = await setDefaultMobile(
-      token,
-      mobileId,
-    );
+    const { setDefaultMobileRes, setDefaultMobileErr } = await setDefaultMobile(mobileId);
 
     if (setDefaultMobileRes) {
       await getUserMobilesList();
@@ -339,9 +321,7 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
   // Set default address
   const handleSetDefaultAddress = async (addressId) => {
     const previousSelectedAddress = selectedAddressOption;
-    const token = await getToken();
-    const { setDefaultAddressRes, setDefaultAddressErr } =
-      await setDefaultAddress(token, addressId);
+    const { setDefaultAddressRes, setDefaultAddressErr } = await setDefaultAddress(addressId);
 
     if (setDefaultAddressRes) {
       await getUserAddressesList();
@@ -354,9 +334,8 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
   // Set default bank account
   const handleSetDefaultBankAccount = async (bankId) => {
     const previousSelectedBank = selectedBankOption;
-    const token = await getToken();
     const { setDefaultBankAccountRes, setDefaultBankAccountErr } =
-      await setDefaultBankAccount(token, bankId);
+      await setDefaultBankAccount(bankId);
 
     if (setDefaultBankAccountRes) {
       await getUserBankAccountsList();
@@ -368,13 +347,12 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Submit new bank account
   const handleSubmitBankAccount = async (data) => {
-    const token = await getToken();
     const bodyData = {
       shaba_number: data.sheba,
     };
 
     const { submitBankAccountRes, submitBankAccountErr } =
-      await submitBankAccount(token, bodyData);
+      await submitBankAccount(bodyData);
 
     if (submitBankAccountRes) {
       toast.success("حساب بانکی با موفقیت اضافه شد");
@@ -388,17 +366,13 @@ const ProfileEditInfo = ({ setIsEditingProfile, setIsProfileOpen }) => {
 
   // Submit new address
   const handleSubmitAddress = async (data) => {
-    const token = await getToken();
     const bodyData = {
       address: data.address,
       postal_code: data.postalCode || undefined,
       use_verification: activeAddressAuth,
     };
 
-    const { submitAddressRes, submitAddressErr } = await submitUserAddress(
-      token,
-      bodyData,
-    );
+    const { submitAddressRes, submitAddressErr } = await submitUserAddress(bodyData);
 
     if (submitAddressRes) {
       toast.success("آدرس با موفقیت اضافه شد");

@@ -103,7 +103,6 @@ export default function ReviewInput({
             placeholder="تجربه خرید شما از فروشنده"
             rows={1}
             className="font-iransans placeholder:text-gray-400 placeholder:text-sm placeholder:text-center placeholder:pr-5 text-gray-600 min-h-12 py-3 px-2 flex-1 bg-transparent border-none outline-none resize-none overflow-hidden leading-6"
-            // style={{ minHeight: "48px" }}
           />
 
           <div className="flex items-center gap-2 shrink-0">

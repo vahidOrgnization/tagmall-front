@@ -11,7 +11,6 @@ import {
   submitUserAddress,
   updateUserAddress,
 } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import { Skeleton } from "@/components/ui/loading";
 import toast from "react-hot-toast";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
@@ -33,10 +32,8 @@ function ProfileUserAddresses() {
 
   // Get user addresses
   const getUserAddressesData = async () => {
-    const token = await getToken();
-
     setIsLoadingAddress(true);
-    const { getAddressesRes, getAddressesErr } = await getUserAddresses(token);
+    const { getAddressesRes, getAddressesErr } = await getUserAddresses();
     if (getAddressesRes) {
       setAddresses(getAddressesRes?.data);
     } else if (getAddressesErr) {
@@ -53,8 +50,6 @@ function ProfileUserAddresses() {
   };
 
   const handleSubmitNewAddress = async () => {
-    const token = await getToken();
-
     const bodyData = {
       address: newAddressText.trim(),
       postal_code: newAddressPostalCode.trim(),
@@ -62,10 +57,7 @@ function ProfileUserAddresses() {
 
     setIsSubmittingAddress(true);
 
-    const { submitAddressRes, submitAddressErr } = await submitUserAddress(
-      token,
-      bodyData,
-    );
+    const { submitAddressRes, submitAddressErr } = await submitUserAddress(bodyData);
 
     if (submitAddressRes) {
       toast.success("آدرس جدید با موفقیت ثبت شد");
@@ -80,8 +72,6 @@ function ProfileUserAddresses() {
   };
 
   const handleUpdateAddress = async () => {
-    const token = await getToken();
-
     const addressItem = addresses[editingAddressIndex];
 
     const bodyData = {
@@ -92,7 +82,6 @@ function ProfileUserAddresses() {
 
     setIsUpdatingAddress(true);
     const { updateAddressRes, updateAddressErr } = await updateUserAddress(
-      token,
       bodyData,
       addressItem.id,
     );
@@ -130,13 +119,8 @@ function ProfileUserAddresses() {
   };
 
   const handleDeleteAddress = async (id) => {
-    const token = await getToken();
-
     setDeletingAddressId(id);
-    const { deleteAddressRes, deleteAddressErr } = await deleteUserAddress(
-      token,
-      id,
-    );
+    const { deleteAddressRes, deleteAddressErr } = await deleteUserAddress(id);
     if (deleteAddressErr) {
       toast.error("مشکلی در حذف آدرس پیش آمده");
     } else {
@@ -154,8 +138,6 @@ function ProfileUserAddresses() {
   };
 
   const handleSelectAddress = async (address) => {
-    const token = await getToken();
-
     setSelectedAddress(address);
     setIsUpdatingAddress(true);
     const bodyData = {
@@ -165,7 +147,6 @@ function ProfileUserAddresses() {
     };
 
     const { updateAddressRes, updateAddressErr } = await updateUserAddress(
-      token,
       bodyData,
       address.id,
     );

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Radio } from "@/components/ui/radio";
 import { formatPrice } from "@/lib/client/utils";
 import { checkoutOrder } from "@/lib/server/actions/cart";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
 import { HintIcon } from "@/icons";
@@ -26,9 +26,7 @@ function CartPaymentStepMobile({
     if (isProcessing) return;
 
     setIsProcessing(true);
-    const token = await getToken();
-
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       toast.error("لطفا ابتدا وارد شوید");
       setIsProcessing(false);
       return;
@@ -45,7 +43,7 @@ function CartPaymentStepMobile({
       address_id: addressId,
     };
 
-    const { checkoutRes, checkoutErr } = await checkoutOrder(token, bodyData);
+    const { checkoutRes, checkoutErr } = await checkoutOrder(bodyData);
 
     if (checkoutRes) {
       if (setOrderId && checkoutRes?.order_number) {

@@ -116,7 +116,7 @@ function SellerRecentOrders({ orders }) {
           href="/seller/orders"
           className="flex h-11 items-center gap-1 text-[12px] leading-[18px] [font-weight:325] text-primary lg:text-text-muted transition-colors hover:text-text-secondary"
         >
-          <span>مشاهده همه سفارشات</span>
+          <span className="translate-y-0.5">مشاهده همه سفارشات</span>
           <Image
             src="/assets/images/seller/dashboard-orders-chevron-desktop.svg"
             alt=""

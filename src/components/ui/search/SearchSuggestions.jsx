@@ -6,7 +6,6 @@ import { MoreSquareIcon, LocateIcon, StrokeArrowLeftIcon } from "@/icons";
 import usePublicStore from "@/app/store/publicStore";
 import Image from "next/image";
 import { addToSearchHistory } from "@/lib/server/actions/search";
-import { getToken } from "@/lib/server/cookies";
 import { v4 as uuidv4 } from "uuid";
 import SearchSkeleton from "../loading/search/SearchSkeleton";
 
@@ -52,9 +51,8 @@ function SearchSuggestions({
   const saveSearchHistory = (historyData) => {
     // Fire-and-forget so navigation is not blocked
     void (async () => {
-      const token = await getToken();
       const userSearchId = getUserSearchId();
-      await addToSearchHistory(historyData, token, userSearchId);
+      await addToSearchHistory(historyData, userSearchId);
     })();
   };
 

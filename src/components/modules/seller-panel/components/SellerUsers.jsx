@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { getSellerUsers, saveSellerUser } from "@/lib/server/actions/seller-panel";
 import { FigmaCheckbox, FigmaSearchInput } from "@/components/ui/figma-inputs";
 import { Input } from "@/components/ui/input";
+import ClippedText from "@/components/ui/ClippedText";
 import {
   Dialog,
   DialogClose,
@@ -134,7 +135,7 @@ function UserIdentity({ name }) {
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-text-secondary">
         <UserIcon name="user" size={20} />
       </span>
-      <span className="truncate" title={name || undefined}>{name || "—"}</span>
+      <ClippedText className="min-w-0 truncate">{name || "—"}</ClippedText>
     </span>
   );
 }
@@ -149,7 +150,7 @@ function UserActions({ user, onEdit, onPermissions, canManage }) {
           aria-label="مشاهده دسترسی‌های اختصاص‌یافته"
           onClick={() => onPermissions(user)}
         >
-          <UserIcon name="row-shield" size={20} />
+          <UserIcon name="edit" size={20} />
         </button>
       )}
       {canManage && user.membershipRole === "STAFF" && <button
@@ -202,14 +203,18 @@ function UsersTable({ users, onEdit, onPermissions, canManage }) {
                 <UserIdentity name={user.name} />
               </td>
               <td className="px-2 py-3">
-                {user.nationalId ? toPersianNumber(user.nationalId) : "—"}
+                <ClippedText className="block truncate">{user.nationalId ? toPersianNumber(user.nationalId) : "—"}</ClippedText>
               </td>
-              <td className="px-2 py-3">{user.mobile ? toPersianNumber(user.mobile) : "—"}</td>
               <td className="px-2 py-3">
-                {user.ip ? toPersianNumber(user.ip) : <span className="text-text-muted">ip ثبت نشده</span>}
+                <ClippedText className="block truncate">{user.mobile ? toPersianNumber(user.mobile) : "—"}</ClippedText>
               </td>
-              <td className="px-2 py-3">{roleLabel(user)}</td>
-              <td className="px-2 py-3">{user.branchName || "—"}</td>
+              <td className="px-2 py-3">
+                {user.ip ? (
+                  <ClippedText className="block truncate">{toPersianNumber(user.ip)}</ClippedText>
+                ) : <span className="text-text-muted">ip ثبت نشده</span>}
+              </td>
+              <td className="px-2 py-3"><ClippedText className="block truncate">{roleLabel(user)}</ClippedText></td>
+              <td className="px-2 py-3"><ClippedText className="line-clamp-2">{user.branchName || "—"}</ClippedText></td>
               <td className="px-2 py-3">
                 <UserStatus status={user.status} />
               </td>
@@ -275,7 +280,7 @@ function Field({ label, id, children, error }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-small [font-weight:325] text-text-primary">
-        {label}
+        {label.endsWith(" *") ? <>{label.slice(0, -2)} <span className="text-error">*</span></> : label}
       </label>
       {children}
       {error && (
@@ -399,7 +404,7 @@ function UserFormDialog({ user, mode, onClose, onCloseAutoFocus, branches, roles
           </DialogClose>
         </div>
         <form ref={formRef} onSubmit={submit} noValidate className="flex min-h-0 flex-col">
-          <div className="seller-panel-scroll min-h-0 overflow-y-auto overscroll-contain">
+          <div className="seller-panel-scroll min-h-0 overflow-y-auto overscroll-contain pe-3">
             {!readOnly && (
               <>
                 <h2 className="mb-3.5 hidden text-small [font-weight:325] lg:block">
@@ -633,7 +638,7 @@ export default function SellerUsers({ date, initial }) {
               >
                 {item.label}
                 <span
-                  className={`flex h-5 min-w-5 items-center justify-center rounded-lg px-1 text-caption [font-weight:325] ${group === item.value ? "bg-primary-600" : "bg-surface-muted text-text-secondary"}`}
+                  className={`flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-caption [font-weight:325] ${group === item.value ? "bg-text-on-primary/20" : "bg-surface-muted text-text-secondary"}`}
                 >
                   {count == null ? "—" : toPersianNumber(count)}
                 </span>
@@ -648,7 +653,6 @@ export default function SellerUsers({ date, initial }) {
           <div className="min-w-0 flex-1">
             <FigmaSearchInput
               aria-label="جستجو در کاربران"
-              width="100%"
               size="small"
               value={query}
               onChange={(event) => {
@@ -656,7 +660,7 @@ export default function SellerUsers({ date, initial }) {
                 setPage(1);
               }}
               placeholder="جست و جو در نام و نام خانوادگی، کد ملی یا شماره همراه کاربر"
-              className="max-lg:h-12 border-transparent! bg-surface-muted! [&_input]:truncate [&_input]:[font-weight:325]"
+              className="w-full max-lg:h-12 border-transparent! bg-surface-muted! [&_input]:truncate [&_input]:[font-weight:325]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2 lg:flex">

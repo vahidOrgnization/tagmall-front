@@ -237,24 +237,16 @@
   );
 }
 
+@utility figma-typography {
+  font-family: var(--figma-font-family, YekanBakh), sans-serif;
+}
+
 .theme-new .seller-recent-orders-scroll {
   scrollbar-width: none;
 }
 
 .theme-new .seller-recent-orders-scroll::-webkit-scrollbar {
   display: none;
-}
-
-/* Mobile PWA layouts use the full device width; a desktop preview's thin
-   document scrollbar must not consume part of the 390px Figma viewport. */
-@media (max-width: 1023px) {
-  html:has(.theme-new) {
-    scrollbar-width: none;
-  }
-
-  html:has(.theme-new)::-webkit-scrollbar {
-    display: none;
-  }
 }
 
 /* Thin, draggable scrollbar for seller panel scroll regions. */

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/client/utils";
-import typography from "./FigmaTypography.module.css";
 
 export function FigmaToggle({
   checked,
@@ -21,7 +20,7 @@ export function FigmaToggle({
     <label
       dir="ltr"
       className={cn(
-        typography.root,
+        "figma-typography",
         "inline-flex h-6 cursor-pointer items-center gap-2",
         disabled && "cursor-not-allowed",
         className,
