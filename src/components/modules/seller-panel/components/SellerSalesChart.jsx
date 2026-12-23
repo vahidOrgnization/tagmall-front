@@ -2,57 +2,78 @@
 
 import { useState } from "react";
 
-const CHART_DATA = [
-  {
-    month: "مهر",
-    thisYear: 150,
-    lastYear: 90,
-    thisYearHeight: 75,
-    lastYearHeight: 45,
-  },
-  {
-    month: "آبان",
-    thisYear: 120,
-    lastYear: 110,
-    thisYearHeight: 60,
-    lastYearHeight: 55,
-  },
-  {
-    month: "آذر",
-    thisYear: 90,
-    lastYear: 70,
-    thisYearHeight: 45,
-    lastYearHeight: 35,
-  },
-  {
-    month: "دی",
-    thisYear: 190,
-    lastYear: 140,
-    thisYearHeight: 95,
-    lastYearHeight: 70,
-  },
-  {
-    month: "بهمن",
-    thisYear: 130,
-    lastYear: 80,
-    thisYearHeight: 65,
-    lastYearHeight: 40,
-  },
-  {
-    month: "اسفند",
-    thisYear: 170,
-    lastYear: 100,
-    thisYearHeight: 85,
-    lastYearHeight: 50,
-  },
-];
+function chartValues(chart) {
+  const rows = chart?.currency === "IRR" && Array.isArray(chart.items) ? chart.items : [];
+  const validAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+  const values = rows.filter((row) => typeof row?.month_label === "string" && row.month_label.trim() &&
+    validAmount(row.current_year_sales) && validAmount(row.previous_year_sales)).map((row) => ({
+    month: row.month_label,
+    thisYear: row.current_year_sales,
+    lastYear: row.previous_year_sales,
+  }));
+  const peak = Math.max(0, ...values.flatMap((row) => [row.thisYear, row.lastYear]));
+  const scale = peak >= 10000000 ? 10000000 : peak >= 10000 ? 10000 : 10;
+  const unit = scale === 10000000 ? "میلیون تومان" : scale === 10000 ? "هزار تومان" : "تومان";
+  const scaledPeak = peak / scale;
+  const interval = scaledPeak ? Math.ceil(scaledPeak / 4) : 1;
+  const maximum = interval * 4;
+  return {
+    unit,
+    steps: [4, 3, 2, 1, 0].map((step) => step * interval),
+    items: values.map((row) => ({
+      ...row,
+      thisYear: row.thisYear / scale,
+      lastYear: row.lastYear / scale,
+      thisYearHeight: (row.thisYear / scale / maximum) * 100,
+      lastYearHeight: (row.lastYear / scale / maximum) * 100,
+    })),
+  };
+}
 
-const Y_AXIS_STEPS = [200, 150, 100, 50, 0];
-const MOBILE_Y_AXIS_LABELS = ["۲۰۰", "۱۵۰", "۱۰۰", "۵۰", "۰"];
-const DESKTOP_MONTH_LABEL_WIDTHS = [19, 20, 15, 17, 28, 32];
+function ChartBar({ height, previous = false, className }) {
+  if (height <= 0) return null;
+  const top = 200 - Math.min(100, height) * 2;
+  const radius = Math.min(6, (200 - top) / 2);
+  return (
+    <svg viewBox="0 0 32 200" preserveAspectRatio="none" aria-hidden="true" className={className}>
+      <path
+        d={`M0 200 V${top + radius} Q0 ${top} ${radius} ${top} H${32 - radius} Q32 ${top} 32 ${top + radius} V200 Z`}
+        className={previous ? "fill-primary-50" : "fill-primary"}
+      />
+    </svg>
+  );
+}
 
-function SellerSalesChart({ variant = "default" }) {
+function ChartMonth({ item, unit, active, onActivate, onDeactivate, mobile = false, edge }) {
+  const description = `${item.month}، امسال ${item.thisYear.toLocaleString("fa-IR")}، سال گذشته ${item.lastYear.toLocaleString("fa-IR")} ${unit}`;
+  return (
+    <button
+      type="button"
+      aria-label={description}
+      onMouseEnter={onActivate}
+      onMouseLeave={onDeactivate}
+      onFocus={onActivate}
+      onBlur={onDeactivate}
+      onClick={onActivate}
+      onKeyDown={(event) => { if (event.key === "Escape") onDeactivate(); }}
+      className="relative flex h-full min-w-0 flex-1 items-end justify-center bg-transparent p-0 active:bg-primary-50 focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {active && (
+        <span dir="rtl" aria-hidden="true" className={`pointer-events-none absolute bottom-full z-20 whitespace-nowrap rounded-md bg-text-primary px-2.5 py-1 text-[11px] text-surface shadow-card ${edge === "start" ? "left-0" : edge === "end" ? "right-0" : "left-1/2 -translate-x-1/2"}`}>
+          {description}
+        </span>
+      )}
+      <span className="flex h-full items-end gap-1" dir={mobile ? "rtl" : "ltr"}>
+        <ChartBar height={item.thisYearHeight} className={mobile ? "h-full w-[13px]" : "h-full w-6 lg:w-7"} />
+        <ChartBar height={item.lastYearHeight} previous className={mobile ? "h-full w-[13px]" : "h-full w-6 lg:w-7"} />
+      </span>
+    </button>
+  );
+}
+
+function SellerSalesChart({ variant = "default", chart }) {
   const [hoveredMonth, setHoveredMonth] = useState(null);
+  const { items, steps, unit } = chartValues(chart);
 
   if (variant === "financial") {
     return (
@@ -62,7 +83,7 @@ function SellerSalesChart({ variant = "default" }) {
         dir="rtl"
       >
         <div className="flex h-[25px] items-center justify-between gap-3">
-          <h2 id="weekly-revenue-title" className="text-body font-semibold">
+          <h2 id="weekly-revenue-title" className="text-body [font-weight:325] lg:[font-weight:600]">
             نمودار درآمد هفتگی
           </h2>
           <div className="flex flex-row-reverse items-center gap-2 text-caption text-text-secondary">
@@ -97,14 +118,19 @@ function SellerSalesChart({ variant = "default" }) {
   }
 
   return (
-    <div className="bg-surface rounded-xl border-0 shadow-none p-4 sm:p-6 lg:rounded-xl lg:ring-1 lg:ring-inset lg:ring-border-subtle lg:shadow-card lg:pt-7 lg:px-8 lg:pb-6 flex flex-col justify-start gap-4 sm:gap-0 h-auto min-h-[332px] lg:h-[399px]">
+    <div className="relative bg-surface rounded-xl border-0 shadow-none p-4 max-[380px]:p-2 sm:p-6 lg:rounded-xl lg:ring-1 lg:ring-inset lg:ring-border-subtle lg:shadow-card lg:pt-7 lg:px-8 lg:pb-6 flex flex-col justify-start gap-4 sm:gap-0 h-auto min-h-[332px] lg:h-[399px]">
       {/* Header with Title and Legend */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div>
           <h2 className="text-[18px] leading-[26px] [font-weight:450] text-text-primary sm:text-body sm:leading-[25px] sm:[font-weight:600]">
-            نمودار فروش ماهانه <span className="hidden sm:inline">(۶ ماه اخیر)</span>
+            نمودار فروش ماهانه{" "}
+            <span className="hidden sm:inline">
+              ({(chart?.months_count ?? 6).toLocaleString("fa-IR")} ماه اخیر)
+            </span>
           </h2>
-          <p className="mt-[2px] text-[12px] leading-[18px] [font-weight:325] text-text-muted sm:hidden">۶ ماه اخیر</p>
+          <p className="mt-[2px] text-[12px] leading-[18px] [font-weight:325] text-text-muted sm:hidden">
+            {(chart?.months_count ?? 6).toLocaleString("fa-IR")} ماه اخیر
+          </p>
         </div>
 
         {/* Legend */}
@@ -120,120 +146,73 @@ function SellerSalesChart({ variant = "default" }) {
         </div>
       </div>
 
-      {/* Mobile chart: month order and value axis follow the PWA frame. */}
-      <div className="relative flex h-[204px] w-full gap-2 sm:hidden" dir="rtl">
-        <div className="flex h-[184px] w-6 shrink-0 flex-col justify-between text-[12px] leading-[18px] [font-weight:325] text-text-muted">
-          {MOBILE_Y_AXIS_LABELS.map((step) => (
-            <span key={step} className="w-6 text-right">{step}</span>
-          ))}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="relative h-[176px] w-full">
-            <div className="pointer-events-none absolute inset-x-0 top-0 flex h-[176px] flex-col justify-between">
-              {Y_AXIS_STEPS.map((step) => (
-                <span key={step} className="w-full border-t border-primary-50" />
-              ))}
+      {!items.length ? (
+          <p className="flex flex-1 items-center justify-center text-small text-text-secondary">
+          داده‌ای برای نمودار فروش وجود ندارد.
+        </p>
+      ) : (
+        <>
+          {/* Mobile chart: month order and value axis follow the PWA frame. */}
+          <div className="relative flex h-[204px] w-full gap-2 max-[380px]:gap-1 sm:hidden" dir="rtl">
+            <div className="relative h-[176px] w-6 max-[380px]:w-4 shrink-0 text-caption [font-weight:325] text-text-muted">
+              <div className="absolute inset-0 flex flex-col justify-between">
+                {steps.map((step) => (
+                  <span key={step} className="relative">
+                    <span className="absolute right-0 top-0 -translate-y-1/2">{step.toLocaleString("fa-IR")}</span>
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className="absolute inset-0 flex h-[176px] items-end justify-between" dir="ltr">
-              {[...CHART_DATA].reverse().map((item) => {
-                const isHovered = hoveredMonth === item.month;
-
-                return (
-                  <div
-                    key={item.month}
-                    className="group relative flex h-[176px] w-11 shrink-0 cursor-pointer items-end justify-center"
-                    onMouseEnter={() => setHoveredMonth(item.month)}
-                    onMouseLeave={() => setHoveredMonth(null)}
-                  >
-                    {isHovered && (
-                      <div className="absolute -top-10 z-20 whitespace-nowrap rounded-md bg-text-primary px-2.5 py-1 text-[11px] text-surface shadow-card">
-                        امسال: {item.thisYear} | پارسال: {item.lastYear}
-                      </div>
-                    )}
-                    <div className="flex h-[168px] items-end gap-1" dir="rtl">
-                      <div
-                        style={{ height: `${item.thisYearHeight}%` }}
-                        className="w-[13px] rounded-t-[4px] bg-primary transition-all duration-200 group-hover:brightness-110"
-                      />
-                      <div
-                        style={{ height: `${item.lastYearHeight}%` }}
-                        className="w-[13px] rounded-t-[4px] bg-primary-50 transition-all duration-200 group-hover:bg-primary-100"
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-[10px] flex h-[18px] w-full items-center justify-between gap-[6px] text-[12px] leading-[18px] [font-weight:325] text-text-secondary" dir="ltr">
-            {[...CHART_DATA].reverse().map((item) => (
-              <span key={item.month} className="w-11 shrink-0 text-center">
-                {item.month}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Desktop chart */}
-      <div className="relative mt-6 hidden flex-1 flex-col justify-between sm:flex sm:min-h-0">
-        {/* Horizontal Grid lines with Y-Axis Labels */}
-        <div className="pointer-events-none absolute left-0 top-0 flex h-[256px] w-full flex-col justify-between">
-          {Y_AXIS_STEPS.map((step) => (
-            <div key={step} className="flex h-[13px] w-full shrink-0 items-center" dir="ltr">
-              <span className="w-[21px] select-none text-left text-[11px] leading-[13px] font-normal text-text-primary [font-family:Inter,Arial,sans-serif]">
-                {step}
-              </span>
-              <div className="flex-1 border-t border-primary-50" />
-            </div>
-          ))}
-        </div>
-
-        <div className="relative z-10 flex h-[220px] flex-1 items-end justify-between pb-6 pl-8 pr-4 lg:h-[246px] lg:pb-5" dir="ltr">
-          {CHART_DATA.map((item) => {
-            const isHovered = hoveredMonth === item.month;
-
-            return (
-              <div
-                key={item.month}
-                className="group relative flex cursor-pointer flex-col items-center"
-                onMouseEnter={() => setHoveredMonth(item.month)}
-                onMouseLeave={() => setHoveredMonth(null)}
-              >
-                {isHovered && (
-                  <div className="pointer-events-none absolute -top-10 z-20 whitespace-nowrap rounded-md bg-text-primary px-2.5 py-1 text-[11px] text-surface shadow-card">
-                    امسال: {item.thisYear} | پارسال: {item.lastYear}
-                  </div>
-                )}
-                <div className="flex h-[210px] items-end gap-1 lg:h-[246px]" dir="ltr">
-                  <div
-                    style={{ height: `${item.thisYearHeight}%` }}
-                    className="w-6 rounded-t-lg bg-primary transition-all duration-200 group-hover:brightness-110 lg:w-7"
-                  />
-                  <div
-                    style={{ height: `${item.lastYearHeight}%` }}
-                    className="w-6 rounded-t-lg bg-primary-50 transition-all duration-200 group-hover:bg-primary-100 lg:w-7"
-                  />
+            <div className="min-w-0 flex-1">
+              <div className="relative h-[176px]" dir="ltr">
+                <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                  {steps.map((step) => <span key={step} className="border-t border-primary-50" />)}
+                </div>
+                <div className="absolute inset-0 flex gap-1 max-[380px]:gap-0">
+                  {[...items].reverse().map((item, index, list) => (
+                    <ChartMonth key={item.month} item={item} unit={unit} mobile
+                      active={hoveredMonth === item.month}
+                      edge={index === 0 ? "start" : index === list.length - 1 ? "end" : undefined}
+                      onActivate={() => setHoveredMonth(item.month)} onDeactivate={() => setHoveredMonth(null)} />
+                  ))}
                 </div>
               </div>
-            );
-          })}
-        </div>
+              <div className="mt-2 flex gap-1 max-[380px]:gap-0 text-center text-caption [font-weight:325] text-text-secondary max-[380px]:text-[11px]" dir="ltr">
+                {[...items].reverse().map((item) => <span key={item.month} className="min-w-0 flex-1">{item.month}</span>)}
+              </div>
+            </div>
+          </div>
 
-        <div className="relative flex items-center justify-between pl-[36px] pr-0 pt-1 text-[11px] [font-weight:325] text-text-primary sm:text-caption" dir="ltr">
-          {CHART_DATA.map((item, index) => (
-            <span
-              key={item.month}
-              className="shrink-0 text-right"
-              style={{ width: `${DESKTOP_MONTH_LABEL_WIDTHS[index]}px` }}
-            >
-              {item.month}
-            </span>
-          ))}
-        </div>
-      </div>
+          {/* Desktop chart */}
+          <div className="mt-9 hidden flex-1 flex-col justify-between sm:flex">
+            <div className="relative h-[220px] shrink-0 lg:h-[246px]" dir="ltr">
+              <div className="pointer-events-none absolute inset-0 ml-[21px] flex flex-col justify-between">
+                {steps.map((step) => (
+                  <div key={step} className="relative border-t border-primary-50">
+                    <span className="absolute right-full top-0 w-[21px] -translate-y-1/2 text-left text-[11px] leading-[13px] font-normal text-text-primary [font-family:Inter,Arial,sans-serif]">{step}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="absolute inset-y-0 left-6 right-2 flex">
+                {items.map((item, index) => (
+                  <ChartMonth key={item.month} item={item} unit={unit}
+                    active={hoveredMonth === item.month}
+                    edge={index === 0 ? "start" : index === items.length - 1 ? "end" : undefined}
+                    onActivate={() => setHoveredMonth(item.month)} onDeactivate={() => setHoveredMonth(null)} />
+                ))}
+              </div>
+            </div>
+            <div className="mt-3 flex pl-6 pr-2 text-center text-caption [font-weight:325] text-text-primary" dir="ltr">
+              {items.map((item) => <span key={item.month} className="min-w-0 flex-1">{item.month}</span>)}
+            </div>
+          </div>
+        </>
+      )}
+      {items.length > 0 && items.every((item) => item.thisYear === 0 && item.lastYear === 0) && (
+        <p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto w-fit rounded-lg bg-surface px-3 py-2 text-small text-text-secondary">
+          در این بازه فروشی ثبت نشده است.
+        </p>
+      )}
     </div>
   );
 }

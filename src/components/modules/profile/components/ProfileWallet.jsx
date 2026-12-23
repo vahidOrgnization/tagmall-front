@@ -8,7 +8,6 @@ import ProfileWalletTypeContent from "./ProfileWalletTypeContent";
 import ProfileWalletAmountContent from "./ProfileWalletAmountContent";
 import { ProfilePhoneOtpContent } from "..";
 import { chargeWalletAmount } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 
 function ProfileWallet({ isOpen, setIsOpen, walletBalance = 0 }) {
@@ -42,13 +41,8 @@ function ProfileWallet({ isOpen, setIsOpen, walletBalance = 0 }) {
     if (selectedType === "increase") {
       // افزایش اعتبار - اتصال به API
       const payload = { amount };
-      const token = await getToken();
-
       setIsLoading(true);
-      const { chargeWalletRes, chargeWalletErr } = await chargeWalletAmount(
-        token,
-        payload,
-      );
+      const { chargeWalletRes, chargeWalletErr } = await chargeWalletAmount(payload);
       if (chargeWalletRes) {
         window.open(
           chargeWalletRes?.data?.payment_url,

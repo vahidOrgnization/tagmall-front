@@ -4,7 +4,6 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useFigmaDialog } from "./useFigmaDialog";
-import typography from "./FigmaTypography.module.css";
 
 /** Add-address states from Figma 177:4836. */
 export function FigmaAddressModal({
@@ -51,7 +50,7 @@ export function FigmaAddressModal({
         aria-modal="true"
         aria-labelledby="figma-address-title"
         dir="rtl"
-        className={`${typography.root} flex w-[460px] max-w-full flex-col gap-8 rounded-[28px] border border-border-default bg-white p-10 text-text-primary`}
+        className={`figma-typography flex w-[460px] max-w-full flex-col gap-8 rounded-[28px] border border-border-default bg-white p-10 text-text-primary`}
       >
         <div dir="ltr" className="flex h-8 items-center justify-between">
           <button

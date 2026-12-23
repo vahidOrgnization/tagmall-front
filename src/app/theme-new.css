@@ -93,6 +93,10 @@
   --color-figma-modal-border: #eaeaea;
   --color-figma-error: #ef4444;
   --color-figma-success-surface: #1089811a;
+  --color-figma-error-surface: #fee2e2;
+  --color-figma-info-surface: #dbeafe;
+  --color-figma-warning-surface: #fef3c7;
+  --color-figma-warning: #f59e0b;
 
   /* ------------------------------------------------------------------------
      6. Shadows
@@ -233,24 +237,16 @@
   );
 }
 
+@utility figma-typography {
+  font-family: var(--figma-font-family, YekanBakh), sans-serif;
+}
+
 .theme-new .seller-recent-orders-scroll {
   scrollbar-width: none;
 }
 
 .theme-new .seller-recent-orders-scroll::-webkit-scrollbar {
   display: none;
-}
-
-/* Mobile PWA layouts use the full device width; a desktop preview's thin
-   document scrollbar must not consume part of the 390px Figma viewport. */
-@media (max-width: 1023px) {
-  html:has(.theme-new) {
-    scrollbar-width: none;
-  }
-
-  html:has(.theme-new)::-webkit-scrollbar {
-    display: none;
-  }
 }
 
 /* Thin, draggable scrollbar for seller panel scroll regions. */
@@ -311,6 +307,13 @@
    Group A: Overrides for tokens that already exist in globals.css.
    Active ONLY on elements with `theme-new` (seller panel) or `lg:theme-new`.
    ========================================================================== */
+/* Opt-in static Yekan Bakh UI faces for seller screens and their portals. */
+@utility yekan-bakh-ui {
+  --font-dana: YekanBakhUI;
+  --font-iransans: YekanBakhUI;
+  --figma-font-family: YekanBakhUI;
+}
+
 @utility theme-new {
   /* Marker property: Tailwind rejects an empty @utility. Keep it. */
   --theme-new: 1;
@@ -345,4 +348,12 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-2xl: 24px;
+}
+
+@layer base {
+  @media (max-width: 480px) {
+    [data-seller-credentials] input {
+      @apply [font-size:var(--text-body)]!;
+    }
+  }
 }

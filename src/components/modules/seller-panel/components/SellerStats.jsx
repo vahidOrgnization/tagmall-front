@@ -11,11 +11,8 @@ const STATS_DATA = [
   {
     id: "total-sales",
     title: "کل فروش (ماه)",
-    value: "۴۸,۵۰۰,۰۰۰",
+    key: "monthly_sales",
     unit: "تومان",
-    desktopValue: "۴۸,۵۰۰,۰۰۰ تومان",
-    change: "+۱۸.۵%",
-    mobileChange: "۱۸.۵٪+",
     icon: CoinFrontSwapIcon,
     iconSize: 24,
     iconColor: "text-primary",
@@ -25,9 +22,8 @@ const STATS_DATA = [
   {
     id: "orders-count",
     title: "تعداد سفارشات",
-    value: "۳۴ سفارش",
-    change: "+۱۲%",
-    mobileChange: "۱۲٪+",
+    key: "orders_count",
+    unit: "سفارش",
     icon: BasketShoppingIcon,
     iconSize: 20,
     mobileIconSize: 20,
@@ -38,9 +34,8 @@ const STATS_DATA = [
   {
     id: "active-products",
     title: "محصولات فعال",
-    value: "۴۸ کالا",
-    change: "+۱۲%",
-    mobileChange: "۱۲٪+",
+    key: "active_products",
+    unit: "کالا",
     icon: BarcodeReadIcon,
     iconSize: 24,
     mobileIconSize: 20,
@@ -51,9 +46,8 @@ const STATS_DATA = [
   {
     id: "daily-views",
     title: "بازدید امروز",
-    value: "۱,۲۴۰ بار",
-    change: "+۴.۲%",
-    mobileChange: "۴.۲٪+",
+    key: "today_views",
+    unit: "بار",
     icon: CursorClickIcon,
     iconSize: 24,
     mobileIconSize: 24,
@@ -94,7 +88,54 @@ const FINANCIAL_STATS = [
   },
 ];
 
-function SellerStats({ variant = "default" }) {
+function finiteNumber(value) {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function dashboardStat(item, stats) {
+  const data = stats?.[item.key];
+  const isSales = item.key === "monthly_sales";
+  const raw = finiteNumber(isSales ? data?.amount : data?.value);
+  const value = raw === null || (isSales && data?.currency !== "IRR")
+    ? null
+    : isSales ? raw / 10 : raw;
+  const number = value === null ? "—" : value.toLocaleString("fa-IR");
+  const change = data?.comparison_available === false ? null : finiteNumber(data?.change_percent);
+  const percent = change === null ? "—" : Math.abs(change).toLocaleString("fa-IR").replace("٫", ".");
+  return {
+    ...item,
+    value: isSales || value === null ? number : `${number} ${item.unit}`,
+    desktopValue: value === null ? number : `${number} ${item.unit}`,
+    unit: value === null ? "" : item.unit,
+    change,
+    percent,
+  };
+}
+
+function StatChange({ item, mobile = false, large = false }) {
+  const color = item.change === null || item.change === 0
+    ? "text-text-secondary"
+    : item.change < 0 ? "text-error" : "text-success-strong";
+  const sign = item.change === null || item.change === 0 ? "" : item.change < 0 ? "−" : "+";
+  return (
+    <span
+      dir="ltr"
+      className={`inline-flex items-center gap-1 ${large ? "text-small" : "text-caption"} [font-weight:325] ${color}`}
+    >
+      <span>{item.change === null ? item.percent : `${sign}${item.percent}${mobile ? "٪" : "%"}`}</span>
+      {mobile && item.change !== null && item.change !== 0 && (
+        <span className="sr-only">{item.change < 0 ? "کاهش" : "افزایش"}</span>
+      )}
+      {mobile && item.change !== null && item.change !== 0 && (
+        <span aria-hidden="true">{item.change < 0 ? "↓" : "↑"}</span>
+      )}
+    </span>
+  );
+}
+
+function SellerStats({ variant = "default", stats }) {
   if (variant === "wallet") {
     const metrics = [
       {
@@ -156,7 +197,7 @@ function SellerStats({ variant = "default" }) {
               className="flex h-[126px] min-w-0 flex-col gap-3 rounded-xl bg-surface p-5"
             >
               <div className="flex h-10 items-center justify-between gap-2">
-                <h2 className="text-caption text-text-muted">{item.title}</h2>
+                <h2 className="text-caption [font-weight:325] text-text-muted">{item.title}</h2>
                 <span
                   className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${item.color}`}
                 >
@@ -164,10 +205,10 @@ function SellerStats({ variant = "default" }) {
                 </span>
               </div>
               <div className="flex items-baseline justify-between gap-1 whitespace-nowrap">
-                <p className="text-h4 font-bold leading-[34px]">{item.value}</p>
+                <p className="text-h4 [font-weight:600] leading-[34px]">{item.value}</p>
                 <span
                   dir={item.change === "پلکانی" ? "rtl" : "ltr"}
-                  className={`text-caption ${item.change === "پلکانی" ? "text-text-secondary" : "font-bold text-success-strong"}`}
+                  className={`text-caption [font-weight:600] ${item.change === "پلکانی" ? "text-text-secondary" : "text-success-strong"}`}
                 >
                   {item.change}
                 </span>
@@ -178,10 +219,8 @@ function SellerStats({ variant = "default" }) {
       </section>
     );
   }
-  const salesItem = STATS_DATA[0];
-  const ordersItem = STATS_DATA[1];
-  const productsItem = STATS_DATA[2];
-  const viewsItem = STATS_DATA[3];
+  const items = STATS_DATA.map((item) => dashboardStat(item, stats));
+  const [salesItem, ordersItem, productsItem, viewsItem] = items;
 
   const SalesIcon = salesItem.icon;
   const OrdersIcon = ordersItem.icon;
@@ -218,15 +257,7 @@ function SellerStats({ variant = "default" }) {
 
           {/* Bottom row: Growth badge (Arrow on right side of number in Figma) */}
           <div className="flex items-center justify-start">
-            <div
-              className="inline-flex items-center gap-1 text-[14px] leading-[22px] [font-weight:325] text-success-strong"
-              dir="ltr"
-            >
-              <span>{salesItem.mobileChange}</span>
-              <span aria-hidden="true" className="text-small [font-weight:325] leading-none">
-                ↑
-              </span>
-            </div>
+            <StatChange item={salesItem} mobile large />
           </div>
         </div>
 
@@ -248,15 +279,7 @@ function SellerStats({ variant = "default" }) {
               {ordersItem.value}
             </div>
             <div className="flex items-center justify-start">
-              <div
-                className="inline-flex items-center gap-1 text-[12px] leading-[18px] [font-weight:325] text-success-strong"
-                dir="ltr"
-              >
-                <span>{ordersItem.mobileChange}</span>
-                <span aria-hidden="true" className="text-small [font-weight:325] leading-none">
-                  ↑
-                </span>
-              </div>
+              <StatChange item={ordersItem} mobile />
             </div>
           </div>
 
@@ -276,15 +299,7 @@ function SellerStats({ variant = "default" }) {
               {productsItem.value}
             </div>
             <div className="flex items-center justify-start">
-              <div
-                className="inline-flex items-center gap-1 text-[12px] leading-[18px] [font-weight:325] text-success-strong"
-                dir="ltr"
-              >
-                <span>{productsItem.mobileChange}</span>
-                <span aria-hidden="true" className="text-small [font-weight:325] leading-none">
-                  ↑
-                </span>
-              </div>
+              <StatChange item={productsItem} mobile />
             </div>
           </div>
         </div>
@@ -307,21 +322,13 @@ function SellerStats({ variant = "default" }) {
             </div>
           </div>
 
-          <div
-            className="inline-flex items-center gap-1 text-[12px] leading-[18px] [font-weight:325] text-success-strong"
-            dir="ltr"
-          >
-            <span>{viewsItem.mobileChange}</span>
-            <span aria-hidden="true" className="text-small [font-weight:325] leading-none">
-              ↑
-            </span>
-          </div>
+          <StatChange item={viewsItem} mobile />
         </div>
       </div>
 
       {/* Desktop 4-Column Grid (Figma Node: 44:39024) */}
-      <div className="hidden lg:grid lg:grid-cols-4 gap-4">
-        {STATS_DATA.map((item) => {
+      <div className="hidden lg:grid lg:grid-cols-2 xl:grid-cols-4 gap-4">
+        {items.map((item) => {
           const Icon = item.icon;
 
           return (
@@ -346,12 +353,7 @@ function SellerStats({ variant = "default" }) {
                 <span className="text-h5 [font-weight:450] text-text-primary">
                   {item.desktopValue || item.value}
                 </span>
-                <span
-                  className="text-small leading-[22px] [font-weight:325] text-success-strong"
-                  dir="ltr"
-                >
-                  {item.change}
-                </span>
+                <StatChange item={item} large />
               </div>
             </div>
           );

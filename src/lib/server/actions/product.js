@@ -1,6 +1,7 @@
 "use server";
 
 import http from "@/app/api/axiosInstance";
+import { getBuyerAuthorizationHeaders } from "@/lib/server/buyerSession";
 
 /** Plain serializable error for Server → Client Component props */
 function toPlainError(err) {
@@ -45,7 +46,7 @@ export async function resolveVariant(bodyData) {
 }
 
 // Get product comments list
-export async function getProductComments(productId, token = null) {
+export async function getProductComments(productId) {
   try {
     const config = {
       url: "/comments",
@@ -56,11 +57,7 @@ export async function getProductComments(productId, token = null) {
       },
     };
 
-    if (token) {
-      config.headers = {
-        Authorization: `Bearer ${token}`,
-      };
-    }
+    config.headers = await getBuyerAuthorizationHeaders();
 
     const response = await http(config);
     return { commentsRes: response.data };
@@ -75,14 +72,12 @@ export async function getProductComments(productId, token = null) {
 }
 
 // Create new comment
-export async function createComment(token, bodyData) {
+export async function createComment(bodyData) {
   try {
     const response = await http({
       url: "/comments",
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
       data: bodyData,
     });
     return { createCommentRes: response.data };
@@ -94,14 +89,12 @@ export async function createComment(token, bodyData) {
 }
 
 // Update existing comment
-export async function updateComment(token, commentId, bodyData) {
+export async function updateComment(commentId, bodyData) {
   try {
     const response = await http({
       url: `/comments/${commentId}`,
       method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
       data: bodyData,
     });
     return { updateCommentRes: response.data };
@@ -113,14 +106,12 @@ export async function updateComment(token, commentId, bodyData) {
 }
 
 // Delete comment
-export async function deleteComment(token, commentId) {
+export async function deleteComment(commentId) {
   try {
     const response = await http({
       url: `/comments/${commentId}`,
       method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { deleteCommentRes: response.data };
   } catch (err) {
@@ -131,14 +122,12 @@ export async function deleteComment(token, commentId) {
 }
 
 // Toggle comment like/unlike
-export async function toggleCommentLike(token, commentId) {
+export async function toggleCommentLike(commentId) {
   try {
     const response = await http({
       url: `/comments/${commentId}/like`,
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: await getBuyerAuthorizationHeaders(),
     });
     return { likeRes: response.data };
   } catch (err) {

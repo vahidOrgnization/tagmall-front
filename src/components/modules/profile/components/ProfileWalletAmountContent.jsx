@@ -78,13 +78,11 @@ function ProfileWalletAmountContent({
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "profile-wallet-amount-error" : undefined}
               type="text"
-              width="100%"
               size="medium"
               value={amount}
               onChange={handleChange}
               disabled={isLoading}
-              className="w-full"
-              style={{ fontSize: "inherit", lineHeight: "inherit" }}
+              className="w-full [font-size:inherit] [line-height:inherit]"
               controlClassName={`h-[50px] rounded-lg bg-gray-200! px-2! focus-within:border-primary ${isLoading ? "opacity-40" : ""} ${error ? "border-2 border-error-medium" : "border-0!"}`}
               inputClassName="text-center text-gray-600!"
               placeholder="مبلغ"

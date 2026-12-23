@@ -5,7 +5,6 @@ import { HintIcon } from "@/icons";
 import { isValidIranianMobile } from "@/lib/client/validations";
 import { useState } from "react";
 import { sendMobileOtp } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
@@ -28,8 +27,7 @@ function ProfilePhoneContent({ phone, setReceivedOtp, setPhone, onNext }) {
     }
 
     setIsLoading(true);
-    const token = await getToken();
-    const { sendMobileOtpRes, sendMobileOtpErr } = await sendMobileOtp(token, {
+    const { sendMobileOtpRes, sendMobileOtpErr } = await sendMobileOtp({
       mobile: phone,
     });
 

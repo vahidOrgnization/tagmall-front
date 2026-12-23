@@ -30,7 +30,7 @@ import usePublicStore from "@/app/store/publicStore";
 import { createConversation } from "@/lib/server/actions/support";
 import { buildSellerConversation } from "@/lib/client/conversation";
 import { addCartItem, getCart } from "@/lib/server/actions/cart";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import SellerReviewsContent from "../../seller-reviews/components/SellerReviewsContent";
 import { mockSellerReviewsData } from "@/lib/client/mockReviewsData";
@@ -227,9 +227,7 @@ export default function ProductMain({ product }) {
   };
 
   const handleConversation = async () => {
-    const token = await getToken();
-
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       setLoginOpen(true);
       return;
     }
@@ -240,7 +238,7 @@ export default function ProductMain({ product }) {
     };
 
     const { createConversationRes, createConversationErr } =
-      await createConversation(token, bodyData);
+      await createConversation(bodyData);
 
     if (createConversationRes) {
       const conversationId = createConversationRes.data?.id;
@@ -291,8 +289,7 @@ export default function ProductMain({ product }) {
       return;
     }
 
-    const token = await getToken();
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       setLoginOpen(true);
       return;
     }
@@ -305,18 +302,14 @@ export default function ProductMain({ product }) {
       delivery_type: deliveryMethod,
     };
 
-    const { addCartItemRes, addCartItemErr } = await addCartItem(
-      token,
-      bodyData,
-    );
+    const { addCartItemRes, addCartItemErr } = await addCartItem(bodyData);
 
     if (addCartItemRes) {
       toast.success("محصول به سبد خرید اضافه شد");
 
       // Update cart items number
-      const token = await getToken();
-      if (token) {
-        const { cartRes } = await getCart(token);
+      if (await hasBuyerSession()) {
+        const { cartRes } = await getCart();
         if (cartRes?.summary) {
           setCartItemsCount(cartRes.summary.items_count || 0);
         }
@@ -663,12 +656,20 @@ export default function ProductMain({ product }) {
                                         </div>
                                       </div>
                                       {isColorAttribute && item.meta?.hex && (
-                                        <div
-                                          className="w-5 h-5 rounded-full border-2 border-gray-200 ml-2"
-                                          style={{
-                                            backgroundColor: item.meta.hex,
-                                          }}
-                                        />
+                                        <span className="ml-2 flex size-5 items-center justify-center rounded-full border-2 border-gray-200">
+                                          <svg
+                                            className="size-full"
+                                            viewBox="0 0 16 16"
+                                            aria-hidden="true"
+                                          >
+                                            <circle
+                                              cx="8"
+                                              cy="8"
+                                              r="8"
+                                              fill={item.meta.hex}
+                                            />
+                                          </svg>
+                                        </span>
                                       )}
                                     </button>
                                     {index < attribute.items.length - 1 &&
@@ -770,12 +771,20 @@ export default function ProductMain({ product }) {
                                           </div>
                                         </div>
                                         {isColorAttribute && item.meta?.hex && (
-                                          <div
-                                            className="w-5 h-5 border border-gray-400 rounded-full"
-                                            style={{
-                                              backgroundColor: item.meta.hex,
-                                            }}
-                                          />
+                                          <span className="flex size-5 items-center justify-center rounded-full border border-gray-400">
+                                            <svg
+                                              className="size-full"
+                                              viewBox="0 0 18 18"
+                                              aria-hidden="true"
+                                            >
+                                              <circle
+                                                cx="9"
+                                                cy="9"
+                                                r="9"
+                                                fill={item.meta.hex}
+                                              />
+                                            </svg>
+                                          </span>
                                         )}
                                       </button>
                                       {index < attribute.items.length - 1 &&

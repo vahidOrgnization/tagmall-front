@@ -9,13 +9,10 @@ const usePublicStore = create((set, get) => ({
     }),
   clearUserInfo: () => set({ userInfo: {} }),
 
-  // Token
-  token: "",
-  setAccessToken: (token) =>
-    set((state) => {
-      return { ...state, token: token };
-    }),
-  clearToken: () => set({ token: "" }),
+  // Non-sensitive session state
+  isAuthenticated: false,
+  setAuthenticated: (isAuthenticated) => set({ isAuthenticated }),
+  clearAuthentication: () => set({ isAuthenticated: false }),
 
   // Login box
   isLoginOpen: false,

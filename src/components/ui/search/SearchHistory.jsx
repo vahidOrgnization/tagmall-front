@@ -11,7 +11,6 @@ import {
   fetchSearchHistory,
   deleteSearchHistoryItem,
 } from "@/lib/server/actions/search";
-import { getToken } from "@/lib/server/cookies";
 import { v4 as uuidv4 } from "uuid";
 import SearchSkeleton from "../loading/search/SearchSkeleton";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
@@ -114,12 +113,8 @@ function SearchHistory() {
 
   const fetchHistory = async () => {
     setIsLoading(true);
-    const token = await getToken();
     const userSearchId = getUserSearchId();
-    const { searchHistoryRes, searchHistoryErr } = await fetchSearchHistory(
-      token,
-      userSearchId,
-    );
+    const { searchHistoryRes, searchHistoryErr } = await fetchSearchHistory(userSearchId);
     if (searchHistoryRes) {
       setHistoryItems(transformHistoryData(searchHistoryRes?.data));
     } else if (searchHistoryErr) {
@@ -214,7 +209,6 @@ function SearchHistory() {
   };
 
   const performDelete = async (snapshotForRecovery = null) => {
-    const token = await getToken();
     const userSearchId = getUserSearchId();
 
     const categoryIds = {};
@@ -247,7 +241,6 @@ function SearchHistory() {
 
     const { deleteSearchHistoryItemErr } = await deleteSearchHistoryItem(
       bodyData,
-      token,
       userSearchId,
     );
 

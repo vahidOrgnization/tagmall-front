@@ -1,5 +1,3 @@
-import { deleteTokenUserCookie, saveToken, saveUser } from "@/lib/server/cookies";
-
 export function parseAuthBoolean(value) {
   if (typeof value === "boolean") return value;
   if (value === 1 || value === 0) return value === 1;
@@ -30,31 +28,12 @@ export function getAuthErrorMessage(error, fallback) {
   return typeof message === "string" && message.trim() ? message : fallback;
 }
 
-export async function persistAuthSession({ authData, setAccessToken, setUserInfo }) {
-  const token = authData?.token;
+export function persistAuthSession({ authData, setAuthenticated, setUserInfo }) {
   const user =
     authData?.user && typeof authData.user === "object" && !Array.isArray(authData.user)
       ? authData.user
       : {};
 
-  if (typeof token !== "string" || !token.trim()) {
-    throw new Error("پاسخ ورود از سرور کامل نیست.");
-  }
-
-  try {
-    await saveUser(JSON.stringify(user));
-    await saveToken(token);
-  } catch (error) {
-    try {
-      await deleteTokenUserCookie();
-    } catch (cleanupError) {
-      if (process.env.NODE_ENV === "development") {
-        console.error("Failed to clear partially saved authentication cookies:", cleanupError);
-      }
-    }
-    throw error;
-  }
-
-  setAccessToken(token);
+  setAuthenticated(true);
   setUserInfo(user);
 }

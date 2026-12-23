@@ -1,3 +1,20 @@
+import { toEnglishNumber } from "@/lib/client/utils";
+
+function normalizeCampaignSearch(value) {
+  return toEnglishNumber(value)
+    .normalize("NFKC")
+    .replace(/[٠-٩]/g, (digit) => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\s\u200c\u200d\-–—]/g, "")
+    .toLowerCase();
+}
+
+export function matchesCampaignProduct(product, query) {
+  const term = normalizeCampaignSearch(query.trim());
+  return !term || normalizeCampaignSearch(`${product.name} PRD-${product.id}`).includes(term);
+}
+
 export const CAMPAIGN_PRODUCTS = [
   {
     id: "1024",

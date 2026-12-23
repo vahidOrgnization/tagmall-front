@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useFigmaDialog } from "./useFigmaDialog";
-import typography from "./FigmaTypography.module.css";
 
 /** Phone and email add flows from Figma 177:4878 and 177:4928. */
 export function FigmaContactModal({
@@ -119,7 +118,7 @@ export function FigmaContactModal({
         aria-modal="true"
         aria-labelledby="figma-contact-title"
         dir="rtl"
-        className={`${typography.root} flex w-[460px] max-w-full flex-col gap-8 rounded-[28px] border border-border-default bg-white p-10 text-text-primary`}
+        className={`figma-typography flex w-[460px] max-w-full flex-col gap-8 rounded-[28px] border border-border-default bg-white p-10 text-text-primary`}
       >
         <div dir="ltr" className="flex h-8 w-full items-center justify-between gap-2">
           <button
@@ -146,7 +145,7 @@ export function FigmaContactModal({
               onChange={(event) => setValue(event.target.value)}
               placeholder={phone ? "شماره تماس" : "پست الکترونیک"}
               aria-label={phone ? "شماره تماس" : "پست الکترونیک"}
-              className={`${typography.input16} h-[57px] w-full rounded-[8px] border border-border-default bg-white pl-2 pr-[18px] text-center leading-[26px] text-text-primary outline-none placeholder:text-text-disabled`}
+              className={`text-base leading-normal h-[57px] w-full rounded-[8px] border border-border-default bg-white pl-2 pr-[18px] text-center leading-[26px] text-text-primary outline-none placeholder:text-text-disabled`}
             />
             {phone && (
               <div className="flex h-[22px] items-center gap-2 text-sm leading-[22px] text-text-secondary">
@@ -206,7 +205,7 @@ export function FigmaContactModal({
                     updateDigits(next);
                     digitRefs.current[Math.min(chars.length, 4)]?.focus();
                   }}
-                  className={`${typography.input18} w-[60px] ${index === 3 ? "h-[61.714px]" : "h-[60px]"} rounded-[16px] border bg-transparent text-center text-lg outline-none ${index === focusedDigit ? "border-primary" : "border-border-default"}`}
+                  className={`text-lg w-[60px] ${index === 3 ? "h-[61.714px]" : "h-[60px]"} rounded-[16px] border bg-transparent text-center text-lg outline-none ${index === focusedDigit ? "border-primary" : "border-border-default"}`}
                 />
               ))}
             </div>

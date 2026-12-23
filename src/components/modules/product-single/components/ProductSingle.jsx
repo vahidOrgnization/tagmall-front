@@ -19,7 +19,7 @@ import { ShoppingBagIcon } from "@/icons";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { getCart } from "@/lib/server/actions/cart";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 
 function ProductSingle({ product, productError, comments, commentsError }) {
   const router = useRouter();
@@ -40,10 +40,9 @@ function ProductSingle({ product, productError, comments, commentsError }) {
   // Fetch cart count on mount
   useEffect(() => {
     const fetchCartCount = async () => {
-      const token = await getToken();
-      if (!token) return;
+      if (!(await hasBuyerSession())) return;
 
-      const { cartRes } = await getCart(token);
+      const { cartRes } = await getCart();
       if (cartRes?.summary) {
         setCartItemsCount(cartRes.summary.items_count || 0);
       }

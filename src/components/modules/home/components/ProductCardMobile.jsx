@@ -17,6 +17,9 @@ export function ProductCardSellerHeader({
   isListMode = false,
   setIsReviewsModalOpen,
 }) {
+  const seller = product.seller ?? {};
+  const sellerName = seller.storeName || seller.name || "فروشگاه";
+
   return (
     <div className="w-full text-start flex items-center justify-between gap-2 pb-1.5 px-1 rounded-lg hover:opacity-80 focus:outline-none">
       <div
@@ -26,11 +29,10 @@ export function ProductCardSellerHeader({
         <div className="w-[50px] h-[50px] relative shrink-0 rounded-lg overflow-hidden bg-white">
           <Image
             src={
-              product.seller.profileImage ||
-              "/assets/images/fallback/no-photo.jpg"
+              seller.profileImage || "/assets/images/fallback/no-photo.jpg"
             }
             fill
-            alt={product.seller.storeName || product.seller.name}
+            alt={sellerName}
             className="object-cover"
           />
         </div>
@@ -45,7 +47,7 @@ export function ProductCardSellerHeader({
           onTouchEnd={onSellerMouseUp}
           onTouchCancel={onSellerMouseUp}
         >
-          {product.seller.storeName || product.seller.name}
+          {sellerName}
         </span>
         <VerifyIcon
           size={20}
@@ -57,11 +59,11 @@ export function ProductCardSellerHeader({
         onClick={() => setIsReviewsModalOpen?.(true)}
         className="flex items-center gap-1 shrink-0 text-gray-600"
       >
-        <span>(آرا {product.seller.totalReviews || 1000})</span>
+        <span>(آرا {seller.totalReviews || 1000})</span>
         <div className="flex items-center gap-1">
           <StarIcon className="w-[10px] h-[10px] text-yellow-500 mb-1" />
           <span className="text-gray-600">
-            {product.seller.rating || 0}/۵
+            {seller.rating || 0}/۵
           </span>
         </div>
       </div>
@@ -86,6 +88,7 @@ function ProductCardMobile({
     ? (product.orderHistory?.statusLabel ?? "آماده تحویل")
     : null;
   const openReceiptDrawer = usePublicStore((s) => s.openReceiptDrawer);
+  const seller = product.seller ?? {};
 
   // Drag handling برای جلوگیری از باز شدن لینک هنگام drag
   // از pointerDown/Move روی wrapper بیرونی استفاده می‌کنیم تا
@@ -120,7 +123,7 @@ function ProductCardMobile({
     e.preventDefault();
     e.stopPropagation();
     openReceiptDrawer(
-      buildReceiptDataFromStore({ seller: product.seller }, [product]),
+      buildReceiptDataFromStore({ seller }, [product]),
     );
   };
 

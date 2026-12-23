@@ -22,7 +22,9 @@ export default function RootLayout({ children }) {
       <body className="antialiased">
         {children}
         <AppShells />
-        <Script src="/sw-register.js" strategy="afterInteractive" />
+        {process.env.NODE_ENV === "production" && (
+          <Script src="/sw-register.js" strategy="afterInteractive" />
+        )}
         <Toaster
           position="top-center"
           reverseOrder={false}

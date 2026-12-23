@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "public/**",
     ".cursor/**",
+    ".perfection/**",
+    ".playwright-cli/**",
+    ".venv-perfection/**",
   ]),
 ]);
 

@@ -34,7 +34,7 @@ function LoginOtp({
   const lastSubmittedOtp = useRef("");
 
   const setUserInfo = usePublicStore((state) => state.setUserInfo);
-  const setAccessToken = usePublicStore((state) => state.setAccessToken);
+  const setAuthenticated = usePublicStore((state) => state.setAuthenticated);
   const setLoginOpen = usePublicStore((state) => state.setLoginOpen);
 
   useEffect(() => {
@@ -110,7 +110,7 @@ function LoginOtp({
 
       await persistAuthSession({
         authData: registerRes.data,
-        setAccessToken,
+        setAuthenticated,
         setUserInfo,
       });
       toast.success("ورود با موفقیت انجام شد");
@@ -129,7 +129,7 @@ function LoginOtp({
     onSuccess,
     otp,
     phoneNumber,
-    setAccessToken,
+    setAuthenticated,
     setEnteredOtp,
     setLoginOpen,
     setUserInfo,

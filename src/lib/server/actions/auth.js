@@ -1,6 +1,7 @@
 "use server";
 
 import http from "@/app/api/axiosInstance";
+import { saveBuyerSession } from "@/lib/server/buyerSession";
 
 function serializeAuthError(error) {
   const serialized = {
@@ -29,6 +30,24 @@ function logAuthError(message, error) {
   }
 }
 
+function stripAuthSecrets(value) {
+  if (Array.isArray(value)) return value.map(stripAuthSecrets);
+  if (!value || typeof value !== "object") return value;
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => {
+        const normalizedKey = key.toLowerCase();
+        return (
+          !normalizedKey.startsWith("otp") &&
+          !normalizedKey.includes("token") &&
+          normalizedKey !== "authorization"
+        );
+      })
+      .map(([key, nestedValue]) => [key, stripAuthSecrets(nestedValue)]),
+  );
+}
+
 export async function sendOtp(bodyData) {
   try {
     const response = await http({
@@ -36,18 +55,7 @@ export async function sendOtp(bodyData) {
       method: "POST",
       data: bodyData,
     });
-    const responseData = response.data;
-    const safeResponseData = { ...responseData };
-    delete safeResponseData.otp;
-    const otpPayload = safeResponseData.data;
-
-    if (otpPayload && typeof otpPayload === "object") {
-      const safeOtpPayload = { ...otpPayload };
-      delete safeOtpPayload.otp;
-      safeResponseData.data = safeOtpPayload;
-    }
-
-    return { sendOtpRes: safeResponseData };
+    return { sendOtpRes: stripAuthSecrets(response.data) };
   } catch (err) {
     logAuthError("Error sending OTP:", err);
     return { sendOtpErr: serializeAuthError(err) };
@@ -61,7 +69,7 @@ export async function checkAuthValidation(bodyData) {
       method: "POST",
       data: bodyData,
     });
-    return { checkRes: response.data };
+    return { checkRes: stripAuthSecrets(response.data) };
   } catch (err) {
     logAuthError("Error checking OTP:", err);
     return { checkErr: serializeAuthError(err) };
@@ -75,7 +83,20 @@ export async function registerUser(bodyData) {
       method: "POST",
       data: bodyData,
     });
-    return { registerRes: response.data };
+    const authData = response.data?.data;
+    const token = authData?.token;
+
+    if (typeof token !== "string" || !token.trim()) {
+      return { registerErr: { name: "Error", message: "پاسخ ورود از سرور کامل نیست." } };
+    }
+
+    const user =
+      authData.user && typeof authData.user === "object" && !Array.isArray(authData.user)
+        ? authData.user
+        : {};
+    await saveBuyerSession(token, user);
+
+    return { registerRes: stripAuthSecrets(response.data) };
   } catch (err) {
     logAuthError("Error registering user:", err);
     return { registerErr: serializeAuthError(err) };

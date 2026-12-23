@@ -20,7 +20,6 @@ import {
   pushConversationHistory,
 } from "@/lib/client/conversation";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
-import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import usePublicStore from "@/app/store/publicStore";
 
@@ -137,14 +136,10 @@ function SupportChats({ conversations, isMobile = false }) {
     }
 
     setIsDeleting(true);
-    const token = await getToken();
     const payload = {
       ids: pendingDeletes,
     };
-    const { deleteConversationsErr } = await deleteConversations(
-      token,
-      payload,
-    );
+    const { deleteConversationsErr } = await deleteConversations(payload);
 
     if (deleteConversationsErr) {
       toast.error("خطا در حذف گفت‌و‌گوها");

@@ -11,7 +11,6 @@ import {
 import { useEffect, useState } from "react";
 
 import ResponsiveModal from "@/components/ui/responsive-modal";
-import { getToken } from "@/lib/server/cookies";
 import { getOrderById, getUserOrders } from "@/lib/server/actions/cart";
 import toast from "react-hot-toast";
 import { formatRelativeTime } from "@/lib/client/utils";
@@ -26,8 +25,7 @@ function OrderItems({ isMobile = false, orderId }) {
 
   const fetch = async () => {
     setIsLoading(true);
-    const token = await getToken();
-    const { orderRes, orderErr } = await getOrderById(token, orderId);
+    const { orderRes, orderErr } = await getOrderById(orderId);
     if (orderRes) {
       setOrderData(orderRes.data);
     } else if (orderErr) {

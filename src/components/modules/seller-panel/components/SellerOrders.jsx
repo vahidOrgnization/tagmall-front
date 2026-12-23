@@ -1,126 +1,42 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import SellerHeader from "./SellerHeader";
+import SellerPageSkeleton from "./SellerPageSkeleton";
+import SellerSelectControl from "./SellerSelectControl";
+import SellerOrderConversation from "./SellerOrderConversation";
+import { ORDER_STATUS_STYLES } from "@/lib/client/sellerOrders";
+import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
+import useSellerOrders from "@/hooks/useSellerOrders";
 import { Input } from "@/components/ui/input";
-import { FigmaDropdown } from "@/components/ui/figma-inputs";
-import { EditIcon, MessagesTextIcon, SearchIcon } from "@/icons";
-
-const ORDERS = [
-  {
-    id: "DM-۴۸۱۹",
-    date: "۵ دقیقه پیش",
-    buyer: "سهراب سپهری",
-    items: "۳ کالا",
-    method: "پرداخت آنلاین",
-    promise: "۱ روز کاری",
-    status: "در انتظار تأیید",
-  },
-  {
-    id: "DM-۴۸۱۸",
-    date: "۱۵ دقیقه پیش",
-    buyer: "نیما یوشیج",
-    items: "۱ کالا",
-    method: "کارت به کارت",
-    promise: "کارت به کارت",
-    status: "ارسال شده",
-  },
-  {
-    id: "DM-۴۸۱۷",
-    date: "۲ ساعت پیش",
-    buyer: "سیمین بهبهانی",
-    items: "۵ کالا",
-    method: "کیف پول",
-    promise: "کیف پول",
-    status: "تحویل داده شده",
-  },
-  {
-    id: "DM-۴۸۱۶",
-    date: "دیروز",
-    buyer: "پروین اعتصامی",
-    items: "۲ کالا",
-    method: "پرداخت آنلاین",
-    promise: "پرداخت آنلاین",
-    status: "لغو شده",
-  },
-  {
-    id: "DM-۴۸۱۵",
-    date: "۲۸ مرداد ۱۴۰۵",
-    buyer: "جلال آل احمد",
-    items: "۴ کالا",
-    method: "پرداخت آنلاین",
-    promise: "پرداخت آنلاین",
-    status: "در حال پردازش",
-  },
-  {
-    id: "DM-۴۸۱۴",
-    date: "۲۷ مرداد ۱۴۰۵",
-    buyer: "فروغ فرخزاد",
-    items: "۱ کالا",
-    method: "پرداخت آنلاین",
-    promise: "پرداخت آنلاین",
-    status: "تحویل داده شده",
-  },
-  {
-    id: "DM-۴۸۱۳",
-    date: "۲۷ مرداد ۱۴۰۵",
-    buyer: "هوشنگ ابتهاج",
-    items: "۲ کالا",
-    method: "کارت به کارت",
-    promise: "کارت به کارت",
-    status: "در حال پردازش",
-  },
-  {
-    id: "DM-۴۸۱۲",
-    date: "۲۶ مرداد ۱۴۰۵",
-    buyer: "مهدی اخوان ثالث",
-    items: "۸ کالا",
-    method: "کیف پول",
-    promise: "کیف پول",
-    status: "ارسال شده",
-  },
-  {
-    id: "DM-۴۸۱۱",
-    date: "۲۵ مرداد ۱۴۰۵",
-    buyer: "احمد شاملو",
-    items: "۳ کالا",
-    method: "پرداخت آنلاین",
-    promise: "پرداخت آنلاین",
-    status: "تحویل داده شده",
-  },
-  {
-    id: "DM-۴۸۱۰",
-    date: "۲۴ مرداد ۱۴۰۵",
-    buyer: "شهریار تبریزی",
-    items: "۱ کالا",
-    method: "پرداخت آنلاین",
-    promise: "پرداخت آنلاین",
-    status: "لغو شده",
-  },
-];
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  EditIcon,
+  MessagesTextIcon,
+  SearchIcon,
+} from "@/icons";
 
 const ORDER_STATUSES = [
-  { label: "همه سفارشات", count: "۱۴۸" },
-  { label: "در انتظار تأیید", count: "۱۲" },
-  { label: "در حال پردازش", count: "۲۴" },
-  { label: "ارسال شده", count: "۸۵" },
-  { label: "تحویل داده شده", count: "۲۲" },
-  { label: "لغو شده", count: "۵" },
+  { label: "همه سفارشات", width: "lg:min-w-[156px]" },
+  { label: "در انتظار تأیید", value: "pending", width: "lg:min-w-[144px]" },
+  { label: "در حال پردازش", value: "processing", width: "lg:min-w-[155px]" },
+  { label: "ارسال شده", value: "shipped", width: "lg:min-w-[134px]" },
+  { label: "تحویل داده شده", value: "delivered", width: "lg:min-w-[163px]" },
+  { label: "لغو شده", value: "cancelled", width: "lg:min-w-[112px]" },
 ];
 
-const CITY_OPTIONS = ["تهران", "اصفهان", "مشهد", "شیراز"].map((city) => ({
-  label: city,
-  value: city,
-}));
-
-const STATUS_STYLES = {
-  "در انتظار تأیید": "bg-secondary-100 text-secondary",
-  "در حال پردازش": "bg-secondary-100 text-secondary",
-  "ارسال شده": "bg-primary-100 text-primary",
-  "تحویل داده شده": "bg-success-light text-success",
-  "لغو شده": "bg-error-light text-error",
-};
+const ORDER_SORTS = [
+  { value: "newest", label: "جدیدترین" },
+  { value: "oldest", label: "قدیمی‌ترین" },
+];
 
 const TABLE_COLUMNS = [
   "شماره سفارش",
@@ -134,38 +50,96 @@ const TABLE_COLUMNS = [
 ];
 
 const formatNumber = (value) => new Intl.NumberFormat("fa-IR").format(value);
+const MOBILE_PAGE_SIZE = 10;
+const DESKTOP_PAGE_SIZE = 10;
+
+function pageNumbers(current, total) {
+  const pages = total <= 5
+    ? Array.from({ length: total }, (_, index) => index + 1)
+    : current <= 3
+      ? [1, 2, 3, total]
+      : current >= total - 2
+        ? [1, total - 2, total - 1, total]
+        : [1, current - 1, current, current + 1, total];
+  return pages.flatMap((page, index) =>
+    index && page - pages[index - 1] > 1 ? ["…", page] : [page],
+  );
+}
+
+function OrderPagination({ current, total, onChange, mobile = false }) {
+  if (total <= 1) return null;
+  return (
+    <nav dir="ltr" aria-label="صفحه‌بندی سفارش‌ها" className="flex items-center justify-center gap-1">
+      {!mobile && <button type="button" disabled={current === 1} onClick={() => onChange(current - 1)}
+        className="h-8 rounded-md border border-border-default px-3 text-small text-text-primary disabled:opacity-50">
+        قبلی
+      </button>}
+      {pageNumbers(current, total).map((page) => page === "…" ? (
+        <span key={page} className="px-1 text-text-muted" aria-hidden="true">…</span>
+      ) : (
+        <button key={page} type="button" aria-current={current === page ? "page" : undefined}
+          onClick={() => onChange(page)}
+          className={`${mobile ? "size-12 text-caption" : "size-7 text-[13px] leading-5"} rounded-md ${current === page ? "bg-primary text-white lg:[font-weight:600]" : `${mobile ? "bg-surface" : "bg-surface-muted"} text-text-primary lg:[font-weight:325]`}`}>
+          {formatNumber(page)}
+        </button>
+      ))}
+      {!mobile && <button type="button" disabled={current === total} onClick={() => onChange(current + 1)}
+        className="h-8 rounded-md border border-border-default px-3 text-small text-text-primary disabled:opacity-50">
+        بعدی
+      </button>}
+    </nav>
+  );
+}
 
 function SellerOrders() {
+  const session = useSellerSession();
   const [activeStatus, setActiveStatus] = useState("همه سفارشات");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [originCity, setOriginCity] = useState("تهران");
-  const [destinationCity, setDestinationCity] = useState("تهران");
+  const [sort, setSort] = useState("newest");
+  const [conversationOrder, setConversationOrder] = useState(null);
+  const conversationTrigger = useRef(null);
+  const recent = useSellerOrders({ query, statusGroup: ORDER_STATUSES.find((status) => status.label === activeStatus)?.value,
+    sort, page, perPage: DESKTOP_PAGE_SIZE });
 
-  const visibleOrders = useMemo(() => {
-    const normalizedQuery = query.trim();
+  function openConversation(order, event) {
+    conversationTrigger.current = event.currentTarget;
+    setConversationOrder(order);
+  }
 
-    return ORDERS.filter((order) => {
-      const matchesStatus =
-        activeStatus === "همه سفارشات" || order.status === activeStatus;
-      const matchesQuery =
-        !normalizedQuery ||
-        order.id.includes(normalizedQuery) ||
-        order.buyer.includes(normalizedQuery);
+  const mobilePageCount = Math.max(1, Math.ceil(recent.total / MOBILE_PAGE_SIZE));
+  const mobilePage = Math.min(page, mobilePageCount);
+  const mobileOrders = recent.fetching ? [] : recent.orders;
+  const desktopPageCount = Math.max(1, Math.ceil(recent.total / DESKTOP_PAGE_SIZE));
+  const desktopPage = Math.min(page, desktopPageCount);
+  const desktopOrders = recent.fetching ? [] : recent.orders;
 
-      return matchesStatus && matchesQuery;
-    });
-  }, [activeStatus, query]);
+  const selectStatus = (status) => {
+    setActiveStatus(status);
+    setPage(1);
+  };
+
+  if (recent.loading) return <SellerPageSkeleton variant="orders" />;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1140px] flex-1 flex-col gap-6 px-4 pb-28 pt-5 sm:p-6 lg:p-10 lg:pb-10">
+    <div aria-busy={recent.loading} className="mx-auto flex w-full min-w-0 max-w-[1140px] flex-1 flex-col gap-4 px-4 pb-6 pt-5 sm:p-6 lg:gap-6 lg:p-10">
+      {recent.error && !recent.fetching && (
+        <p role="alert" className="text-small text-error">
+          {recent.error} {" "}
+          <button type="button" className="underline" onClick={recent.retry}>تلاش مجدد</button>
+        </p>
+      )}
       <div className="hidden lg:block">
         <SellerHeader />
       </div>
+      <header className="flex flex-col gap-1 lg:hidden">
+        <h1 className="text-[22px] leading-[30px] [font-weight:450] text-text-primary">سفارشات</h1>
+        <p className="text-mobile-caption text-text-muted">{session?.summary?.server_time?.jalali_formatted}</p>
+      </header>
 
       <section
         aria-label="وضعیت سفارش‌ها"
-        className="flex gap-2 overflow-x-auto pb-1 lg:justify-start"
+        className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:justify-start"
       >
         {ORDER_STATUSES.map((status) => {
           const isActive = activeStatus === status.label;
@@ -176,44 +150,154 @@ function SellerOrders() {
               type="button"
               dir="rtl"
               aria-pressed={isActive}
-              onClick={() => setActiveStatus(status.label)}
-              className={`inline-flex h-[43px] shrink-0 items-center gap-2 rounded-lg border px-4 text-small font-semibold transition-colors ${isActive ? "border-primary bg-primary text-white" : "border-border-default bg-surface text-text-primary hover:bg-surface-subtle"}`}
+              onClick={() => selectStatus(status.label)}
+              className={`inline-flex h-12 shrink-0 items-center justify-between gap-2 rounded-lg border px-3 text-mobile-body [font-weight:325] transition-colors lg:h-[43px] lg:justify-start lg:px-4 lg:text-small lg:[font-weight:600] ${status.width} ${isActive ? "border-primary bg-primary text-white" : "border-border-default bg-surface text-text-primary hover:bg-surface-subtle"}`}
             >
               {status.label}
               <span
-                className={`rounded-md px-1.5 py-0.5 text-caption ${isActive ? "bg-white/20 text-white" : "bg-surface-muted text-text-primary"}`}
+                className={`rounded-md px-1.5 py-0.5 text-[13px] leading-[20px] [font-weight:325] lg:text-[12px] lg:leading-[18px] lg:[font-weight:600] ${isActive ? "bg-white/20 text-white" : "bg-surface-muted text-text-primary"}`}
               >
-                {status.count}
+                {formatNumber(recent.counts[status.value || "all"] || 0)}
               </span>
             </button>
           );
         })}
       </section>
 
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
+        <section
+          aria-label="جستجو و فیلتر سفارش‌ها"
+          className="flex flex-col gap-3 rounded-2xl bg-surface p-4 lg:hidden"
+        >
+          <div className="flex items-center gap-2 text-small text-text-primary">
+            <Image src="/assets/icons/seller/order-search-title.svg" alt="" width={44} height={44} />
+            جستجوی سفارشات
+          </div>
+          <label
+            dir="rtl"
+            className="flex h-14 items-center gap-3 rounded-xl border border-border-default bg-surface-subtle px-3 text-text-muted"
+          >
+            <SearchIcon size={20} className="shrink-0" />
+            <Input
+              variant="plain"
+              aria-label="جستجو در شماره سفارش یا نام خریدار"
+              maxLength={100}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(1);
+              }}
+              placeholder="جستجو در تگ مال..."
+              containerClassName="min-w-0 flex-1"
+              className="h-10 w-full min-w-0 bg-transparent text-small text-text-primary placeholder:text-text-muted"
+            />
+          </label>
+          <div className="flex gap-2">
+            <div className="min-w-0 flex-1">
+              <SellerSelectControl label="مرتب‌سازی" prefix="مرتب‌سازی: " value={sort} options={ORDER_SORTS} compact
+                onChange={(value) => { setSort(value); setPage(1); }} />
+            </div>
+            <DropdownMenu dir="rtl">
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex h-11 w-[100px] items-center justify-center gap-2 rounded-xl bg-primary-50 px-3 text-small text-primary"
+                >
+                  <Image src="/assets/icons/seller/order-filters.svg" alt="" width={18} height={18} /> فیلترها
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent dir="rtl" align="start" collisionPadding={8} className="theme-new yekan-bakh-ui z-210 min-w-40 rounded-xl border border-border-default bg-surface p-1 text-text-primary">
+                <DropdownMenuRadioGroup value={activeStatus} onValueChange={selectStatus}>
+                  {ORDER_STATUSES.map((status) => (
+                    <DropdownMenuRadioItem key={status.label} value={status.label} className="min-h-9 whitespace-nowrap rounded-lg text-small [font-weight:325]">
+                      {status.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </section>
+
+        <section aria-label="فهرست سفارش‌ها" aria-busy={recent.fetching} className="flex flex-col gap-2 md:mx-auto md:w-full md:max-w-2xl lg:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-body [font-weight:450] text-text-primary">{activeStatus}</h2>
+            {!recent.fetching && <span className="text-caption text-text-muted">
+              نمایش{" "}
+              {formatNumber(recent.total ? (mobilePage - 1) * MOBILE_PAGE_SIZE + 1 : 0)} تا{" "}
+              {formatNumber(Math.min(mobilePage * MOBILE_PAGE_SIZE, recent.total))} از{" "}
+              {formatNumber(recent.total)} مورد
+            </span>}
+          </div>
+          {mobileOrders.map((order) => (
+            <article
+              key={order.number || order.id}
+              className="flex flex-col gap-2 rounded-2xl bg-surface p-3 text-text-primary"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Link
+                  href={`/seller/orders/${encodeURIComponent(order.id)}`}
+                  dir="ltr"
+                  className="text-base leading-[24px] [font-weight:450] text-primary hover:underline"
+                >
+                  {order.number || order.id}
+                </Link>
+                <span
+                  className={`rounded-[8px] px-2 py-1 text-small leading-[24px] [font-weight:325] ${(ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES[order.statusGroup] || "bg-surface-muted text-text-secondary")}`}
+                >
+                  {order.status}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2 text-small leading-[24px] [font-weight:325]">
+                <span>{order.buyer}</span>
+                <span>{order.items}</span>
+              </div>
+              <p className="text-small leading-[24px] [font-weight:325] text-text-muted">
+                تاریخ ثبت: <span className="text-text-secondary">{order.date}</span>
+              </p>
+              <dl className="grid min-h-16 grid-cols-2 gap-2 rounded-lg bg-surface-muted px-3 py-2 text-small leading-[24px] [font-weight:325]">
+                <div className="flex flex-col">
+                  <dt className="text-[13px] leading-[20px] [font-weight:325] text-text-muted">روش تحویل</dt>
+                  <dd>{order.method}</dd>
+                </div>
+                <div className="flex flex-col">
+                  <dt className="text-[13px] leading-[20px] [font-weight:325] text-text-muted">تعهد ارسال / تحویل</dt>
+                  <dd>{order.promise}</dd>
+                </div>
+              </dl>
+              <div className="grid grid-cols-2 gap-2 text-small">
+                <Link
+                  href={`/seller/orders/${encodeURIComponent(order.id)}`}
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary-50 text-primary"
+                >
+                  <EditIcon size={20} /> ویرایش
+                </Link>
+                <button
+                  type="button" onClick={(event) => openConversation(order, event)}
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl border border-border-default text-text-secondary"
+                >
+                  <MessagesTextIcon size={20} /> پیام‌ها
+                </button>
+              </div>
+            </article>
+          ))}
+          {!mobileOrders.length && (
+            <p role="status" className="rounded-2xl bg-surface p-4 text-small text-text-muted">
+              {recent.fetching ? "در حال دریافت سفارش‌های اخیر…" : recent.error ? "دریافت سفارش‌ها انجام نشد." : "سفارشی یافت نشد."}
+            </p>
+          )}
+          <OrderPagination current={mobilePage} total={mobilePageCount} onChange={setPage} mobile />
+        </section>
+
         <section
           aria-label="جستجو و فیلتر سفارش‌ها"
           dir="ltr"
-          className="mx-auto flex w-full flex-col gap-3 rounded-xl bg-surface p-4 lg:h-[72px] lg:max-w-[1060px] lg:flex-row lg:items-center lg:gap-3 lg:rounded-2xl lg:bg-surface lg:p-4"
+          className="mx-auto hidden h-[72px] w-full max-w-[1060px] flex-row items-center gap-3 rounded-2xl bg-surface p-4 lg:flex"
         >
-          {[
-            { label: "شهر مبدأ", value: originCity, onChange: setOriginCity },
-            {
-              label: "شهر مقصد",
-              value: destinationCity,
-              onChange: setDestinationCity,
-            },
-          ].map((filter) => (
-            <FigmaDropdown
-              key={filter.label}
-              aria-label={filter.label}
-              size="small"
-              className="w-full min-w-0 lg:w-[280px] lg:flex-[1_1_280px]"
-              value={filter.value}
-              onChange={filter.onChange}
-              options={CITY_OPTIONS}
-            />
-          ))}
+          <div className="w-44 shrink-0" dir="rtl">
+            <SellerSelectControl label="مرتب‌سازی" prefix="مرتب‌سازی: " value={sort} options={ORDER_SORTS} compact
+              onChange={(value) => { setSort(value); setPage(1); }} />
+          </div>
           <label
             dir="rtl"
             className="flex h-10 min-w-0 flex-1 items-center gap-3 rounded-xl bg-surface-muted px-4 text-text-muted lg:flex-[1_1_444px]"
@@ -222,8 +306,12 @@ function SellerOrders() {
             <Input
               variant="plain"
               aria-label="جستجو در شماره سفارش یا نام خریدار"
+              maxLength={100}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(1);
+              }}
               placeholder="جستجو در شماره سفارش، نام خریدار"
               containerClassName="min-w-0 flex-1"
               className="h-10 w-full min-w-0 bg-transparent text-small text-text-primary placeholder:text-text-muted"
@@ -233,33 +321,38 @@ function SellerOrders() {
 
         <section
           aria-label="فهرست سفارش‌ها"
-          className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-card lg:h-[700px] lg:rounded-card lg:border-0 lg:p-6 lg:shadow-none"
+          aria-busy={recent.fetching}
+          className="hidden min-w-0 lg:block lg:rounded-card lg:bg-surface lg:p-6"
         >
-          <div className="overflow-x-auto">
+          <div className="mb-4 flex items-center justify-between text-[16px] leading-[26px] [font-weight:325] text-text-primary">
+            <h2>سفارشات</h2>
+            {!recent.fetching && <span className="text-[14px] leading-[22px] [font-weight:325] text-text-muted">
+              {formatNumber(recent.total)} سفارش
+            </span>}
+          </div>
+          <div role="region" aria-label="جدول سفارش‌ها" tabIndex={0}
+            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-primary">
             <div className="min-w-[940px]">
-              <div className="grid h-11 grid-cols-[140px_110px_100px_100px_110px_125px_108px_100px] items-center justify-between rounded-xl bg-surface-muted px-4 text-caption font-semibold text-text-muted lg:rounded-lg lg:text-[13px] lg:leading-5">
+              <div className="grid h-11 grid-cols-[140fr_128fr_109fr_125fr_140fr_129fr_109fr_100fr] items-center rounded-xl bg-surface-muted px-4 text-[13px] leading-5 [font-weight:600] text-text-muted">
                 {TABLE_COLUMNS.map((column) => (
-                  <span
-                    key={column}
-                    className={column === "عملیات" ? "lg:text-center" : ""}
-                  >
+                  <span key={column} className={column === "عملیات" ? "text-center" : "text-right"}>
                     {column}
                   </span>
                 ))}
               </div>
 
               <div className="mt-1 lg:mt-0 lg:space-y-1">
-                {visibleOrders.map((order) => (
+                {desktopOrders.map((order) => (
                   <div
-                    key={order.id}
-                    className="grid h-[56px] grid-cols-[140px_110px_100px_100px_110px_125px_108px_100px] items-center justify-between border-b border-border-subtle px-4 text-small text-text-primary last:border-b-0 lg:h-[52px] lg:border-border-default lg:last:border-b"
+                    key={order.number || order.id}
+                    className="grid h-[52px] grid-cols-[140fr_128fr_109fr_125fr_140fr_129fr_109fr_100fr] items-center border-b border-border-default px-4 text-small [font-weight:325] text-text-primary"
                   >
                     <Link
                       href={`/seller/orders/${encodeURIComponent(order.id)}`}
                       dir="ltr"
                       className="text-right font-semibold text-primary hover:underline"
                     >
-                      {order.id}
+                      {order.number || order.id}
                     </Link>
                     <span>{order.date}</span>
                     <span>{order.buyer}</span>
@@ -267,87 +360,53 @@ function SellerOrders() {
                     <span>{order.method}</span>
                     <span>{order.promise}</span>
                     <span
-                      className={`inline-flex h-[27px] w-fit items-center justify-center rounded-[8px] px-3 text-caption font-semibold lg:w-[108px] ${STATUS_STYLES[order.status]}`}
+                      className={`inline-flex h-6 w-fit translate-x-8 items-center justify-center whitespace-nowrap rounded-md px-3 text-caption leading-4 [font-weight:450] lg:w-[108px] ${(ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES[order.statusGroup] || "bg-surface-muted text-text-secondary")}`}
                     >
                       {order.status}
                     </span>
-                    <span
-                      dir="ltr"
-                      className="flex items-center justify-center gap-2 lg:gap-3"
-                    >
-                      <button
-                        type="button"
+                    <span dir="ltr" className="flex items-center justify-center gap-2 lg:gap-3">
+                      <Link
+                        href={`/seller/orders/${encodeURIComponent(order.id)}`}
                         aria-label={`ویرایش سفارش ${order.id}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle text-text-primary hover:bg-surface-muted lg:rounded-md"
+                        className="flex size-8 items-center justify-center rounded-md hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary"
                       >
-                        <EditIcon size={20} />
-                      </button>
+                        <Image src="/assets/icons/seller/order-edit.svg" alt="" width={32} height={32} />
+                      </Link>
                       <button
-                        type="button"
+                        type="button" onClick={(event) => openConversation(order, event)}
                         aria-label={`پیام درباره سفارش ${order.id}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle text-text-primary hover:bg-surface-muted lg:rounded-md"
+                        className="flex size-8 items-center justify-center rounded-md hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary"
                       >
-                        <MessagesTextIcon size={20} />
+                        <Image src="/assets/icons/seller/order-messages.svg" alt="" width={32} height={32} />
                       </button>
                     </span>
                   </div>
                 ))}
               </div>
+              {!desktopOrders.length && (
+                <p role="status" className="py-6 text-center text-small text-text-muted">
+                  {recent.fetching ? "در حال دریافت سفارش‌های اخیر…" : recent.error ? "دریافت سفارش‌ها انجام نشد." : "سفارشی یافت نشد."}
+                </p>
+              )}
             </div>
           </div>
 
           <footer
             dir="ltr"
-            className="mt-5 flex flex-col-reverse items-center justify-between gap-3 text-caption text-text-muted sm:flex-row lg:text-[13px] lg:leading-5"
+            className="mt-9 flex flex-col-reverse items-center justify-between gap-3 text-[13px] leading-5 [font-weight:325] text-text-muted sm:flex-row"
           >
-            <span dir="rtl">
-              نمایش {visibleOrders.length ? "۱" : "۰"} تا{" "}
-              {formatNumber(visibleOrders.length)} از ۱۴۸ مورد
-            </span>
-            <nav
-              dir="ltr"
-              aria-label="صفحه‌بندی سفارش‌ها"
-              className="flex items-center gap-2"
-            >
-              <button
-                type="button"
-                onClick={() => setPage((value) => Math.max(1, value - 1))}
-                className="h-8 rounded-lg border border-border-default px-3 text-small text-text-primary lg:rounded-md lg:text-[13px] lg:leading-5"
-              >
-                قبلی
-              </button>
-              <span className="flex items-center gap-1">
-                {[1, 2, 3].map((pageNumber) => (
-                  <button
-                    key={pageNumber}
-                    type="button"
-                    aria-current={page === pageNumber ? "page" : undefined}
-                    onClick={() => setPage(pageNumber)}
-                    className={`h-7 min-w-7 rounded-md px-2 text-caption lg:w-7 lg:px-0 lg:rounded-[6px] lg:text-[13px] lg:leading-5 ${page === pageNumber ? "bg-primary text-white" : "bg-surface-muted text-text-primary"}`}
-                  >
-                    {pageNumber === 1 ? "۱" : pageNumber}
-                  </button>
-                ))}
-                <span className="px-1 lg:px-0">…</span>
-                <button
-                  type="button"
-                  onClick={() => setPage(15)}
-                  className="h-7 min-w-7 rounded-md bg-surface-muted px-2 text-caption text-text-primary lg:w-7 lg:px-0 lg:rounded-[6px] lg:text-[13px] lg:leading-5"
-                >
-                  ۱۵
-                </button>
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage((value) => Math.min(15, value + 1))}
-                className="h-8 rounded-lg border border-border-default px-3 text-small text-text-primary lg:rounded-md lg:text-[13px] lg:leading-5"
-              >
-                بعدی
-              </button>
-            </nav>
+            {!recent.fetching && <span dir="rtl">
+              نمایش{" "}
+              {formatNumber(recent.total ? (desktopPage - 1) * DESKTOP_PAGE_SIZE + 1 : 0)}{" "}
+              تا {formatNumber(Math.min(desktopPage * DESKTOP_PAGE_SIZE, recent.total))} از{" "}
+              {formatNumber(recent.total)} مورد
+            </span>}
+            <OrderPagination current={desktopPage} total={desktopPageCount} onChange={setPage} />
           </footer>
         </section>
       </div>
+      {conversationOrder && <SellerOrderConversation order={conversationOrder}
+        onClose={() => setConversationOrder(null)} returnFocusRef={conversationTrigger} />}
     </div>
   );
 }

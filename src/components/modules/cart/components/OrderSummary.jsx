@@ -11,7 +11,7 @@ import { Radio } from "@/components/ui/radio";
 import { formatPrice } from "@/lib/client/utils";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
 import { checkoutOrder } from "@/lib/server/actions/cart";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import { OrderSummarySkeleton } from "@/components/ui/loading/cart";
 
@@ -49,9 +49,7 @@ function OrderSummary({
     if (isProcessing) return;
 
     setIsProcessing(true);
-    const token = await getToken();
-
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       toast.error("لطفا ابتدا وارد شوید");
       setIsProcessing(false);
       return;
@@ -68,7 +66,7 @@ function OrderSummary({
       address_id: address.id,
     };
 
-    const { checkoutRes, checkoutErr } = await checkoutOrder(token, bodyData);
+    const { checkoutRes, checkoutErr } = await checkoutOrder(bodyData);
     if (checkoutRes) {
       // if (paymentMethod === "wallet" && !checkoutRes?.payment_url) {
       //   toast.success("سفارش با موفقیت ثبت شد");

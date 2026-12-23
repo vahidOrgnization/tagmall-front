@@ -13,6 +13,7 @@ import {
 import DesktopStoreCard from "./DesktopStoreCard";
 import DesktopSellerDetails from "./DesktopSellerDetails";
 import usePublicStore from "@/app/store/publicStore";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import { ProfileModal } from "@/components/modules/profile";
 import { HomeSliderSkeleton, HomeSliderEmptyState } from "@/components/ui/loading";
 
@@ -32,11 +33,11 @@ export default function DesktopDetailPanel({
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const cartItemsCount = usePublicStore((state) => state.cartItemsCount || 0);
-  const token = usePublicStore((state) => state.token);
+  const isAuthenticated = usePublicStore((state) => state.isAuthenticated);
   const setLoginOpen = usePublicStore((state) => state.setLoginOpen);
 
-  const handleProfileClick = () => {
-    if (!token) {
+  const handleProfileClick = async () => {
+    if (!isAuthenticated && !(await hasBuyerSession())) {
       setLoginOpen(true);
     } else {
       setIsProfileOpen(true);

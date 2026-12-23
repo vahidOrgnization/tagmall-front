@@ -104,3 +104,52 @@
   src: url("/assets/fonts/YekanBakh/YekanBakh-Fat.ttf") format("truetype");
   font-display: swap;
 }
+
+/* Static UI faces mapped to the weights used in the seller Figma frames. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  src: url("/assets/fonts/Inter/InterVariable.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: YekanBakhUI;
+  font-style: normal;
+  font-weight: 200 324;
+  src: url("/assets/fonts/YekanBakh/YekanBakh-Light.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: YekanBakhUI;
+  font-style: normal;
+  font-weight: 325 424;
+  src: url("/assets/fonts/YekanBakh/YekanBakh-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: YekanBakhUI;
+  font-style: normal;
+  font-weight: 425 549;
+  src: url("/assets/fonts/YekanBakh/YekanBakh-Medium.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: YekanBakhUI;
+  font-style: normal;
+  font-weight: 550 799;
+  src: url("/assets/fonts/YekanBakh/YekanBakh-Bold.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: YekanBakhUI;
+  font-style: normal;
+  font-weight: 800 900;
+  src: url("/assets/fonts/YekanBakh/YekanBakh-Fat.ttf") format("truetype");
+  font-display: swap;
+}

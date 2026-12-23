@@ -6,7 +6,6 @@ import { HintIcon } from "@/icons";
 import { formatTime } from "@/lib/client/utils";
 import { useEffect, useState, useCallback } from "react";
 import { verifyEmailOtp, sendEmailOtp } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 
 function ProfileEmailOtpContent({
@@ -37,14 +36,10 @@ function ProfileEmailOtpContent({
   const handleVerifyOtp = useCallback(
     async (otpCode) => {
       setIsVerifying(true);
-      const token = await getToken();
-      const { verifyEmailOtpRes, verifyEmailOtpErr } = await verifyEmailOtp(
-        token,
-        {
-          email,
-          otp: otpCode,
-        },
-      );
+      const { verifyEmailOtpRes, verifyEmailOtpErr } = await verifyEmailOtp({
+        email,
+        otp: otpCode,
+      });
 
       if (verifyEmailOtpRes) {
         toast.success("ایمیل با موفقیت تایید شد");
@@ -66,10 +61,7 @@ function ProfileEmailOtpContent({
   }, [otp, handleVerifyOtp]);
 
   const handleResendOtp = async () => {
-    const token = await getToken();
-    const { sendEmailOtpRes, sendEmailOtpErr } = await sendEmailOtp(token, {
-      email,
-    });
+    const { sendEmailOtpRes, sendEmailOtpErr } = await sendEmailOtp({ email });
 
     if (sendEmailOtpRes) {
       const resendSeconds =

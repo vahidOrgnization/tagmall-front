@@ -13,7 +13,6 @@ import {
 } from "@/icons";
 import { formatPrice } from "@/lib/client/utils";
 import { getWalletAmount, sellerPanelUrl } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -35,9 +34,7 @@ function ProfileMainPanel({
   const [activeSection, setActiveSection] = useState("partnership");
 
   const handleClickSellerPanel = async () => {
-    const token = await getToken();
-
-    const { sellerPanelRes, sellerPanelErr } = await sellerPanelUrl(token);
+    const { sellerPanelRes, sellerPanelErr } = await sellerPanelUrl();
     if (sellerPanelRes) {
       window.open(
         sellerPanelRes?.data?.seller_panel_url,
@@ -50,8 +47,7 @@ function ProfileMainPanel({
 
   const fetchWalletAmount = async () => {
     setIsLoading(true);
-    const token = await getToken();
-    const { getWalletRes, getWalletErr } = await getWalletAmount(token);
+    const { getWalletRes, getWalletErr } = await getWalletAmount();
     if (getWalletRes) {
       const balance = getWalletRes?.data?.balance;
       setWalletAmount(balance);

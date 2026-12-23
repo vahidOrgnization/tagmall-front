@@ -8,7 +8,7 @@ import { DialogWrapper } from "@/components/ui/dialog";
 import { useMemo, useState } from "react";
 import ProductsListSlidePanel from "./ProductsListSlidePanel";
 import usePublicStore from "@/app/store/publicStore";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import { createConversation } from "@/lib/server/actions/support";
 import { buildSupportConversation } from "@/lib/client/conversation";
 import toast from "react-hot-toast";
@@ -43,9 +43,7 @@ export default function ProductsList({
   };
 
   const handleShippingChangeSupport = async () => {
-    const token = await getToken();
-
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       setLoginOpen(true);
       return;
     }
@@ -55,7 +53,7 @@ export default function ProductsList({
     };
 
     const { createConversationRes, createConversationErr } =
-      await createConversation(token, bodyData);
+      await createConversation(bodyData);
 
     if (createConversationRes) {
       const conversationId = createConversationRes.data?.id;

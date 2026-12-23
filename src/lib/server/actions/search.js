@@ -3,6 +3,7 @@
 import { logActionError, serializeActionError } from "@/lib/server/actionError";
 
 import http from "@/app/api/axiosInstance";
+import { getBuyerAuthorizationHeaders } from "@/lib/server/buyerSession";
 
 export const fetchSearchSuggestions = async (bodyData) => {
   try {
@@ -23,12 +24,10 @@ export const fetchSearchSuggestions = async (bodyData) => {
   }
 };
 
-export const addToSearchHistory = async (bodyData, token, userSearchId) => {
+export const addToSearchHistory = async (bodyData, userSearchId) => {
   try {
-    const headers = {};
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    } else if (userSearchId) {
+    const headers = await getBuyerAuthorizationHeaders();
+    if (!headers.Authorization && userSearchId) {
       headers["User-Search-Id"] = userSearchId;
     }
 
@@ -46,12 +45,10 @@ export const addToSearchHistory = async (bodyData, token, userSearchId) => {
   }
 };
 
-export const fetchSearchHistory = async (token, userSearchId) => {
+export const fetchSearchHistory = async (userSearchId) => {
   try {
-    const headers = {};
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    } else if (userSearchId) {
+    const headers = await getBuyerAuthorizationHeaders();
+    if (!headers.Authorization && userSearchId) {
       headers["User-Search-Id"] = userSearchId;
     }
 
@@ -68,12 +65,10 @@ export const fetchSearchHistory = async (token, userSearchId) => {
   }
 };
 
-export const deleteSearchHistoryItem = async (bodyData, token, userSearchId) => {
+export const deleteSearchHistoryItem = async (bodyData, userSearchId) => {
   try {
-    const headers = {};
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    } else if (userSearchId) {
+    const headers = await getBuyerAuthorizationHeaders();
+    if (!headers.Authorization && userSearchId) {
       headers["User-Search-Id"] = userSearchId;
     }
 
@@ -91,12 +86,10 @@ export const deleteSearchHistoryItem = async (bodyData, token, userSearchId) => 
   }
 };
 
-export const deleteAllSearchHistory = async (token, userSearchId) => {
+export const deleteAllSearchHistory = async (userSearchId) => {
   try {
-    const headers = {};
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    } else if (userSearchId) {
+    const headers = await getBuyerAuthorizationHeaders();
+    if (!headers.Authorization && userSearchId) {
       headers["User-Search-Id"] = userSearchId;
     }
 

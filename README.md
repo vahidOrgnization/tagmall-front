@@ -20,6 +20,19 @@ You can start editing the page by modifying `app/page.js`. The page auto-updates
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## API configuration
+
+Set `API_BASE_URL` to the buyer API root for local development, for example
+`http://127.0.0.1:8000/api/v1/`. If unset, the existing backend URL remains in use.
+
+## Seller panel API
+
+Set `SELLER_API_BASE_URL` to the seller API root (for example, `http://127.0.0.1:8000/api/v1/seller` for local development). Production requires HTTPS. Login and dashboard actions are in `src/lib/server/actions/seller-auth.js`; orders, products/inventory, branches, conversations, settlements, campaigns and profile actions are in `src/lib/server/actions/seller-panel.js`.
+
+The actions use the seller session cookies and return `{ ok: true, data }` or `{ ok: false, status?, message, code?, errors? }`. Pass Laravel field names to query and body arguments. Invoke through a Server Action when session cookies may need to be refreshed or cleared, not directly during Server Component rendering. For message attachments, pass `FormData` with `attachments[]`; the current Next.js action request limit is `10mb` total, including multipart overhead.
+
+These new actions are not wired into the panel UI yet. The seller API does not expose product creation or detail, wallet withdrawals, a separate user/session management API, or campaign drafts.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

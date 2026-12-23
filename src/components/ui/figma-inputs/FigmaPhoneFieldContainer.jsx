@@ -6,7 +6,6 @@ import { cn } from "@/lib/client/utils";
 import { FigmaContactModal } from "./FigmaContactModal";
 import { FigmaBankDropdown } from "./FigmaBankDropdown";
 import { FigmaAddressModal } from "./FigmaAddressModal";
-import typography from "./FigmaTypography.module.css";
 import { getFigmaInputSize } from "./FigmaInputSizes";
 
 const icons = {
@@ -121,7 +120,7 @@ function FigmaContactFieldContainer({
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) setOpen(false);
       }}
-      className={cn(typography.root, "flex flex-col gap-2", className || "w-[474px]")}
+      className={cn("figma-typography", "flex flex-col gap-2", className || "w-[474px]")}
     >
       <div dir="ltr" className="flex h-[22px] w-full items-start justify-end gap-1">
         {required && (

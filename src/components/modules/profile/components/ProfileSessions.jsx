@@ -7,7 +7,6 @@ import {
   getUserSessions,
   deleteMultipleSessions,
 } from "@/lib/server/actions/profile";
-import { getToken } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 
 function ProfileSessions({ isOpen, setIsOpen, phone, setIsSessionsHintOpen }) {
@@ -22,11 +21,7 @@ function ProfileSessions({ isOpen, setIsOpen, phone, setIsSessionsHintOpen }) {
     if (!phone) return;
 
     setIsLoading(true);
-    const token = await getToken();
-    const { getSessionsRes, getSessionsErr } = await getUserSessions(
-      token,
-      phone,
-    );
+    const { getSessionsRes, getSessionsErr } = await getUserSessions(phone);
     if (getSessionsRes) {
       const allSessions = getSessionsRes.data.flatMap(
         (item) => item.sessions || [],
@@ -70,9 +65,8 @@ function ProfileSessions({ isOpen, setIsOpen, phone, setIsSessionsHintOpen }) {
     if (pendingDeleteIds.length === 0) return false;
 
     setIsDeleting(true);
-    const token = await getToken();
     const { deleteSessionsRes, deleteSessionsErr } =
-      await deleteMultipleSessions(token, {
+      await deleteMultipleSessions({
         ids: pendingDeleteIds,
         otp,
       });

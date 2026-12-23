@@ -1,8 +1,9 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getSellerPanelSession, logoutSeller } from "@/lib/server/actions/seller-auth";
+import SellerPageSkeleton, { sellerSkeletonVariant } from "@/components/modules/seller-panel/components/SellerPageSkeleton";
 import toast from "react-hot-toast";
 
 const SellerSessionContext = createContext(null);
@@ -59,6 +60,7 @@ const stages = {
 
 export default function SellerSessionGate({ children }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [session, setSession] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -78,13 +80,14 @@ export default function SellerSessionGate({ children }) {
         } else if (result.status === 401) {
           setSession(null);
           router.replace("/seller/login");
-        } else {
+        } else if (result.status === 403) {
           setSession(null);
-          setError(result.message);
+          setError(result.message || "دسترسی به پنل فروشنده مجاز نیست.");
+        } else {
+          setError(result.message || "بازیابی نشست فروشنده انجام نشد.");
         }
       } catch {
         if (!cancelled) {
-          setSession(null);
           setError("بازیابی نشست فروشنده انجام نشد.");
         }
       } finally {
@@ -106,32 +109,36 @@ export default function SellerSessionGate({ children }) {
     };
   }, [router, retry]);
 
-  if (error)
-    return (
-      <section className="mx-auto max-w-lg space-y-4 p-6">
-        <p role="alert">{error}</p>
-        <button
-          type="button"
-          onClick={() => {
-            setError("");
-            setRetry((value) => value + 1);
-          }}
-        >
-          تلاش دوباره
-        </button>
-        <SellerLogoutButton className="ms-4">خروج</SellerLogoutButton>
-      </section>
-    );
-  if (!session)
-    return (
-      <p role="status" className="p-6">
-        در حال بازیابی نشست فروشنده…
-      </p>
-    );
+  if (error && !session) return (
+    <section className="mx-auto max-w-lg space-y-4 p-6">
+      <p role="alert">{error}</p>
+      <button type="button" onClick={() => { setError(""); setRetry((value) => value + 1); }}>تلاش دوباره</button>
+      <SellerLogoutButton className="ms-4">خروج</SellerLogoutButton>
+    </section>
+  );
+  if (!session) return (
+    <div className="theme-new yekan-bakh-ui flex min-h-dvh bg-surface-muted">
+      <SellerPageSkeleton variant={sellerSkeletonVariant(pathname)} />
+    </div>
+  );
+  const warning = error && (
+    <div role="alert" className="theme-new yekan-bakh-ui flex flex-wrap items-center gap-3 bg-surface px-4 py-3 text-small text-text-primary">
+      <p>به‌روزرسانی نشست انجام نشد. اطلاعات نمایش‌داده‌شده ممکن است قدیمی باشد.</p>
+      <button
+        type="button"
+        className="rounded-lg border border-border-default px-3 py-2 text-primary focus-visible:outline-2 focus-visible:outline-primary"
+        onClick={() => setRetry((value) => value + 1)}
+      >
+        تلاش دوباره
+      </button>
+    </div>
+  );
   if (session.onboarding) {
     const state = session.onboarding;
     return (
-      <section className="theme-new mx-auto mt-8 max-w-lg space-y-4 rounded-xl bg-surface p-6">
+      <>
+      {warning}
+      <section className="theme-new yekan-bakh-ui mx-auto mt-8 max-w-lg space-y-4 rounded-xl bg-surface p-6">
         <h1 className="text-h4">{stages[state.status] || "وضعیت حساب فروشنده"}</h1>
         {state.verification_note && <p>{state.verification_note}</p>}
         <ol className="space-y-2">
@@ -148,7 +155,13 @@ export default function SellerSessionGate({ children }) {
         </ol>
         <SellerLogoutButton>خروج از حساب</SellerLogoutButton>
       </section>
+      </>
     );
   }
-  return <SellerSessionContext.Provider value={session}>{children}</SellerSessionContext.Provider>;
+  return (
+    <>
+      {warning}
+      <SellerSessionContext.Provider value={session}>{children}</SellerSessionContext.Provider>
+    </>
+  );
 }

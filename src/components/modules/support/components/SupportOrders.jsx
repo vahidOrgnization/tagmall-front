@@ -9,7 +9,7 @@ import {
 import { ChevronLeftIcon, SupportIcon } from "@/icons";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { FilterOrdersDrawer, OrderStatusFilterDialog } from "..";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import usePublicStore from "@/app/store/publicStore";
 import toast from "react-hot-toast";
 import { createConversation } from "@/lib/server/actions/support";
@@ -169,9 +169,7 @@ function SupportOrders({ initialOrders }) {
   }, [orders, orderType, orderStatus, fromDate, toDate]);
 
   const handleSupport = async () => {
-    const token = await getToken();
-
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       setLoginOpen(true);
       return;
     }
@@ -181,7 +179,7 @@ function SupportOrders({ initialOrders }) {
     };
 
     const { createConversationRes, createConversationErr } =
-      await createConversation(token, bodyData);
+      await createConversation(bodyData);
 
     if (createConversationRes) {
       const conversationId = createConversationRes.data?.id;
@@ -203,15 +201,13 @@ function SupportOrders({ initialOrders }) {
     isLoadingRef.current = true;
     setIsLoadingOrders(true);
 
-    const token = await getToken();
-
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       isLoadingRef.current = false;
       setIsLoadingOrders(false);
       return;
     }
 
-    const { ordersRes, ordersErr } = await getUserOrders(token, pageNumber);
+    const { ordersRes, ordersErr } = await getUserOrders(pageNumber);
 
     if (ordersRes) {
       const nextOrders = mapOrdersFromApi(ordersRes.data || []);

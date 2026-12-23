@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { SellerLogoutButton } from "@/components/modules/seller-auth/SellerSessionGate";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { SellerLogoutButton, useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -17,10 +18,21 @@ import {
   CloseIcon,
   MenuBarsIcon,
   EditIcon,
+  CoinFrontSwapIcon,
 } from "@/icons";
-import { useSellerNavigation } from "@/context/SellerNavigationContext";
+import { useSellerNavigation, usesSellerMenuHeader } from "@/context/SellerNavigationContext";
 import { MESSAGE_SECTIONS } from "@/lib/client/sellerMessageSections";
 import useSellerProfileSection from "@/hooks/useSellerProfileSection";
+import { toPersianNumber } from "@/lib/client/utils";
+
+const mobileQuery = "(max-width: 1023px)";
+const subscribeMobile = (callback) => {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+};
+const getMobileSnapshot = () => window.matchMedia(mobileQuery).matches;
+const getServerSnapshot = () => false;
 
 /**
  * Sidebar navigation items configuration matching Figma design
@@ -39,7 +51,6 @@ const MENU_ITEMS = [
     href: "/seller/messages",
     icon: MessageTextIcon,
     iconSize: 24,
-    badge: "۳",
   },
   {
     id: "orders",
@@ -84,6 +95,20 @@ const MENU_ITEMS = [
     iconSize: 24,
   },
   {
+    id: "users",
+    label: "مدیریت کاربران",
+    href: "/seller/users",
+    icon: SellerUserIcon,
+    iconSize: 20,
+  },
+  {
+    id: "finance",
+    label: "امور مالی",
+    href: "/seller/finance",
+    icon: CoinFrontSwapIcon,
+    iconSize: 24,
+  },
+  {
     id: "logout",
     label: "خروج",
     icon: SellerLogoutIcon,
@@ -99,10 +124,40 @@ const PROFILE_SECTIONS = [
   { id: "settings", label: "تنظیمات", href: "/seller/profile#settings" },
 ];
 
+const ORDER_SIDEBAR_ICONS = {
+  dashboard: "dashboard",
+  messages: "message",
+  orders: "active",
+  profile: "profile",
+  branches: "branches",
+  products: "products",
+  "add-product": "add",
+  discounts: "campaign",
+  users: "users",
+  logout: "logout",
+};
+
+function SellerSidebarIcon({ item, orders, compact }) {
+  const asset = orders && ORDER_SIDEBAR_ICONS[item.id];
+  if (asset) {
+    return <Image src={`/assets/icons/seller/order-sidebar-${asset}.svg`} alt="" width={20} height={20} />;
+  }
+  const Icon = item.icon;
+  return <Icon size={compact ? 20 : item.iconSize} />;
+}
+
 function SellerSidebar() {
+  const session = useSellerSession();
+  const sellerName = session?.summary?.user?.full_name || session?.seller?.seller_name || "فروشنده";
+  const avatar = session?.summary?.user?.avatar_url;
+  const unreadCount = session?.summary?.sidebar?.unread_messages_count ?? 0;
   const profileSection = useSellerProfileSection();
   const pathname = usePathname();
   const isDashboard = pathname === "/seller";
+  const isUsers = pathname?.startsWith("/seller/users");
+  const isOrders = pathname?.startsWith("/seller/orders");
+  const showMenuHeader = usesSellerMenuHeader(pathname);
+  const hasDashboardNavigationStyle = isDashboard || isUsers || isOrders;
   const isMessageCenter = pathname?.startsWith("/seller/messages");
   const isSellerProfile = pathname?.startsWith("/seller/profile");
   const isCampaignCenter = pathname?.startsWith("/seller/discounts");
@@ -112,6 +167,37 @@ function SellerSidebar() {
     isCampaignCenter;
   const messageCategory = pathname?.split("/")[3] || "experts";
   const { mobileSidebarOpen, closeMobileSidebar, toggleMobileSidebar } = useSellerNavigation();
+  const isMobile = useSyncExternalStore(subscribeMobile, getMobileSnapshot, getServerSnapshot);
+  const drawerRef = useRef(null);
+  const closeRef = useRef(null);
+
+  useEffect(() => {
+    if (!isMobile || !mobileSidebarOpen) return;
+    const previous = document.activeElement;
+    closeRef.current?.focus();
+    const handleKey = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMobileSidebar();
+      }
+      if (event.key !== "Tab") return;
+      const controls = [...(drawerRef.current?.querySelectorAll("a[href], button:not([disabled]), [tabindex='0']") || [])]
+        .filter((element) => element.getClientRects().length > 0);
+      if (!controls.length) return;
+      if (event.shiftKey && document.activeElement === controls[0]) {
+        event.preventDefault();
+        controls.at(-1).focus();
+      } else if (!event.shiftKey && document.activeElement === controls.at(-1)) {
+        event.preventDefault();
+        controls[0].focus();
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [isMobile, mobileSidebarOpen, closeMobileSidebar]);
 
   const navigateProfileSection = (event, section) => {
     event.preventDefault();
@@ -122,8 +208,8 @@ function SellerSidebar() {
   return (
     <>
       {/* Mobile app bar */}
-      <div className="lg:hidden sticky top-0 z-30 bg-surface">
-        <header className={`flex items-center justify-between px-6 py-4 bg-surface ${pathname === "/seller" ? "h-[72.36px] border-b-0" : "h-[76px] border-b border-border-subtle"}`}>
+      <div className="lg:hidden sticky top-0 z-30 bg-surface print:hidden">
+          <header className={`flex items-center justify-between px-6 py-4 bg-surface ${showMenuHeader ? "h-[72.36px] border-b-0" : "h-[76px] border-b border-border-subtle"}`}>
           {/* Right side in RTL: Slogan Logo */}
           <Link href="/seller" className="inline-block shrink-0">
             <Image
@@ -137,27 +223,31 @@ function SellerSidebar() {
 
           {/* Left side in RTL: Dashboard menu or seller shortcuts */}
           <div className="flex items-center gap-2">
-            {pathname === "/seller" ? (
+            {showMenuHeader ? (
               <button
                 type="button"
                 onClick={toggleMobileSidebar}
-                className="flex h-6 w-6 items-center justify-center text-text-primary"
+                className="-m-2.5 flex size-11 items-center justify-center text-text-primary active:opacity-80 focus-visible:outline-2 focus-visible:outline-primary"
                 aria-label="باز کردن منو"
+                aria-expanded={mobileSidebarOpen}
+                aria-controls="seller-mobile-navigation"
               >
                 <MenuBarsIcon size={24} />
               </button>
             ) : (
               <>
-            {/* Messages icon button with unread count badge "۳" */}
+            {/* Messages icon button with unread count */}
             <Link
               href="/seller/messages"
               className="relative w-11 h-11 rounded-xl flex items-center justify-center text-text-primary hover:bg-surface-subtle transition-colors"
               aria-label="پیام‌ها"
             >
               <MessageTextIcon size={24} className="text-text-secondary" />
-              <span className="absolute top-1.5 right-1.5 w-[18px] h-[18px] rounded-full bg-error text-white text-[11px] font-medium flex items-center justify-center">
-                ۳
-              </span>
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-[18px] h-[18px] rounded-full bg-error text-white text-[11px] font-medium flex items-center justify-center">
+                  {toPersianNumber(unreadCount)}
+                </span>
+              )}
             </Link>
 
             {/* Seller Avatar */}
@@ -166,13 +256,13 @@ function SellerSidebar() {
               className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-border-subtle inline-block"
               aria-label="پروفایل فروشنده"
             >
-              <Image
-                src="/assets/images/seller/avatar.png"
-                alt="آرمان میمندی نژاد"
-                fill
-                sizes="44px"
-                className="object-cover"
-              />
+              {avatar ? (
+                <Image src={avatar} alt="" fill sizes="44px" unoptimized className="object-cover" />
+              ) : (
+                <span className="flex size-full items-center justify-center bg-primary-50 text-primary">
+                  <SellerUserIcon size={24} />
+                </span>
+              )}
             </Link>
               </>
             )}
@@ -190,16 +280,22 @@ function SellerSidebar() {
 
       {/* Sidebar container */}
       <aside
+        id="seller-mobile-navigation"
+        ref={drawerRef}
+        inert={isMobile && !mobileSidebarOpen ? true : undefined}
+        role={isMobile && mobileSidebarOpen ? "dialog" : undefined}
+        aria-modal={isMobile && mobileSidebarOpen ? true : undefined}
+        aria-label={isMobile && mobileSidebarOpen ? "منوی فروشنده" : undefined}
         className={`
-          fixed top-0 right-0 bottom-0 z-50 w-[300px] bg-surface ${isDashboard ? "" : "border-l border-border-subtle"}
-          flex flex-col p-8 transition-transform duration-300 ease-in-out
+          fixed top-0 right-0 bottom-0 z-50 print:hidden ${showMenuHeader ? "w-full lg:w-[300px]" : "w-[300px]"} bg-surface ${hasDashboardNavigationStyle ? "" : "border-l border-border-subtle"}
+          flex flex-col p-8 ${isDashboard ? "max-lg:p-0" : ""} transition-transform ${mobileSidebarOpen ? "duration-300" : "duration-150"} ease-in-out has-[:focus-visible]:transition-none motion-reduce:transition-none
           lg:static lg:translate-x-0 lg:z-10 lg:shrink-0 lg:min-h-screen lg:self-stretch
           ${isMessageCenter ? "font-extralight lg:h-dvh lg:min-h-0 lg:border-l-0 lg:ring-1 lg:ring-inset lg:ring-border-default" : ""}
           ${mobileSidebarOpen ? "translate-x-0 shadow-modal" : "translate-x-full lg:translate-x-0"}
         `}
       >
         {/* Drawer header on mobile / Top Logo on desktop */}
-        <div className="h-10 flex items-center justify-between">
+        <div className={`h-10 flex items-center justify-between ${isDashboard ? "max-lg:h-[73px] max-lg:shrink-0 max-lg:border-b max-lg:border-border-subtle max-lg:px-6" : ""}`}>
           <Link
             href="/seller"
             className="inline-block"
@@ -216,9 +312,10 @@ function SellerSidebar() {
 
           {/* Close button for mobile drawer */}
           <button
+            ref={closeRef}
             type="button"
             onClick={closeMobileSidebar}
-            className="lg:hidden p-1.5 rounded-lg text-text-secondary hover:bg-surface-subtle transition-colors"
+            className="-m-1.5 flex size-11 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-subtle transition-colors active:opacity-80 focus-visible:outline-2 focus-visible:outline-primary lg:hidden"
             aria-label="بستن منو"
           >
             <CloseIcon size={20} className="text-text-primary" />
@@ -227,24 +324,24 @@ function SellerSidebar() {
 
         {/* User Profile Block */}
         <div
-          className={`flex items-center ${isDashboard ? "gap-2" : "gap-3"} mt-10 ${isMessageCenter || hasProfileNavigationStyle || isDashboard ? "mb-10" : "mb-8"}`}
+          className={`flex items-center ${hasDashboardNavigationStyle ? "gap-2" : "gap-3"} mt-10 ${isMessageCenter || hasProfileNavigationStyle || hasDashboardNavigationStyle ? "mb-10" : "mb-8"} ${isDashboard ? "max-lg:mx-4 max-lg:my-4 max-lg:gap-3 max-lg:px-2" : ""}`}
         >
           <div
-            className={`relative w-12 h-12 overflow-hidden shrink-0 ${isDashboard ? "rounded-[8px]" : `border border-border-subtle ${isMessageCenter || hasProfileNavigationStyle ? "rounded-md" : "rounded-full"}`}`}
+          className={`relative w-12 h-12 overflow-hidden shrink-0 ${hasDashboardNavigationStyle ? "rounded-[8px]" : `border border-border-subtle ${isMessageCenter || hasProfileNavigationStyle ? "rounded-md" : "rounded-full"}`}`}
           >
-            <Image
-              src="/assets/images/seller/avatar.png"
-              alt="آرمان میمندی نژاد"
-              fill
-              sizes="48px"
-              className="object-cover"
-            />
+            {avatar ? (
+              <Image src={avatar} alt="" fill sizes="48px" unoptimized className="object-cover" />
+            ) : (
+              <span className="flex size-full items-center justify-center bg-primary-50 text-primary">
+                <SellerUserIcon size={24} />
+              </span>
+            )}
           </div>
           <div className="truncate">
             <p
-              className={`text-body text-text-primary truncate ${isMessageCenter ? "font-extralight" : hasProfileNavigationStyle ? "font-normal" : isDashboard ? "[font-weight:325]" : "font-semibold"}`}
+              className={`text-body text-text-primary truncate ${isMessageCenter ? "font-extralight" : hasProfileNavigationStyle ? "font-normal" : hasDashboardNavigationStyle ? "[font-weight:325]" : "font-semibold"}`}
             >
-              آرمان میمندی نژاد
+              {sellerName}
             </p>
           </div>
           {isMessageCenter && messageCategory !== "experts" && (
@@ -260,17 +357,25 @@ function SellerSidebar() {
 
         {/* Navigation Items */}
         <nav
-          className={`flex flex-col gap-2 flex-1 overflow-y-auto ${isMessageCenter ? "min-h-0" : "seller-panel-scroll"}`}
+          className={`flex flex-col gap-2 flex-1 overflow-y-auto ${isDashboard ? "max-lg:gap-1 max-lg:px-4 max-lg:pb-4" : ""} ${isMessageCenter ? "min-h-0" : "seller-panel-scroll"}`}
         >
           {MENU_ITEMS.map((item) => {
-            const Icon = item.icon;
+            const sections = session?.seller?.sections;
+            if (item.id === "finance" && !Array.isArray(sections)) return null;
+            const section = item.id === "add-product" ? "products" : item.id === "discounts" ? "campaigns" : item.id;
+            if (Array.isArray(sections) && !sections.includes(section) && item.id !== "logout") return null;
             if (item.id === "logout") {
-              return (
-                <SellerLogoutButton key={item.id} className="flex h-[50px] w-full items-center gap-3.5 rounded-md px-4 text-text-primary hover:bg-surface-subtle">
-                  <Icon size={item.iconSize} />
+              const logout = (
+                <SellerLogoutButton key={item.id} className={`flex h-[50px] w-full shrink-0 items-center gap-3.5 rounded-md px-4 text-body leading-[26px] [font-weight:325] text-text-primary hover:bg-surface-subtle active:opacity-80 ${showMenuHeader ? "mt-auto lg:mt-0" : ""}`}>
+                  <SellerSidebarIcon item={item} orders={isOrders} compact={hasDashboardNavigationStyle} />
                   {item.label}
                 </SellerLogoutButton>
               );
+              return isDashboard ? (
+                <div key={item.id} className="max-lg:mt-auto max-lg:border-t max-lg:border-border-subtle max-lg:pt-4">
+                  {logout}
+                </div>
+              ) : logout;
             }
             const isActive =
               item.href === "/seller"
@@ -284,39 +389,39 @@ function SellerSidebar() {
                 key={item.id}
                 href={item.href}
                 onClick={closeMobileSidebar}
+                aria-current={pathname === item.href ? "page" : undefined}
                 onNavigate={
                   item.id === "profile" && isSellerProfile
                     ? (event) => navigateProfileSection(event, "details")
                     : undefined
                 }
                 className={`
-                  relative h-[50px] px-4 rounded-md flex items-center justify-between transition-colors ${isMessageCenter ? "shrink-0" : ""}
+                  relative h-[50px] px-4 rounded-md flex items-center justify-between transition-colors ${isDashboard ? "max-lg:h-[54px] max-lg:shrink-0" : ""} ${isMessageCenter ? "shrink-0" : ""}
                   ${
                     isActive
-                    ? `bg-primary-50 text-primary ${isMessageCenter ? "font-extralight" : hasProfileNavigationStyle || isDashboard ? "font-normal" : "font-medium"}`
+                    ? `bg-primary-50 text-primary ${isUsers ? "[font-weight:325]" : isMessageCenter ? "font-extralight" : hasProfileNavigationStyle || isDashboard ? "font-normal" : "font-medium"}`
                       : "text-text-primary hover:bg-surface-subtle"
                   }
                 `}
               >
-                <div className="flex items-center gap-3.5">
+                <div className={`flex items-center ${isUsers || item.id === "users" || isDashboard ? "gap-3" : "gap-3.5"}`}>
                   <span
                     className={`
                       flex items-center justify-center
                       ${isActive ? "text-primary" : "text-text-secondary"}
+                      ${isActive && item.id === "dashboard" ? "[&_g]:opacity-100" : ""}
                     `}
                   >
-                    <Icon size={isDashboard ? 20 : item.iconSize} />
+                    {isActive && item.id === "users" ? (
+                      <Image src="/assets/figma-seller-users/user-plus.svg" alt="" width={20} height={20} />
+                    ) : <SellerSidebarIcon item={item} orders={isOrders} compact={hasDashboardNavigationStyle} />}
                   </span>
                   <span
-                    className={
-                      isDashboard
-                        ? "text-body leading-[26px] [font-weight:325]"
-                        : isMessageCenter || hasProfileNavigationStyle
-                          ? "text-body"
-                          : "text-[15px]"
-                    }
+                    className="text-body leading-[26px] [font-weight:325]"
                   >
-                    {item.id === "discounts" &&
+                    {item.id === "discounts" && isOrders
+                      ? "کمپین های فروش"
+                      : item.id === "discounts" &&
                     isCampaignCenter &&
                     pathname === "/seller/discounts"
                       ? "کمپین‌های فروش"
@@ -324,11 +429,11 @@ function SellerSidebar() {
                   </span>
                 </div>
 
-                {item.badge && (
+                {item.id === "messages" && unreadCount > 0 && (
                   <span
-                    className={`w-[18px] h-[18px] ${isDashboard ? "rounded-[8px] bg-[#ef4444] text-[12px] leading-[18px] [font-weight:325]" : "rounded-full bg-error text-[11px] font-medium"} text-white flex items-center justify-center ${isDashboard || isMessageCenter || hasProfileNavigationStyle ? "absolute right-2 top-1.5" : ""}`}
+                    className={`w-[18px] h-[18px] ${hasDashboardNavigationStyle ? "rounded-[8px] bg-[#ef4444] text-[12px] leading-[18px] [font-weight:325]" : "rounded-full bg-error text-[11px] font-medium"} text-white flex items-center justify-center ${hasDashboardNavigationStyle || isMessageCenter || hasProfileNavigationStyle ? "absolute right-2 top-1.5" : ""} ${isDashboard ? "max-lg:left-4 max-lg:right-auto max-lg:rounded-full max-lg:top-4" : ""}`}
                   >
-                    {item.badge}
+                    {toPersianNumber(unreadCount)}
                   </span>
                 )}
               </Link>

@@ -21,10 +21,19 @@ export default function RatingOverview({ ratingDistribution }) {
               </div>
             </div>
             <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-yellow-600 rounded-full transition-all duration-300"
-                style={{ width: `${item.percentage}%` }}
-              />
+              <svg
+                className="h-full w-full"
+                viewBox="0 0 100 8"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <rect
+                  width={item.percentage}
+                  height="8"
+                  rx="4"
+                  className="fill-yellow-600 transition-all duration-300"
+                />
+              </svg>
             </div>
           </div>
         ))}

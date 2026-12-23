@@ -11,7 +11,7 @@ import CartPaymentStepMobile from "./CartPaymentStepMobile";
 import Image from "next/image";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { getCart, getCartInvoice } from "@/lib/server/actions/cart";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import usePublicStore from "@/app/store/publicStore";
 import { useRouter } from "next/navigation";
@@ -42,10 +42,9 @@ function CartPageContent({ initialCartData }) {
 
   // Fetch cart data
   const fetchCart = async () => {
-    const token = await getToken();
-    if (!token) return;
+    if (!(await hasBuyerSession())) return;
 
-    const { cartRes, cartErr } = await getCart(token);
+    const { cartRes, cartErr } = await getCart();
     if (cartRes) {
       setCartData(cartRes);
       // به‌روزرسانی تعداد آیتم‌های سبد خرید
@@ -59,10 +58,9 @@ function CartPageContent({ initialCartData }) {
 
   // Fetch invoice data
   const fetchInvoice = async () => {
-    const token = await getToken();
-    if (!token) return;
+    if (!(await hasBuyerSession())) return;
 
-    const { invoiceRes, invoiceErr } = await getCartInvoice(token);
+    const { invoiceRes, invoiceErr } = await getCartInvoice();
     if (invoiceRes) {
       setInvoiceData(invoiceRes);
     } else if (invoiceErr) {

@@ -385,7 +385,7 @@ export default function ProductPartnership({ cooperation, productName = "" }) {
 
           {/* لیست پلتفرم‌ها */}
           <div className="flex-1 overflow-y-auto scroll-hidden">
-            <div className="flex flex-col" style={{ gap: "10px" }}>
+            <div className="flex flex-col gap-2.5">
               {socialPlatforms.map((platform) => (
                 <Link
                   key={platform.name}

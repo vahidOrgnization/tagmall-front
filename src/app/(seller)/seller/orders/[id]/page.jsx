@@ -1,4 +1,5 @@
 import { SellerOrderDetail } from "@/components/modules/seller-panel";
+import { decodeRouteSegment } from "@/lib/client/utils";
 
 export const metadata = {
   title: "جزئیات سفارش | پنل فروشندگان تگ مال",
@@ -8,5 +9,5 @@ export const metadata = {
 export default async function SellerOrderDetailPage({ params }) {
   const { id } = await params;
 
-  return <SellerOrderDetail orderId={decodeURIComponent(id)} />;
+  return <SellerOrderDetail orderId={decodeRouteSegment(id)} />;
 }

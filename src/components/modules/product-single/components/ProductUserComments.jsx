@@ -17,7 +17,7 @@ import {
   deleteComment,
   toggleCommentLike,
 } from "@/lib/server/actions/product";
-import { getToken } from "@/lib/server/cookies";
+import { hasBuyerSession } from "@/lib/server/cookies";
 import toast from "react-hot-toast";
 import SpinnerLoading from "@/components/ui/loading/SpinnerLoading";
 import usePublicStore from "@/app/store/publicStore";
@@ -151,8 +151,7 @@ export default function ProductUserComments({
   };
 
   const toggleLike = async (id, apiId) => {
-    const token = await getToken();
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       setLoginOpen(true);
       return;
     }
@@ -176,7 +175,7 @@ export default function ProductUserComments({
       })),
     );
 
-    const { likeRes, likeErr } = await toggleCommentLike(token, apiId);
+    const { likeRes, likeErr } = await toggleCommentLike(apiId);
 
     if (likeErr) {
       // Revert on error
@@ -272,8 +271,7 @@ export default function ProductUserComments({
     const { message } = findMessageAndBox(messageId);
     if (!message || !message.apiId) return;
 
-    const token = await getToken();
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       setLoginOpen(true);
       handleCloseMenu();
       return;
@@ -281,7 +279,7 @@ export default function ProductUserComments({
 
     setDeletingMessageId(messageId);
 
-    const { deleteCommentErr } = await deleteComment(token, message.apiId);
+    const { deleteCommentErr } = await deleteComment(message.apiId);
 
     if (deleteCommentErr) {
       toast.error("خطا در حذف نظر");
@@ -336,8 +334,7 @@ export default function ProductUserComments({
 
     if (!text?.trim()) return;
 
-    const token = await getToken();
-    if (!token) {
+    if (!(await hasBuyerSession())) {
       setLoginOpen(true);
       return;
     }
@@ -353,7 +350,6 @@ export default function ProductUserComments({
       }
 
       const { updateCommentRes, updateCommentErr } = await updateComment(
-        token,
         editMessage.apiId,
         { body: text },
       );
@@ -404,10 +400,7 @@ export default function ProductUserComments({
       };
     }
 
-    const { createCommentRes, createCommentErr } = await createComment(
-      token,
-      bodyData,
-    );
+    const { createCommentRes, createCommentErr } = await createComment(bodyData);
 
     if (createCommentErr) {
       toast.error(isReply ? "خطا در ثبت پاسخ" : "خطا در ثبت نظر");

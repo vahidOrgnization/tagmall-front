@@ -25,18 +25,21 @@ import {
   MessageTextIcon,
   BoxShieldIcon,
   HintIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
 } from "@/icons";
 import SellerHeader from "./SellerHeader";
 import { ProfileCard } from "./SellerProfile";
 import {
   CAMPAIGN_CONTROL,
   CampaignProduct,
-  CampaignSelect,
 } from "./SellerCampaigns";
 import {
   CAMPAIGN_EVENTS,
   CAMPAIGN_PRODUCTS,
   formatCampaignNumber as number,
+  matchesCampaignProduct,
 } from "@/lib/client/sellerCampaigns";
 
 const PRIORITIES = [
@@ -57,16 +60,16 @@ const PRIORITIES = [
   },
 ];
 
-function StepHeading({ step, title, description, action }) {
+function StepHeading({ step, title, description, action, emphasized = false }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-50 text-small font-semibold text-primary">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-small font-semibold text-primary">
           {number(step)}
         </span>
         <div className="flex flex-col gap-[3px]">
-          <h2 className="text-body font-normal text-text-primary">{title}</h2>
-          <p className="text-small text-text-muted">{description}</p>
+          <h2 className={`${emphasized ? "text-h5 [font-weight:450] leading-[26px] max-lg:text-body max-lg:[font-weight:325]" : "text-body [font-weight:325]"} text-text-primary`}>{title}</h2>
+          <p className="text-small [font-weight:325] text-text-muted">{description}</p>
         </div>
       </div>
       {action}
@@ -78,7 +81,7 @@ function PricingHeader({ special, checkbox, allChecked, onCheck, readOnly }) {
   return (
     <div
       role="row"
-      className="grid h-11 grid-cols-[minmax(240px,1fr)_85px_125px_125px_165px_125px] items-center rounded-xl bg-surface-subtle px-3 text-center text-[13px] leading-5 text-text-muted"
+      className="grid h-11 grid-cols-[minmax(240px,1fr)_85px_125px_125px_165px_125px] items-center rounded-xl bg-surface-subtle px-3 text-center text-small [font-weight:325] text-text-muted"
     >
       <div role="columnheader" className="flex items-center gap-3 text-right">
         {checkbox && (
@@ -147,16 +150,16 @@ function PricingRows({
                 : "border-border-default"
             }
           />
-          <CampaignProduct product={product} />
+          <CampaignProduct product={product} editor />
         </div>
         <div role="cell" className="text-text-secondary">
           {number(product.visits)}
           <p className="mt-1 text-caption text-text-muted">۷۲ ساعت</p>
         </div>
-        {[2100000, product.price].map((price, index) => (
+        {[null, product.price].map((price, index) => (
           <div role="cell" key={index} className="text-text-secondary">
-            {number(price)}
-            <p className="mt-1 text-caption text-text-muted">تومان</p>
+            {price == null ? "—" : number(price)}
+            {price != null && <p className="mt-1 text-caption text-text-muted">تومان</p>}
           </div>
         ))}
         <div role="cell" className="px-1">
@@ -230,12 +233,13 @@ function PricingRows({
 export default function SellerCampaignEditor({
   initialMode = "campaign",
   readOnly = false,
+  campaign,
 }) {
   const [mode, setMode] = useState(initialMode);
   const [eventId, setEventId] = useState("yalda");
   const [carousel, setCarousel] = useState(0);
   const [priority, setPriority] = useState("purchases");
-  const [sort, setSort] = useState("newest");
+  const [analysisHours, setAnalysisHours] = useState("۷۲");
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [dateDialog, setDateDialog] = useState(false);
@@ -249,7 +253,7 @@ export default function SellerCampaignEditor({
       CAMPAIGN_PRODUCTS.map((product, index) => [
         product.id,
         {
-          selected: index < 3,
+          selected: readOnly && campaign ? product.id === campaign.id : index < 3,
           price: String(product.offer),
           quantity: String(product.quantity),
         },
@@ -271,17 +275,15 @@ export default function SellerCampaignEditor({
   const products = CAMPAIGN_PRODUCTS
     .filter(
       (product) =>
-        !search.trim() ||
-        `${product.name} PRD-${product.id}`.includes(search.trim()),
+        (!readOnly || !campaign || product.id === campaign.id) &&
+        matchesCampaignProduct(product, search),
     )
     .sort((a, b) =>
       priority === "sales"
         ? b.sold - a.sold
         : priority === "visits"
           ? b.visits - a.visits
-          : sort === "oldest"
-            ? a.id.localeCompare(b.id)
-            : 0,
+          : 0,
     );
   const selectedCount = products.filter(
     (product) => values[product.id].selected,
@@ -372,7 +374,7 @@ export default function SellerCampaignEditor({
             <BoxShieldIcon size={24} className="shrink-0 text-primary" />
             <div>
               <p className="text-body">
-                کمپین شما ثبت شده است؛ اطلاعات فقط قابل مشاهده‌اند.
+                پیش‌نمایش کمپین {campaign?.name} · اطلاعات نمونه و فقط قابل مشاهده‌اند.
               </p>
               <p className="mt-1 text-small text-text-muted">
                 ویرایش پس از ثبت صرفاً توسط واحد پشتیبانی انجام می‌شود. از دکمه
@@ -385,6 +387,7 @@ export default function SellerCampaignEditor({
           <div className="border-b border-border-subtle pb-5">
             <StepHeading
               step={1}
+              emphasized={!readOnly && mode === "campaign"}
               title="بازه زمانی فروش ویژه"
               description={
                 mode === "campaign"
@@ -400,12 +403,14 @@ export default function SellerCampaignEditor({
                 >
                   <CampaignCalendarIcon />
                   {dateLabel ||
-                    (readOnly ? "بازه زمانی ۲۹ آذر ۱۴۰۵" : "انتخاب بازه زمانی")}
+                    (readOnly ? "بازه زمانی در دسترس نیست" : "انتخاب بازه زمانی")}
                 </button>
               }
             />
           </div>
-          {special ? (
+          {readOnly ? (
+            <p className="text-small text-text-secondary">اطلاعات رویداد و بازه زمانی این کمپین در دادهٔ نمونه موجود نیست.</p>
+          ) : special ? (
             <>
               <div className="flex min-h-[58px] items-center gap-3 rounded-lg bg-info/15 px-4 py-3 text-small text-text-secondary">
                 <HintIcon size={20} className="shrink-0 text-info" />
@@ -421,21 +426,21 @@ export default function SellerCampaignEditor({
             </>
           ) : (
             <>
-              <h3 className="text-body">کمپین‌های پیشنهادی</h3>
+              {!(mode === "campaign" && !readOnly) && <h3 className="text-body">کمپین‌های پیشنهادی</h3>}
               <div
                 className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${mode === "campaign" && !readOnly ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
               >
                 {displayedEvents.map((event) => (
                   <article
                     key={event.id}
-                    className={`flex h-[188px] flex-col gap-4 rounded-lg border p-4 text-right ${eventId === event.id ? "border-primary bg-primary-50" : "border-border-default bg-surface"}`}
+                    className={`relative flex flex-col gap-4 rounded-lg border p-4 text-right ${mode === "campaign" && !readOnly ? "min-h-32" : "h-[188px]"} ${eventId === event.id ? "border-primary bg-primary-50" : "border-border-default bg-surface"}`}
                   >
                     <h4
-                      className={`text-body ${eventId === event.id ? "text-primary" : "text-text-primary"}`}
+                      className={`text-body [font-weight:325] max-lg:text-small max-lg:[font-weight:325] ${eventId === event.id ? "text-primary" : "text-text-primary"}`}
                     >
                       {event.title}
                     </h4>
-                    <p className="text-[13px] leading-5 text-text-secondary">
+                    <p className="text-caption [font-weight:325] max-lg:text-small max-lg:[font-weight:325] text-text-secondary">
                       {mode === "campaign" && !readOnly
                         ? "فردا، ۳۱ مرداد ۱۴۰۵"
                         : event.date}
@@ -451,8 +456,12 @@ export default function SellerCampaignEditor({
                       type="button"
                       disabled={readOnly}
                       aria-pressed={eventId === event.id}
-                      onClick={() => setEventId(event.id)}
-                      className={`${CAMPAIGN_CONTROL} mt-auto h-[46px] w-full text-small disabled:opacity-100! ${eventId === event.id ? "bg-primary text-text-on-primary" : "bg-surface-muted text-text-secondary hover:bg-primary-50"}`}
+                      onClick={() => {
+                        setEventId(event.id);
+                        setCarousel(CAMPAIGN_EVENTS.findIndex((item) => item.id === event.id));
+                      }}
+                      className={mode === "campaign" && !readOnly ? "absolute inset-0 rounded-lg text-transparent focus-visible:outline-2 focus-visible:outline-primary" : `${CAMPAIGN_CONTROL} mt-auto h-[46px] w-full text-small disabled:opacity-100! ${eventId === event.id ? "bg-primary text-text-on-primary" : "bg-surface-muted text-text-secondary hover:bg-primary-50"}`}
+                      aria-label={event.title}
                     >
                       {eventId === event.id && (mode !== "campaign" || readOnly)
                         ? "کمپین انتخاب‌شده"
@@ -466,6 +475,11 @@ export default function SellerCampaignEditor({
                   className="flex h-2.5 items-center justify-center gap-1.5"
                   dir="ltr"
                 >
+                  <button type="button" aria-label="پیشنهاد قبلی" onClick={() => {
+                    const index = Math.max(0, carousel - 1);
+                    setCarousel(index);
+                    setEventId(CAMPAIGN_EVENTS[index].id);
+                  }} className="text-primary"><ChevronLeftIcon size={20} /></button>
                   {[0, 1, 2, 3].map((index) => (
                     <button
                       key={index}
@@ -479,6 +493,11 @@ export default function SellerCampaignEditor({
                       className={`${CAMPAIGN_CONTROL} h-2.5 rounded-full ${carousel === index ? "w-5 bg-primary" : "w-2.5 bg-primary-100"}`}
                     />
                   ))}
+                  <button type="button" aria-label="پیشنهاد بعدی" onClick={() => {
+                    const index = Math.min(CAMPAIGN_EVENTS.length - 1, carousel + 1);
+                    setCarousel(index);
+                    setEventId(CAMPAIGN_EVENTS[index].id);
+                  }} className="text-primary"><ChevronRightIcon size={20} /></button>
                 </div>
               )}
               <p className="flex items-center gap-2 text-small text-text-secondary">
@@ -492,26 +511,16 @@ export default function SellerCampaignEditor({
         <ProfileCard className="flex flex-col gap-[18px] p-6 lg:p-6">
           <StepHeading
             step={2}
+            emphasized={!readOnly && mode === "campaign"}
             title="تحلیل بازار و اولویت‌بندی کالاها"
             description="پیشنهادها بر اساس رفتار کاربران در بازه زمانی مشخص در اولویت قرار می‌گیرند."
             action={
-              <CampaignSelect
-                label="مرتب‌سازی پیشنهادها"
-                value={sort}
-                onChange={setSort}
-                disabled={readOnly}
-                className="w-[238px]"
-                options={[
-                  {
-                    value: "newest",
-                    label:
-                      mode === "campaign" || mode === "combined"
-                        ? "مرتب‌سازی: جدیدترین"
-                        : "تهران",
-                  },
-                  { value: "oldest", label: "مرتب‌سازی: قدیمی‌ترین" },
-                ]}
-              />
+              <label className="relative inline-flex items-center">
+                <select aria-label="بازه تحلیل بازار" value={analysisHours} onChange={(event) => setAnalysisHours(event.target.value)} disabled={readOnly} className="h-10 appearance-none rounded-lg border border-border-default bg-surface pr-3 pl-10 text-small text-text-primary">
+                  {["۲۴", "۴۸", "۷۲"].map((hours) => <option key={hours} value={hours}>بازه تحلیل: {hours} ساعت گذشته</option>)}
+                </select>
+                <ChevronDownIcon size={16} className="pointer-events-none absolute left-3 text-text-muted" />
+              </label>
             }
           />
           <fieldset className="min-w-0">
@@ -534,11 +543,11 @@ export default function SellerCampaignEditor({
                   label={
                     <span>
                       <span
-                        className={`block text-small ${priority === item.id ? "font-semibold text-primary" : "text-text-primary"}`}
+                      className={`block text-small [font-weight:325] max-lg:text-body max-lg:[font-weight:325] ${priority === item.id ? "text-primary" : "text-text-primary"}`}
                       >
                         {item.title}
                       </span>
-                      <span className="mt-1 block text-caption text-text-muted">
+                      <span className="mt-1 block font-[family-name:Inter,YekanBakhUI,sans-serif] text-[12px] font-normal leading-[18px] text-text-muted">
                         {item.description}
                       </span>
                     </span>
@@ -549,7 +558,7 @@ export default function SellerCampaignEditor({
           </fieldset>
           <p className="flex items-center gap-2 text-small text-text-secondary">
             <ChartLineDownSquareIcon size={16} className="shrink-0" />
-            به‌صورت پیش‌فرض، کالاهای ثبت‌شده در ۷۲ ساعت گذشته بر اساس رفتار
+            به‌صورت پیش‌فرض، کالاهای ثبت‌شده در {analysisHours} ساعت گذشته بر اساس رفتار
             کاربران تحلیل می‌شوند.
           </p>
         </ProfileCard>
@@ -558,6 +567,7 @@ export default function SellerCampaignEditor({
         >
           <StepHeading
             step={3}
+            emphasized={!readOnly && mode === "campaign"}
             title={
               special
                 ? "کالاهای فروش ویژه و قیمت رقابتی"
@@ -658,12 +668,10 @@ export default function SellerCampaignEditor({
                   کالایی با این مشخصات پیدا نشد.
                 </p>
               ) : grouped ? (
-                (special ? ["special"] : ["campaign", "special"]).map(
+                (readOnly ? ["campaign"] : special ? ["special"] : ["campaign", "special"]).map(
                   (group) => {
                     const groupProducts = readOnly
-                      ? group === "campaign"
-                        ? products.slice(0, 2)
-                        : products
+                      ? products
                       : special
                         ? products
                         : group === "campaign"
@@ -785,9 +793,15 @@ export default function SellerCampaignEditor({
         <Dialog open={dateDialog} onOpenChange={setDateDialog}>
           <DialogContent
             dir="rtl"
-            overlayClassName="theme-new"
-            className="theme-new seller-panel-scroll max-h-[80dvh] overflow-y-auto bg-surface [&>button]:top-3 [&>button]:left-3 [&>button]:size-8"
-            onOpenAutoFocus={(event) => event.preventDefault()}
+            overlayClassName="theme-new yekan-bakh-ui"
+            className="theme-new yekan-bakh-ui seller-panel-scroll max-h-[80dvh] overflow-y-auto bg-surface [&>button]:top-3 [&>button]:left-3 [&>button]:size-8"
+            onOpenAutoFocus={(event) => {
+              const dateControl = event.target.querySelector('[aria-label="از تاریخ"]');
+              if (dateControl) {
+                event.preventDefault();
+                dateControl.focus();
+              }
+            }}
           >
             <DialogHeader>
               <DialogTitle>انتخاب بازه زمانی فروش</DialogTitle>
@@ -818,8 +832,8 @@ export default function SellerCampaignEditor({
         <Dialog open={requestOpen} onOpenChange={setRequestOpen}>
           <DialogContent
             dir="rtl"
-            overlayClassName="theme-new"
-            className="theme-new bg-surface"
+            overlayClassName="theme-new yekan-bakh-ui"
+            className="theme-new yekan-bakh-ui bg-surface"
           >
             <DialogHeader>
               <DialogTitle>درخواست ویرایش کمپین</DialogTitle>

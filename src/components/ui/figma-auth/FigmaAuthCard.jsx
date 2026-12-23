@@ -90,6 +90,7 @@ export function FigmaAuthHeader({ title, titleClassName, description, descriptio
 }
 
 export function FigmaAuthField({
+  id,
   placeholder,
   icon,
   iconWidth = 24,
@@ -114,10 +115,11 @@ export function FigmaAuthField({
     iconWidth === 20 ? "size-5" : iconHeight === 24.38095 ? "h-[24.38095px] w-6" : "size-6";
   return (
     <label
-      className={`box-border flex h-14 w-full items-center gap-2 rounded-[15px] bg-transparent p-3 [direction:ltr] ${strokeClassName}`}
+      className={`box-border flex h-14 w-full items-center gap-2 rounded-[15px] bg-transparent p-3 [direction:ltr] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${strokeClassName}`}
     >
       <input
-        aria-label={ariaLabel ?? placeholder}
+        id={id}
+        aria-label={ariaLabel ?? (id ? undefined : placeholder)}
         autoComplete={autoComplete}
         disabled={disabled}
         dir="rtl"
