@@ -14,13 +14,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import SelectControl from "./SellerSelectControl";
+import SellerPageSkeleton from "./SellerPageSkeleton";
 import { toEnglishNumber, toPersianNumber } from "@/lib/client/utils";
 
 const STATUSES = [
@@ -60,63 +55,6 @@ function paginationItems(current, total) {
   if (current <= 3) return [1, 2, 3, "end", total];
   if (current >= total - 2) return [1, "start", total - 2, total - 1, total];
   return [1, "start", current, "end", total];
-}
-
-function SelectControl({
-  value,
-  onChange,
-  options,
-  placeholder,
-  placeholderValue = "",
-  disabled = false,
-  field = false,
-  id,
-  label,
-  invalid = false,
-}) {
-  const choices = placeholder
-    ? [{ value: placeholderValue, label: placeholder }, ...options]
-    : options;
-  const selectedLabel =
-    choices.find((option) => option.value === value)?.label ?? placeholder ?? "—";
-
-  return (
-    <DropdownMenu dir="rtl">
-      <DropdownMenuTrigger asChild>
-        <button
-          id={id}
-          type="button"
-          disabled={disabled}
-          aria-label={label ? `${label}، ${selectedLabel}` : undefined}
-          data-invalid={invalid || undefined}
-          aria-describedby={invalid ? `${id}-error` : undefined}
-          className={`flex w-full items-center justify-between gap-2 rounded-lg border-border-default bg-surface px-3 text-small [font-weight:325] text-text-primary hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-60 ${field ? "h-11 border max-lg:h-14" : "h-10 border-2 max-lg:h-12"} ${CONTROL}`}
-        >
-          <span className="truncate">{selectedLabel}</span>
-          <UserIcon name="chevron-down" size={20} />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="theme-new yekan-bakh-ui z-210 min-w-32 rounded-xl border border-border-default bg-surface p-1 text-text-primary"
-      >
-        <DropdownMenuRadioGroup
-          value={value || "__empty"}
-          onValueChange={(next) => onChange(next === "__empty" ? "" : next)}
-        >
-          {choices.map((option) => (
-            <DropdownMenuRadioItem
-              key={option.value || "empty"}
-              value={option.value || "__empty"}
-              className="min-h-9 rounded-lg text-small"
-            >
-              {option.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
 }
 
 function UserStatus({ status }) {
@@ -542,12 +480,11 @@ function displayUser(user) {
   };
 }
 
-export default function SellerUsers({ date, initial }) {
-  const [result, setResult] = useState(initial);
-  const [metadata, setMetadata] = useState(initial?.ok ? initial.data : null);
+export default function SellerUsers({ date }) {
+  const [result, setResult] = useState(null);
+  const [metadata, setMetadata] = useState(null);
   const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const first = useRef(Boolean(initial?.ok));
+  const [loading, setLoading] = useState(true);
   const [group, setGroup] = useState("all");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
@@ -556,7 +493,6 @@ export default function SellerUsers({ date, initial }) {
   const [dialog, setDialog] = useState(null);
   const dialogTrigger = useRef(null);
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
     let active = true;
     const timer = setTimeout(async () => {
       setLoading(true);
@@ -578,7 +514,7 @@ export default function SellerUsers({ date, initial }) {
       } finally {
         if (active) setLoading(false);
       }
-    }, 250);
+    }, query ? 250 : 0);
     return () => { active = false; clearTimeout(timer); };
   }, [group, query, status, role, page, revision]);
   const data = result?.ok ? result.data : null;
@@ -609,6 +545,8 @@ export default function SellerUsers({ date, initial }) {
     if (group !== "all" && value !== "all" && group !== value) setGroup("all");
     setPage(1);
   };
+
+  if (!result && loading) return <SellerPageSkeleton variant="users" />;
 
   return (
     <div className="flex-1 bg-surface-muted bg-pattern-diagonal-fine">

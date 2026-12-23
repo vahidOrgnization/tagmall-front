@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import SellerHeader from "./SellerHeader";
 import SellerPageSkeleton from "./SellerPageSkeleton";
+import SellerSelectControl from "./SellerSelectControl";
 import {
   Dialog,
   DialogClose,
@@ -13,16 +14,26 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FigmaDropdown } from "@/components/ui/figma-inputs";
 import { Input } from "@/components/ui/input";
-import { CloseIcon, HintIcon, SellerUserIcon, ToteBagIcon } from "@/icons";
-import { getSellerOrders, SELLER_ORDERS, ORDER_STATUS_STYLES } from "@/lib/client/sellerOrders";
-import useSellerRecentOrders from "@/hooks/useSellerRecentOrders";
+import { FigmaCheckbox } from "@/components/ui/figma-inputs";
+import { CloseIcon, ReceiptTextIcon, SellerUserIcon, ToteBagIcon } from "@/icons";
+import { ORDER_STATUS_STYLES, orderDateTime, orderPrice } from "@/lib/client/sellerOrders";
+import { toEnglishNumber, toPersianNumber } from "@/lib/client/utils";
+import { useSellerOrder } from "@/hooks/useSellerOrders";
+import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
+import {
+  cancelSellerOrder,
+  confirmSellerOrder,
+  generateSellerOrderLabels,
+  submitSellerOrderDeliveryCode,
+  submitSellerOrderTrackingCode,
+} from "@/lib/server/actions/seller-panel";
 
-const CANCEL_REASONS = ["عدم موجودی کالا", "درخواست خریدار", "سایر"].map((reason) => ({
-  label: reason,
-  value: reason,
-}));
+const CANCEL_REASONS = [
+  { label: "عدم موجودی کالا", value: "out_of_stock" },
+  { label: "درخواست خریدار", value: "customer_request" },
+  { label: "سایر", value: "other" },
+];
 
 const ACTION_TITLES = {
   tracking: "ثبت کد رهگیری پستی",
@@ -30,130 +41,139 @@ const ACTION_TITLES = {
   cancel: "لغو سفارش",
 };
 
-function OrderActionDialog({ action, orderId, onClose, returnFocusRef }) {
-  const descriptionId = useId();
+function OrderActionDialog({ action, orderId, orderNumber, onClose, onSuccess, returnFocusRef }) {
+  const titleRef = useRef(null);
   const [code, setCode] = useState("");
   const [reason, setReason] = useState(CANCEL_REASONS[0].value);
   const [description, setDescription] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
   const isCancel = action === "cancel";
-  const title = ACTION_TITLES[action];
+  const guidance = isCancel
+    ? "لطفا دلیل لغو سفارش را ثبت کنید"
+    : action === "delivery"
+      ? "لطفا پس از ثبت کد تحویل، سفارش را به مشتری تحویل دهید."
+      : "لطفا کد ارائه شده توسط مامور پستی را ثبت کنید";
+  const invalid = isCancel ? !confirmed || (reason === "other" && !description.trim()) : !code.trim();
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    if (isCancel ? !confirmed || (reason === "سایر" && !description.trim()) : !code.trim()) return;
-    toast.error("ثبت این عملیات در حال حاضر در دسترس نیست.");
+    if (pending) return;
+    if (invalid) {
+      setError(isCancel && !confirmed ? "لغو سفارش را تأیید کنید." : "اطلاعات الزامی را وارد کنید.");
+      return;
+    }
+    setPending(true);
+    setError("");
+    try {
+      const result = isCancel
+        ? await cancelSellerOrder(orderId, { reason, description: description.trim() || null })
+        : action === "delivery"
+          ? await submitSellerOrderDeliveryCode(orderId, { code: toEnglishNumber(code.trim()) })
+          : await submitSellerOrderTrackingCode(orderId, { code: code.trim() });
+      if (!result.ok) {
+        setError(result.message || "ثبت عملیات انجام نشد.");
+        return;
+      }
+      toast.success("عملیات با موفقیت ثبت شد.");
+      onSuccess();
+      onClose();
+    } catch {
+      setError("ثبت عملیات انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <Dialog open={Boolean(action)} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
       <DialogContent
         dir="rtl"
-        aria-describedby={descriptionId}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          titleRef.current?.focus();
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocusRef.current?.focus();
         }}
         showCloseButton={false}
         overlayClassName="theme-new yekan-bakh-ui bg-text-primary/50 backdrop-blur-none [backdrop-filter:none]"
-        className="theme-new yekan-bakh-ui top-auto bottom-0 max-w-none translate-y-0 rounded-t-2xl border-0 bg-surface p-4 text-text-primary sm:top-1/2 sm:bottom-auto sm:max-w-lg sm:-translate-y-1/2 sm:rounded-2xl sm:p-6 lg:max-w-lg! lg:px-6! lg:py-6!"
+        className="theme-new yekan-bakh-ui max-h-[90dvh] overflow-y-auto rounded-t-2xl border-0 bg-surface p-0! text-text-primary max-sm:top-auto! max-sm:bottom-0! max-sm:left-0! max-sm:w-dvw! max-sm:max-w-none! max-sm:translate-x-0! max-sm:translate-y-0! sm:top-1/2 sm:bottom-auto sm:max-w-lg sm:-translate-y-1/2 sm:rounded-card lg:max-w-lg!"
       >
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-3 border-b border-border-default pb-5">
-            <div className="flex flex-col gap-2">
-              <DialogTitle className="text-right text-h4">{title}</DialogTitle>
-              <DialogDescription id={descriptionId} className="text-small text-text-secondary">
-                {isCancel
-                  ? "لطفا دلیل لغو سفارش را ثبت کنید"
-                  : action === "delivery"
-                    ? "لطفا پس از ثبت کد تحویل، سفارش را به مشتری تحویل دهید."
-                    : "لطفا کد ارائه شده توسط مامور پستی را ثبت کنید"}
+        <form onSubmit={handleSubmit} className="flex flex-col sm:gap-5">
+          <div aria-hidden="true" className="flex h-4 justify-center pt-2.5 sm:hidden">
+            <span className="h-1 w-9 rounded-full bg-border-default" />
+          </div>
+          <div className="flex items-center justify-between gap-3 px-4 max-sm:h-11 sm:relative sm:p-6 sm:after:absolute sm:after:inset-x-6 sm:after:bottom-0 sm:after:border-b sm:after:border-border-default">
+            <div className="flex flex-col gap-3">
+              <DialogTitle ref={titleRef} tabIndex={-1} className="text-right text-mobile-h4! leading-[26px]! [font-weight:450]! tracking-normal outline-none sm:text-[22px]! sm:leading-[30px]!">{ACTION_TITLES[action]}</DialogTitle>
+              <DialogDescription className="sr-only sm:not-sr-only sm:text-small sm:[font-weight:325] sm:text-text-primary">
+                {guidance}
               </DialogDescription>
             </div>
             <DialogClose asChild>
-              <button
-                type="button"
-                aria-label="بستن"
-                className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-subtle"
-              >
+              <button type="button" disabled={pending} aria-label="بستن"
+                className="hidden size-11 shrink-0 items-center justify-center rounded-lg bg-surface-subtle sm:flex">
                 <CloseIcon size={20} />
               </button>
             </DialogClose>
           </div>
-          {isCancel ? (
-            <>
-              <div className="flex flex-col gap-2">
-                <span className="text-small">دلیل لغو سفارش <span className="text-error">*</span></span>
-                <FigmaDropdown
-                  aria-label="دلیل لغو سفارش"
-                  value={reason}
-                  onChange={setReason}
-                  options={CANCEL_REASONS}
-                />
-                <p className="text-caption text-text-muted">
-                  دلایل عدم موجودی کالا، درخواست خریدار، سایر. انتخاب دلیل الزامی است.
+          <div className="flex flex-col gap-4 px-4 py-4 sm:px-6 sm:py-0">
+            <p aria-hidden="true" className="text-small [font-weight:325] text-text-primary sm:hidden">{guidance}</p>
+            {isCancel ? (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-body [font-weight:325]">دلیل لغو سفارش *</span>
+                  <SellerSelectControl label="دلیل لغو سفارش" value={reason} onChange={setReason}
+                    options={CANCEL_REASONS} dialog disabled={pending} />
+                  <p className="text-caption [font-weight:325] text-text-secondary">
+                    دلایل: عدم موجودی کالا، درخواست خریدار، سایر. انتخاب دلیل الزامی<br className="sm:hidden" /> است.
+                  </p>
+                </div>
+                <label className="flex flex-col gap-1.5 text-body [font-weight:325]">
+                  {reason === "other" ? "توضیحات (الزامی)" : "توضیحات (اختیاری)"}
+                  <Input variant="sellerProfileStrong" className="h-14 rounded-field bg-surface! text-body [font-weight:325] placeholder:text-text-disabled"
+                    value={description} onChange={(event) => setDescription(event.target.value)}
+                    required={reason === "other"} maxLength={1000} disabled={pending}
+                    placeholder="توضیحات درباره لغو سفارش" />
+                </label>
+                <label className="flex min-h-12 items-center gap-2 text-body [font-weight:325]">
+                  <FigmaCheckbox checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)}
+                    disabled={pending} />
+                  لغو سفارش <bdi>{orderNumber}</bdi> را تأیید می‌کنم.
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="flex flex-col gap-1.5 text-body [font-weight:325]">
+                  <span>{action === "delivery" ? "کد تحویل" : "کد رهگیری پستی"} *</span>
+                  <Input variant="sellerProfileStrong" className="h-14 rounded-field bg-surface! text-body [font-weight:325] placeholder:text-text-disabled"
+                    required maxLength={100} disabled={pending} value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    placeholder={action === "delivery" ? "کد اعلام شده توسط خریدار" : "کد ارائه شده توسط مامور پستی"} />
+                </label>
+                <p className="flex items-center gap-2.5 rounded-xl bg-primary-50 p-2 text-body [font-weight:325] text-primary">
+                  <Image src="/assets/icons/seller/order-info-primary.svg" alt="" width={18} height={18} className="shrink-0" />
+                  <span>
+                    فروشنده محترم پس از پایان بازه زمانی مرجوعی<br className="sm:hidden" />{" "}
+                    سفارش، مبلغ سفارش به کیف پول اعتباری شما<br className="sm:hidden" />{" "}
+                    واریز می‌شود.
+                  </span>
                 </p>
-              </div>
-              <label className="flex flex-col gap-2 text-small">
-                توضیحات (اختیاری)
-                <Input
-                  variant="sellerProfileStrong"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="توضیحات درباره لغو سفارش"
-                />
-              </label>
-              <label className="flex items-center gap-2 text-small">
-                <input
-                  type="checkbox"
-                  checked={confirmed}
-                  onChange={(event) => setConfirmed(event.target.checked)}
-                  className="size-5 accent-primary"
-                />
-                لغو سفارش {orderId} را تأیید می‌کنم.
-              </label>
-            </>
-          ) : (
-            <>
-              <label className="flex flex-col gap-2 text-small">
-                <span>{action === "delivery" ? "کد تحویل" : "کد رهگیری پستی"} <span className="text-error">*</span></span>
-                <Input
-                  variant="sellerProfileStrong"
-                  required
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  placeholder={
-                    action === "delivery"
-                      ? "کد اعلام شده توسط خریدار"
-                      : "کد ارائه شده توسط مامور پستی"
-                  }
-                />
-              </label>
-              {action === "tracking" && (
-                <p className="rounded-xl bg-primary-50 p-3 text-small text-primary">
-                  فروشنده محترم پس از پایان بازه زمانی مرجوعی سفارش، مبلغ سفارش به کیف پول اعتباری
-                  شما واریز می‌شود.
-                </p>
-              )}
-            </>
-          )}
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <button
-              type="submit"
-              disabled={
-                isCancel ? !confirmed || (reason === "سایر" && !description.trim()) : !code.trim()
-              }
-              className={`h-12 flex-1 rounded-xl text-small font-semibold text-white disabled:opacity-50 ${isCancel ? "bg-error" : "bg-success"}`}
-            >
-              {title}
+              </>
+            )}
+            {error && <p role="alert" className="text-small text-error">{error}</p>}
+          </div>
+          <div className="flex flex-col gap-2 px-4 pt-4 pb-11 sm:flex-row sm:gap-3 sm:px-6 sm:pb-6">
+            <button type="submit" disabled={pending}
+              className={`h-[50px] shrink-0 rounded-lg text-body [font-weight:325] disabled:opacity-50 sm:flex-1 ${isCancel ? "bg-figma-error-surface text-figma-error" : "bg-success-strong text-white"}`}>
+              {pending ? "در حال ثبت…" : ACTION_TITLES[action]}
             </button>
             <DialogClose asChild>
-              <button
-                type="button"
-                className="h-12 flex-1 rounded-xl border border-border-default text-small"
-              >
-                انصراف
-              </button>
+              <button type="button" disabled={pending}
+                className="h-[50px] shrink-0 rounded-lg border border-border-default text-body [font-weight:325] sm:flex-1">انصراف</button>
             </DialogClose>
           </div>
         </form>
@@ -162,299 +182,273 @@ function OrderActionDialog({ action, orderId, onClose, returnFocusRef }) {
   );
 }
 
-const ORDER_ITEMS = [
-  {
-    image: "/assets/images/seller/poco-1.png",
-    variant: "مشکی | ۲۵۶ گیگ",
-    quantity: "۱ عدد",
-  },
-  {
-    image: "/assets/images/seller/poco-2.png",
-    variant: "مشکی | ۲۵۶ گیگ",
-    quantity: "۱ عدد",
-  },
-  {
-    image: "/assets/images/seller/poco-3.png",
-    variant: "مشکی | ۲۵۶ گیگ",
-    quantity: "۱ عدد",
-  },
-  {
-    image: "/assets/images/seller/poco-4.png",
-    variant: "مشکی | ۲۵۶ گیگ",
-    quantity: "۱ عدد",
-  },
-];
+function InfoPanel({ title, icon: Icon, children }) {
+  return (
+    <article className="rounded-card bg-surface p-4 @min-[900px]:min-h-[248px] @min-[900px]:p-6">
+      <div className="flex items-center gap-3 border-b border-border-subtle pb-3 text-text-primary @min-[900px]:pb-[15px]">
+        <span className="flex size-6 items-center justify-center text-text-primary @min-[900px]:size-9 @min-[900px]:rounded-lg @min-[900px]:bg-primary-50 @min-[900px]:text-primary"><Icon size={22} /></span>
+        <h2 className="text-body [font-weight:325] @max-[899px]:text-h5 @max-[899px]:[font-weight:450]">{title}</h2>
+      </div>
+      <div className="mt-4 flex flex-col gap-3 text-small [font-weight:325] text-text-primary @max-[899px]:text-body">{children}</div>
+    </article>
+  );
+}
 
-function SellerOrderDetail({ orderId = "DM-۴۸۱۹" }) {
+function Reminder({ className = "" }) {
+  return (
+    <p className={`flex items-start gap-2 rounded-lg bg-secondary-50 p-3 text-small [font-weight:325] text-secondary @max-[899px]:text-body ${className}`}>
+      <Image src="/assets/icons/seller/order-info.svg" alt="" width={20} height={20} className="shrink-0" />
+      <span>
+        لطفا پیش از ارسال سفارش، لیبل محصولات را<br className="sm:hidden" />{" "}
+        تهیه و روی هر محصول بچسبانید و تا پایان<br className="sm:hidden" />{" "}
+        بازه مرجوعی سفارش تصاویر مستند سفارش را<br className="sm:hidden" />{" "}
+        نزد خود نگه دارید.
+      </span>
+    </p>
+  );
+}
+
+function ProductImage({ item, compact = false }) {
+  const src = typeof item.image_url === "string" && /^(https?:\/\/|\/[^/])/.test(item.image_url) ? item.image_url : null;
+  const [failedSrc, setFailedSrc] = useState(null);
+  return src && failedSrc !== src ? (
+    <Image src={src} alt={item.name || ""} width={64} height={64} unoptimized
+      onError={() => setFailedSrc(src)}
+      className={`${compact ? "size-11" : "size-16"} shrink-0 rounded-lg bg-surface-muted object-cover`} />
+  ) : (
+    <span aria-label="تصویر محصول در دسترس نیست"
+      className={`flex ${compact ? "size-11" : "size-16"} shrink-0 items-center justify-center rounded-lg bg-surface-muted text-text-muted`}>
+      <ReceiptTextIcon size={24} />
+    </span>
+  );
+}
+
+function LabelButton({ onClick, disabled, mobile = false, name }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={`چاپ لیبل محصول ${name}`}
+      className={`flex items-center justify-center gap-2 rounded-lg text-primary disabled:opacity-50 ${mobile ? "h-12 w-full bg-primary-50" : "size-8 bg-surface-subtle"}`}>
+      <Image src="/assets/icons/seller/order-label.svg" alt="" width={20} height={20} />
+      {mobile && "چاپ لیبل محصول"}
+    </button>
+  );
+}
+
+function OrderItems({ items, currency, onLabel, pending }) {
+  const total = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+  return (
+    <section className="flex min-w-0 flex-col gap-4 @min-[900px]:rounded-card @min-[900px]:bg-surface @min-[900px]:p-6">
+      <div className="flex items-center justify-between text-text-primary">
+        <h2 className="text-h5 [font-weight:450]">اقلام سفارش ({toPersianNumber(items.length)} قلم / {toPersianNumber(total)} عدد)</h2>
+        <span className="hidden text-small text-text-muted @min-[900px]:block">اعداد اقلام {toPersianNumber(total)} عدد</span>
+      </div>
+      {!items.length && <p className="rounded-card bg-surface p-4 text-small text-text-muted">اقلامی یافت نشد.</p>}
+      <div className="flex flex-col gap-4 @min-[900px]:hidden">
+        {items.map((item) => (
+          <article key={item.id} className="flex flex-col gap-3 rounded-card bg-surface p-4 text-body [font-weight:325] text-text-primary">
+            <div className="flex items-center gap-3">
+              <ProductImage item={item} />
+              <div className="flex min-w-0 flex-col gap-1">
+                <p>{item.name || "—"}</p>
+                <p className="text-caption text-text-muted">{item.sku ? toPersianNumber(item.sku) : "—"}</p>
+                <p className="text-caption text-text-muted">{item.variant_name || "—"}</p>
+              </div>
+            </div>
+            <dl className="flex flex-col gap-3 border-t border-border-subtle pt-3">
+              <div className="flex justify-between"><dt>تعداد</dt><dd>{toPersianNumber(item.quantity)} عدد</dd></div>
+              <div className="flex justify-between"><dt>قیمت واحد</dt><dd>{orderPrice(item.unit_price, currency)}</dd></div>
+              <div className="flex justify-between"><dt>قیمت کل</dt><dd className="text-h5 [font-weight:450] text-primary">{orderPrice(item.total_price, currency)}</dd></div>
+            </dl>
+            <LabelButton mobile name={item.name} disabled={pending} onClick={() => onLabel(item.id)} />
+          </article>
+        ))}
+      </div>
+      <div className="hidden @min-[900px]:block">
+        <div className="grid h-[46px] grid-cols-[64px_1fr_130px_80px_140px_140px_104px] items-center justify-items-center rounded-xl bg-surface-muted px-4 text-center text-small [font-weight:325] text-text-muted">
+          {["تصویر", "نام محصول و کد کالا", "تنوع/ویژگی", "تعداد", "قیمت واحد (تومان)", "قیمت کل (تومان)", "لیبل محصول"].map((label) => <span key={label}>{label}</span>)}
+        </div>
+        {items.map((item) => (
+          <div key={item.id} className="grid min-h-[68px] grid-cols-[64px_1fr_130px_80px_140px_140px_104px] items-center justify-items-center border-b border-border-subtle px-4 text-center text-small [font-weight:325] text-text-primary">
+            <ProductImage item={item} compact />
+            <div className="flex min-w-0 flex-col gap-1"><span>{item.name || "—"}</span><span className="text-caption text-text-muted">{item.sku ? toPersianNumber(item.sku) : "—"}</span></div>
+            <span className="text-caption text-text-muted">{item.variant_name || "—"}</span>
+            <span>{toPersianNumber(item.quantity)} عدد</span>
+            <span>{orderPrice(item.unit_price, currency)}</span>
+            <span>{orderPrice(item.total_price, currency)}</span>
+            <LabelButton name={item.name} disabled={pending} onClick={() => onLabel(item.id)} />
+          </div>
+        ))}
+        <Reminder className="mt-3" />
+      </div>
+    </section>
+  );
+}
+
+function SellerOrderDetail({ orderId }) {
+  const { order, loading, error, retry } = useSellerOrder(orderId);
+  const session = useSellerSession();
   const [action, setAction] = useState(null);
+  const [labels, setLabels] = useState([]);
+  const [labelPending, setLabelPending] = useState(false);
+  const [confirmPending, setConfirmPending] = useState(false);
   const returnFocusRef = useRef(null);
-  const openAction = (next, event) => {
+
+  useEffect(() => {
+    if (labels.length) window.print();
+  }, [labels]);
+
+  function openAction(next, event) {
     returnFocusRef.current = event.currentTarget;
     setAction(next);
-  };
-  const recent = useSellerRecentOrders();
-  const order = getSellerOrders({ recent_orders: recent.orders }).find((item) => item.id === orderId);
-  const hasDetail = !order?.live && orderId === SELLER_ORDERS[0].id;
+  }
 
-  if (!order && recent.loading) return <SellerPageSkeleton variant="order-detail" />;
-  if (!order && recent.error) {
+  async function startPreparation() {
+    if (confirmPending) return;
+    setConfirmPending(true);
+    try {
+      const result = await confirmSellerOrder(orderId);
+      if (!result.ok) {
+        toast.error(result.message || "شروع آماده‌سازی انجام نشد.");
+        return;
+      }
+      toast.success("سفارش وارد مرحله آماده‌سازی شد.");
+      retry();
+    } catch {
+      toast.error("شروع آماده‌سازی انجام نشد.");
+    } finally {
+      setConfirmPending(false);
+    }
+  }
+
+  async function printLabels(itemId) {
+    if (labelPending) return;
+    setLabelPending(true);
+    try {
+      const result = await generateSellerOrderLabels(orderId, itemId);
+      const all = result.data?.labels;
+      const selected = Array.isArray(all) ? all.filter((label) => !itemId || label.order_item_id === itemId) : [];
+      if (!result.ok || !selected.length) {
+        toast.error(result.message || "چاپ لیبل انجام نشد.");
+        return;
+      }
+      setLabels(selected);
+    } catch {
+      toast.error("چاپ لیبل انجام نشد.");
+    } finally {
+      setLabelPending(false);
+    }
+  }
+
+  if (loading) return <SellerPageSkeleton variant="order-detail" />;
+  if (error || !order) {
     return (
       <div className="flex flex-col gap-4 p-6 text-text-primary">
-        <p role="alert">{recent.error}</p>
-        <button type="button" onClick={recent.retry} className="w-fit text-primary underline">تلاش مجدد</button>
+        <p role="alert">{error || "سفارش مورد نظر پیدا نشد."}</p>
+        <button type="button" onClick={retry} className="w-fit text-primary underline">تلاش مجدد</button>
         <Link href="/seller/orders" className="text-primary">بازگشت به سفارشات</Link>
       </div>
     );
   }
-  if (!order) {
-    return (
-      <div className="flex flex-col gap-4 p-6 text-text-primary">
-        <p role="status">سفارش مورد نظر پیدا نشد.</p>
-        <Link href="/seller/orders" className="text-primary">
-          بازگشت به سفارشات
-        </Link>
-      </div>
-    );
-  }
+
+  const raw = order.raw;
+  const items = Array.isArray(raw.items) ? raw.items : [];
+  const address = raw.shipping_address || {};
+  const pickup = order.deliveryType === "pickup";
+  const canCancel = ["pending", "reserved", "awaiting_payment", "paid", "processing"].includes(order.state);
+  const canDeliver = pickup
+    ? raw.delivery_code_available && ["paid", "processing"].includes(order.state)
+    : order.deliveryType === "shipping" && order.state === "processing";
+  const statusStyle = ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES[order.statusGroup] || "bg-surface-muted text-text-secondary";
+  const addressText = typeof address === "string" ? address : [
+    address.province, address.city, address.address || address.address_line_1, address.address_line_2,
+  ].filter(Boolean).join("، ");
 
   return (
-    <div className="mx-auto flex w-full max-w-[1140px] flex-1 flex-col gap-6 px-4 pb-28 pt-5 sm:p-6 lg:p-10 lg:pb-10">
-      {recent.error && (
-        <p role="alert" className="text-small text-error">
-          {recent.error} {" "}
-          <button type="button" className="underline" onClick={recent.retry}>تلاش مجدد</button>
-        </p>
-      )}
-      <div className="hidden lg:block">
-        <SellerHeader />
-      </div>
-
-      <div className="mx-auto flex w-full flex-col gap-6 lg:max-w-[1058px]">
-        <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5 text-text-primary lg:hidden">
-          <h1 className="text-[22px] leading-[30px] [font-weight:450]">
-            جزئیات سفارش <span dir="ltr">{order?.number || orderId}</span>
-          </h1>
-          <span className={`w-fit rounded-lg px-3 py-1 text-small ${(ORDER_STATUS_STYLES[order.statusGroup || order.status] || "bg-surface-muted text-text-secondary")}`}>
-            {order.status}
-          </span>
-          <dl className="flex flex-col gap-2 text-small">
-            <div><dt className="inline">تاریخ ثبت: </dt><dd className="inline">{order.date}</dd></div>
-            <div><dt className="inline">روش تحویل: </dt><dd className="inline">{order.method}</dd></div>
-            <div><dt className="inline">مبلغ کل: </dt><dd className="inline">{order.total}</dd></div>
-          </dl>
-          <p className="border-t border-border-default pt-4 text-mobile-body">
-            {hasDetail ? "اقلام سفارش (۴ قلم / ۴ عدد)" : `تعداد اقلام: ${order.items}`}
-          </p>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={(event) => openAction("delivery", event)}
-              className="h-12 rounded-xl bg-success text-small text-white"
-            >
-              ثبت کد تحویل
-            </button>
-            <button
-              type="button"
-              onClick={(event) => openAction("tracking", event)}
-              className="h-12 rounded-xl bg-primary text-small text-white"
-            >
-              ثبت کد رهگیری
-            </button>
-            <button
-              type="button"
-              onClick={(event) => openAction("cancel", event)}
-              className="h-12 rounded-xl border border-border-default text-small"
-            >
+    <>
+      <div className="mx-auto flex w-full max-w-[1140px] flex-1 flex-col gap-6 px-4 pb-6 pt-5 sm:p-6 lg:p-10 print:hidden">
+        <div className="hidden lg:block"><SellerHeader /></div>
+        <header className="flex flex-col gap-1 lg:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-h4 text-text-primary">سفارش <span dir="ltr">{order.number}</span></h1>
+            <span className={`rounded-lg px-3 py-1 text-small ${statusStyle}`}>{order.status}</span>
+          </div>
+          <p className="text-mobile-caption text-text-muted">{session?.summary?.server_time?.jalali_formatted}</p>
+        </header>
+        <nav aria-label="مسیر صفحه" className="flex flex-wrap gap-2 text-small text-text-muted">
+          <Link href="/seller" className="hover:underline">داشبورد فروشنده</Link><span>/</span>
+          <Link href="/seller/orders" className="hover:underline">سفارشات</Link><span>/</span><span>جزئیات سفارش</span>
+        </nav>
+        <div className="@container flex min-w-0 flex-col gap-6">
+          <section className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+            <InfoPanel title="اطلاعات کلی سفارش" icon={ToteBagIcon}>
+              <p className="flex flex-wrap items-center gap-3"><span>شماره سفارش: <bdi>{order.number}</bdi></span> <span className={`hidden h-[30px] items-center justify-center rounded-lg px-3 text-caption [font-weight:450] lg:inline-flex ${statusStyle}`}>{order.status}</span></p>
+              <p>تاریخ ثبت: {orderDateTime(raw.created_at)}</p>
+              <p>روش تحویل: {order.method}</p>
+              <p>تعهد ارسال: {order.preparationDays !== null
+                ? `آماده‌سازی و ${pickup ? "تحویل" : "ارسال"} در ${order.promise}`
+                : order.promise}</p>
+            </InfoPanel>
+            <InfoPanel title="اطلاعات خریدار" icon={SellerUserIcon}>
+              <p>نام خریدار: {order.buyer}</p>
+              <p className="flex items-center gap-2">
+                <Image src="/assets/icons/seller/order-phone.svg" alt="" width={20} height={20} className="lg:hidden" />
+                <span>شماره تماس: <bdi>{toPersianNumber(address.mobile || address.recipient_phone || raw.customer?.mobile || "—")}</bdi></span>
+              </p>
+              <p>آدرس تحویل: {addressText || "—"}</p>
+              <p>کد پستی: <bdi>{toPersianNumber(address.postal_code || "—")}</bdi></p>
+            </InfoPanel>
+          </section>
+          <Reminder className="@min-[900px]:hidden" />
+          <OrderItems items={items} currency={raw.currency} onLabel={printLabels} pending={labelPending} />
+          <footer className="flex flex-col gap-3 lg:flex-row-reverse lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-2 lg:hidden">
+              <h2 className="text-body">عملیات سفارش</h2>
+              {pickup && <p className="text-caption text-text-muted">{raw.delivery_code_available
+                ? "برای این سفارش، کد تحویل حضوری ثبت می‌شود."
+                : "کد تحویل برای این سفارش ثبت نشده است."}</p>}
+            </div>
+            <div className="flex flex-col gap-3 lg:flex-row lg:gap-2">
+              {!pickup && order.state === "paid" && (
+                <button type="button" disabled={confirmPending} onClick={startPreparation}
+                  className="h-[50px] rounded-xl bg-success-strong px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:min-w-[140px] lg:rounded-lg lg:text-small lg:leading-[22px] lg:[font-weight:325]">
+                  {confirmPending ? "در حال ثبت…" : "شروع آماده‌سازی"}
+                </button>
+              )}
+              <button type="button" disabled={!canDeliver}
+                onClick={(event) => openAction(pickup ? "delivery" : "tracking", event)}
+                className="h-[50px] rounded-xl bg-success-strong px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:min-w-[140px] lg:rounded-lg lg:text-small lg:leading-[22px] lg:[font-weight:325]">
+                <span className="flex items-center justify-center gap-2">
+                  <Image src="/assets/icons/seller/order-key.svg" alt="" width={20} height={20} className="lg:hidden" />
+                  {pickup ? "ثبت کد تحویل" : "ثبت کد رهگیری"}
+                </span>
+              </button>
+              <button type="button" disabled={labelPending || !items.length} onClick={() => printLabels()}
+                className="h-[50px] rounded-xl bg-primary px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:min-w-[168px] lg:rounded-lg lg:text-small lg:leading-[22px] lg:[font-weight:325]">
+                <span className="flex items-center justify-center gap-2">
+                  <Image src="/assets/icons/seller/order-printer.svg" alt="" width={20} height={20} className="lg:hidden" />
+                  چاپ لیبل بسته بندی
+                </span>
+              </button>
+            </div>
+            <button type="button" disabled={!canCancel} onClick={(event) => openAction("cancel", event)}
+              className="order-last h-[50px] rounded-xl border border-border-default bg-surface px-5 text-body text-text-primary disabled:opacity-50 lg:order-first lg:h-[46px] lg:min-w-[110px] lg:rounded-lg lg:bg-white lg:text-small lg:leading-[22px] lg:[font-weight:325]">
               لغو سفارش
             </button>
-          </div>
-        </section>
-        <nav
-          aria-label="مسیر صفحه"
-          className="hidden items-center gap-2 text-[14px] leading-[22px] [font-weight:325] text-text-muted lg:flex"
-        >
-          <Link href="/seller" className="hover:underline">
-            داشبورد فروشنده
-          </Link>
-          <span>/</span>
-          <Link href="/seller/orders" className="hover:underline">
-            سفارشات
-          </Link>
-          <span>/</span>
-          <span>جزئیات سفارش</span>
-        </nav>
-        <section dir="ltr" className="hidden gap-4 lg:grid lg:grid-cols-2 lg:gap-6">
-          <article dir="rtl" className="rounded-card bg-surface p-5 lg:h-[252px] lg:p-6">
-            <div className="flex h-10 items-center gap-3 border-b border-border-subtle pb-4 text-text-primary">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-50 text-primary">
-                <SellerUserIcon size={20} />
-              </span>
-              <h2 className="text-body leading-[26px] [font-weight:325]">اطلاعات خریدار</h2>
-            </div>
-            <dl className="mt-4 flex flex-col gap-2 text-[14px] leading-[22px] [font-weight:325] text-text-primary">
-              <div>
-                <dt className="inline">نام خریدار: </dt>
-                <dd className="inline">{order.buyer}</dd>
-              </div>
-              {hasDetail && (
-                <>
-                  <div>
-                    <dt className="inline">شماره تماس: </dt>
-                    <dd className="inline" dir="ltr">
-                      ۰۹۰۲۹۳۲۰۹۱۸
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="inline">آدرس تحویل: </dt>
-                    <dd className="inline">
-                      تهران، خیابان ولیعصر، نرسیده به میدان ونک، کوچه حمید، پلاک ۱۲
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="inline">کد پستی: </dt>
-                    <dd className="inline">۷۴۷۴۱۴۴۸۵۷</dd>
-                  </div>
-                </>
-              )}
-            </dl>
-          </article>
-
-          <article dir="rtl" className="rounded-card bg-surface p-5 lg:h-[252px] lg:p-6">
-            <div className="flex h-10 items-center gap-3 border-b border-border-subtle pb-4 text-text-primary">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-50 text-primary">
-                <ToteBagIcon size={20} />
-              </span>
-              <h2 className="text-body leading-[26px] [font-weight:325]">اطلاعات کلی سفارش</h2>
-            </div>
-            <div className="mt-4 flex flex-col gap-2 text-[14px] leading-[22px] [font-weight:325] text-text-primary">
-              <p className="flex items-center gap-3">
-                <span>شماره سفارش: {order?.number || orderId}</span>
-                <span className={`flex h-[30px] w-[107px] items-center justify-center rounded-md text-small ${(ORDER_STATUS_STYLES[order.statusGroup || order.status] || "bg-surface-muted text-text-secondary")}`}>
-                  {order.status}
-                </span>
-              </p>
-              <p>تاریخ ثبت: {hasDetail ? "۳۰ مرداد ۱۴۰۵ ساعت ۱۲:۲۴" : order.date}</p>
-              {!hasDetail && (
-                <>
-                  <p>روش تحویل: {order.method}</p>
-                  <p>مبلغ کل: {order.total}</p>
-                </>
-              )}
-              {hasDetail && (
-                <>
-                  <p>روش تحویل: تحویل در فروشگاه</p>
-                  <p>تعهد ارسال: آماده‌سازی و ارسال در ۱ روز کاری</p>
-                </>
-              )}
-            </div>
-          </article>
-        </section>
-
-        <section className="hidden rounded-card bg-surface p-5 lg:block lg:p-6">
-          <div className="mb-4 flex items-center justify-between text-text-primary">
-            <h2 className="text-h5 [font-weight:450]">{hasDetail ? "اقلام سفارش (۴ قلم / ۴ عدد)" : "اقلام سفارش"}</h2>
-          </div>
-          {!hasDetail && <p className="text-small text-text-muted">جزئیات اقلام در دسترس نیست.</p>}
-          {hasDetail && (
-            <div className="overflow-x-auto">
-              <div className="min-w-[850px]">
-                <div className="grid h-[46px] grid-cols-[64px_minmax(190px,1fr)_130px_80px_140px_140px_104px] items-center justify-items-center rounded-xl bg-surface-muted px-4 text-center text-[14px] leading-[22px] [font-weight:325] text-text-muted">
-                  <span>تصویر</span>
-                  <span>نام محصول و کد کالا</span>
-                  <span>تنوع/ویژگی</span>
-                  <span>تعداد</span>
-                  <span>قیمت واحد (تومان)</span>
-                  <span>قیمت کل (تومان)</span>
-                  <span>لیبل محصول</span>
-                </div>
-                {ORDER_ITEMS.map((item, index) => (
-                  <div
-                    key={item.image}
-                    className="grid h-20 grid-cols-[64px_minmax(190px,1fr)_130px_80px_140px_140px_104px] items-center justify-items-center border-b border-border-subtle px-4 text-center text-[14px] leading-[22px] [font-weight:325] text-text-primary"
-                  >
-                    <Image
-                      src={item.image}
-                      alt="گوشی شیائومی پوکو X6 پرو ۵G"
-                      width={44}
-                      height={44}
-                      className="h-11 w-11 justify-self-center rounded-lg object-cover"
-                    />
-                    <div className="flex flex-col items-center gap-0.5 text-center">
-                      <span>گوشی شیائومی پوکو X6 پرو ۵G</span>
-                      <span className="text-[11px] [font-weight:325] text-text-muted">DKP-۴۲۱</span>
-                    </div>
-                    <span className="text-[12px] leading-[16px] [font-weight:450] text-text-muted">{item.variant}</span>
-                    <span>{item.quantity}</span>
-                    <span>۱۷,۴۹۰,۰۰۰</span>
-                    <span>۱۷,۴۹۰,۰۰۰</span>
-                    <button
-                      type="button"
-                      onClick={() => toast.error("لیبل محصول در دسترس نیست.")}
-                      aria-label={`مشاهده لیبل محصول ${index + 1}`}
-                      className="flex h-8 w-8 items-center justify-center justify-self-center rounded-lg bg-surface-subtle text-primary"
-                    >
-                      <Image
-                        src="/assets/icons/seller/order-label.svg"
-                        alt=""
-                        width={20}
-                        height={20}
-                      />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {hasDetail && (
-            <p className="mt-3 flex items-start gap-2 rounded-lg bg-secondary-50 p-3 text-small text-secondary">
-              <HintIcon size={20} className="shrink-0" />
-              <span>
-              لطفا پیش از ارسال سفارش، لیبل محصولات را تهیه و روی هر محصول بچسبانید و تا پایان بازه
-              مرجوعی سفارش تصاویر مستند سفارش را نزد خود نگه دارید.
-              </span>
-            </p>
-          )}
-        </section>
-
-        <footer
-          dir="ltr"
-          className="hidden flex-col-reverse items-stretch justify-between gap-3 sm:flex-row sm:items-center lg:flex"
-        >
-          <button
-            type="button"
-            onClick={(event) => openAction("cancel", event)}
-            className="inline-flex h-[46px] items-center justify-center rounded-xl border border-border-default bg-surface px-5 text-small text-text-primary"
-          >
-            لغو سفارش
-          </button>
-          <div dir="ltr" className="flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              onClick={() => toast.error("چاپ لیبل در دسترس نیست.")}
-              className="h-[46px] rounded-xl bg-primary px-6 text-small font-semibold text-white"
-            >
-              چاپ لیبل بسته‌بندی
-            </button>
-            <button
-              type="button"
-              onClick={(event) => openAction("tracking", event)}
-              className="h-[46px] rounded-xl bg-success-strong px-6 text-small font-semibold text-white"
-            >
-              ثبت کد رهگیری
-            </button>
-          </div>
-        </footer>
+          </footer>
+        </div>
+        {action && <OrderActionDialog key={action} action={action} orderId={orderId} orderNumber={order.number} onClose={() => setAction(null)}
+          onSuccess={retry} returnFocusRef={returnFocusRef} />}
       </div>
-      {action && (
-        <OrderActionDialog
-          key={action}
-          action={action}
-          orderId={orderId}
-          returnFocusRef={returnFocusRef}
-          onClose={() => setAction(null)}
-        />
+      {labels.length > 0 && (
+        <div className="hidden print:block">
+          {labels.map((label) => (
+            <article key={label.order_item_id} className="break-after-page border border-border-default p-6 text-body">
+              <p>{label.order_number}</p><p>{label.product_name}</p><p>{label.variant_name}</p>
+              <p>{label.sku}</p><p>{toPersianNumber(label.quantity)} عدد</p><p dir="ltr">{label.shipping_label_code}</p>
+            </article>
+          ))}
+        </div>
       )}
-    </div>
+    </>
   );
 }
 

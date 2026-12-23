@@ -18,6 +18,7 @@ import ClippedText from "@/components/ui/ClippedText";
 import SellerHeader from "./SellerHeader";
 import SellerPageSkeleton from "./SellerPageSkeleton";
 import SellerProductThumbnail from "./SellerProductThumbnail";
+import SellerSelectControl from "./SellerSelectControl";
 import SellerProductStatusDialog from "./SellerProductStatusDialog";
 import { ProductMetricsDialog } from "./SellerProductMetrics";
 import { getSellerProductImage } from "@/lib/client/sellerSummaryProducts";
@@ -423,15 +424,13 @@ function SellerProducts() {
 
           {/* 2. Dropdown button on the LEFT in RTL (Figma Node: 44:45038) */}
           <div className="relative flex-1">
-            <select
-              aria-label="مرتب سازی محصولات"
+            <SellerSelectControl
+              label="مرتب سازی محصولات"
               value={displayedSort}
-              onChange={(event) => setSelectedSort(event.target.value)}
-              className="h-11 w-full appearance-none rounded-field border border-border-default bg-surface pr-4 pl-10 text-body text-text-primary"
-            >
-              {sortOptions.map((sort) => <option key={sort} value={sort}>مرتب سازی: {sort}</option>)}
-            </select>
-            <ChevronDownIcon size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
+              onChange={setSelectedSort}
+              options={sortOptions.map(sort => ({ value: sort, label: `مرتب سازی: ${sort}` }))}
+              compact
+            />
           </div>
         </div>
       </div>

@@ -124,6 +124,28 @@ const PROFILE_SECTIONS = [
   { id: "settings", label: "تنظیمات", href: "/seller/profile#settings" },
 ];
 
+const ORDER_SIDEBAR_ICONS = {
+  dashboard: "dashboard",
+  messages: "message",
+  orders: "active",
+  profile: "profile",
+  branches: "branches",
+  products: "products",
+  "add-product": "add",
+  discounts: "campaign",
+  users: "users",
+  logout: "logout",
+};
+
+function SellerSidebarIcon({ item, orders, compact }) {
+  const asset = orders && ORDER_SIDEBAR_ICONS[item.id];
+  if (asset) {
+    return <Image src={`/assets/icons/seller/order-sidebar-${asset}.svg`} alt="" width={20} height={20} />;
+  }
+  const Icon = item.icon;
+  return <Icon size={compact ? 20 : item.iconSize} />;
+}
+
 function SellerSidebar() {
   const session = useSellerSession();
   const sellerName = session?.summary?.user?.full_name || session?.seller?.seller_name || "فروشنده";
@@ -133,8 +155,9 @@ function SellerSidebar() {
   const pathname = usePathname();
   const isDashboard = pathname === "/seller";
   const isUsers = pathname?.startsWith("/seller/users");
+  const isOrders = pathname?.startsWith("/seller/orders");
   const showMenuHeader = usesSellerMenuHeader(pathname);
-  const hasDashboardNavigationStyle = isDashboard || isUsers;
+  const hasDashboardNavigationStyle = isDashboard || isUsers || isOrders;
   const isMessageCenter = pathname?.startsWith("/seller/messages");
   const isSellerProfile = pathname?.startsWith("/seller/profile");
   const isCampaignCenter = pathname?.startsWith("/seller/discounts");
@@ -185,7 +208,7 @@ function SellerSidebar() {
   return (
     <>
       {/* Mobile app bar */}
-      <div className="lg:hidden sticky top-0 z-30 bg-surface">
+      <div className="lg:hidden sticky top-0 z-30 bg-surface print:hidden">
           <header className={`flex items-center justify-between px-6 py-4 bg-surface ${showMenuHeader ? "h-[72.36px] border-b-0" : "h-[76px] border-b border-border-subtle"}`}>
           {/* Right side in RTL: Slogan Logo */}
           <Link href="/seller" className="inline-block shrink-0">
@@ -264,7 +287,7 @@ function SellerSidebar() {
         aria-modal={isMobile && mobileSidebarOpen ? true : undefined}
         aria-label={isMobile && mobileSidebarOpen ? "منوی فروشنده" : undefined}
         className={`
-          fixed top-0 right-0 bottom-0 z-50 ${showMenuHeader ? "w-full lg:w-[300px]" : "w-[300px]"} bg-surface ${hasDashboardNavigationStyle ? "" : "border-l border-border-subtle"}
+          fixed top-0 right-0 bottom-0 z-50 print:hidden ${showMenuHeader ? "w-full lg:w-[300px]" : "w-[300px]"} bg-surface ${hasDashboardNavigationStyle ? "" : "border-l border-border-subtle"}
           flex flex-col p-8 ${isDashboard ? "max-lg:p-0" : ""} transition-transform ${mobileSidebarOpen ? "duration-300" : "duration-150"} ease-in-out has-[:focus-visible]:transition-none motion-reduce:transition-none
           lg:static lg:translate-x-0 lg:z-10 lg:shrink-0 lg:min-h-screen lg:self-stretch
           ${isMessageCenter ? "font-extralight lg:h-dvh lg:min-h-0 lg:border-l-0 lg:ring-1 lg:ring-inset lg:ring-border-default" : ""}
@@ -341,11 +364,10 @@ function SellerSidebar() {
             if (item.id === "finance" && !Array.isArray(sections)) return null;
             const section = item.id === "add-product" ? "products" : item.id === "discounts" ? "campaigns" : item.id;
             if (Array.isArray(sections) && !sections.includes(section) && item.id !== "logout") return null;
-            const Icon = item.icon;
             if (item.id === "logout") {
               const logout = (
                 <SellerLogoutButton key={item.id} className={`flex h-[50px] w-full shrink-0 items-center gap-3.5 rounded-md px-4 text-body leading-[26px] [font-weight:325] text-text-primary hover:bg-surface-subtle active:opacity-80 ${showMenuHeader ? "mt-auto lg:mt-0" : ""}`}>
-                  <Icon size={item.iconSize} />
+                  <SellerSidebarIcon item={item} orders={isOrders} compact={hasDashboardNavigationStyle} />
                   {item.label}
                 </SellerLogoutButton>
               );
@@ -392,12 +414,14 @@ function SellerSidebar() {
                   >
                     {isActive && item.id === "users" ? (
                       <Image src="/assets/figma-seller-users/user-plus.svg" alt="" width={20} height={20} />
-                    ) : <Icon size={hasDashboardNavigationStyle ? 20 : item.iconSize} />}
+                    ) : <SellerSidebarIcon item={item} orders={isOrders} compact={hasDashboardNavigationStyle} />}
                   </span>
                   <span
                     className="text-body leading-[26px] [font-weight:325]"
                   >
-                    {item.id === "discounts" &&
+                    {item.id === "discounts" && isOrders
+                      ? "کمپین های فروش"
+                      : item.id === "discounts" &&
                     isCampaignCenter &&
                     pathname === "/seller/discounts"
                       ? "کمپین‌های فروش"

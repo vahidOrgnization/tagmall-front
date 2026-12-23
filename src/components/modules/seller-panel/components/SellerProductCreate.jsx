@@ -8,6 +8,7 @@ import { formatPrice, toEnglishNumber } from "@/lib/client/utils";
 import { attachSellerInventory, getSellerStores, updateSellerInventories } from "@/lib/server/actions/seller-panel";
 import { getSellerProductImage } from "@/lib/client/sellerSummaryProducts";
 import SellerProductThumbnail from "./SellerProductThumbnail";
+import SellerProductRegistration from "./SellerProductRegistration";
 import { FigmaCheckbox, FigmaRadio } from "@/components/ui/figma-inputs";
 import { useSellerSession } from "@/components/modules/seller-auth/SellerSessionGate";
 import {
@@ -27,104 +28,16 @@ import {
   HintIcon,
 } from "@/icons";
 
-const SEARCH_RESULTS = [
-  {
-    id: 1,
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-    buttonType: "outline",
-    buttonText: "ثبت محصول",
-  },
-  {
-    id: 2,
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-    buttonType: "primary",
-    buttonText: "ثبت محصول",
-  },
-  {
-    id: 3,
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-    buttonType: "outline",
-    buttonText: "ثبت محصول",
-  },
-  {
-    id: 4,
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-    buttonType: "teal",
-    buttonText: "ثبت مجوز فروش",
-  },
-  {
-    id: 5,
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-    buttonType: "outline",
-    buttonText: "ثبت محصول",
-  },
-  {
-    id: 6,
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-    buttonType: "outline",
-    buttonText: "ثبت محصول",
-  },
-];
-
-const DRAFT_PRODUCTS = [
-  {
-    id: "draft-1",
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-  },
-  {
-    id: "draft-2",
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-  },
-  {
-    id: "draft-3",
-    title: "گوشی موبایل سامسونگ Galaxy S24 Ultra",
-    code: "شناسه محصول: SM-S928B/DS",
-    category: "گوشی موبایل",
-    image: "/assets/images/seller/new-product/s24_ultra.png",
-  },
-];
-
 function SellerProductCreate({ detail = false, product, productStatus = "فعال", onChangeStatus, variant, onVariantChange, locked = false, onSaved }) {
   const session = useSellerSession();
   // Phase 1: 'search' (Figma Node: 44:45285) vs Phase 2: 'configure' (Figma Node: 44:45502)
-  const [activeStep, setActiveStep] = useState(detail ? "configure" : "search");
+  const [activeStep, setActiveStep] = useState("configure");
 
-  // Search state
-  const [searchQuery, setSearchQuery] = useState("گوشی موبایل سامسونگ Galaxy S24 Ultra");
-  const [appliedSearch, setAppliedSearch] = useState("");
-  const [draftsOpen, setDraftsOpen] = useState(false);
-  const results = SEARCH_RESULTS.filter((item) =>
-    `${item.title} ${item.code} ${item.category}`.toLowerCase().includes(appliedSearch.trim().toLowerCase()),
-  );
-
-  // Configure Form State (Screen 2)
-  const [selectedProduct, setSelectedProduct] = useState(() => product ? {
-    ...product, image: getSellerProductImage(variant?.image_url, { allowLocal: true }) || product.image, code: `شناسه محصول: ${product.code}`,
-  } : SEARCH_RESULTS[1]);
+  const selectedProduct = {
+    ...product,
+    image: getSellerProductImage(variant?.image_url, { allowLocal: true }) || product.image,
+    code: `شناسه محصول: ${product.code}`,
+  };
   const RadioInput = detail ? FigmaRadio : "input";
   const CheckboxInput = detail ? FigmaCheckbox : "input";
   const inventory = variant?.inventories[0];
@@ -144,20 +57,17 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
   const [shippingMethod, setShippingMethod] = useState(String(inventory?.shipping_method_id ?? ""));
   const [pickupPreparation, setPickupPreparation] = useState(inventory?.pickup_preparation_days ?? 1);
   const [shippingPreparation, setShippingPreparation] = useState(inventory?.shipping_preparation_days ?? 1);
-  const [capacity, setCapacity] = useState(detail ? attribute(capacityPattern) : "۲۵۶ گیگابایت");
-  const [color, setColor] = useState(detail ? attribute(colorPattern) : "زرد تیتانیوم");
-  const [warranty, setWarranty] = useState(detail ? (inventory?.warranty_title || "") : "۲ ساله آونگ");
-  const [authenticity, setAuthenticity] = useState(detail && inventory?.authenticity === "non_original" ? "غیر اصل" : "اصل");
+  const [capacity, setCapacity] = useState(attribute(capacityPattern));
+  const [color, setColor] = useState(attribute(colorPattern));
+  const [warranty, setWarranty] = useState(inventory?.warranty_title || "");
+  const [authenticity, setAuthenticity] = useState(inventory?.authenticity === "non_original" ? "غیر اصل" : "اصل");
 
   // Pricing State
   const [pricingType, setPricingType] = useState(detail ? ({ fixed_rate: "regulatory", mrp_rate: "printed" }[inventory?.pricing_type] || "free") : "free");
-  const [sellingPrice, setSellingPrice] = useState(detail ? formatPrice(Number(inventory?.unit_price || 0) / 10) : "۸۹٬۵۰۰٬۰۰۰");
+  const [sellingPrice, setSellingPrice] = useState(formatPrice(Number(inventory?.unit_price || 0) / 10));
 
   // Branches Stock State
-  const [branches, setBranches] = useState(detail ? variant.inventories.map(item => ({ id: item.id, name: item.store_name, storeId: item.store_id, stock: String(item.available_quantity), reserved: item.reserved_quantity })) : [
-    { id: 1, name: "تهران مرکزی", stock: "۳" },
-    { id: 2, name: "تهران ونک", stock: "۲" },
-  ]);
+  const [branches, setBranches] = useState(detail ? variant.inventories.map(item => ({ id: item.id, name: item.store_name, storeId: item.store_id, stock: String(item.available_quantity), reserved: item.reserved_quantity })) : []);
   const [branchDialogOpen, setBranchDialogOpen] = useState(false);
   const [availableStores, setAvailableStores] = useState([]);
   const [branchName, setBranchName] = useState("");
@@ -207,13 +117,6 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
       onSaved();
     } finally { setSaving(false); }
   }
-
-  const handleSelectProduct = (product) => {
-    setDraftsOpen(false);
-    setSelectedProduct(product);
-    setActiveStep("configure");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
 
   const handleAddBranch = async () => {
     if (detail) {
@@ -273,282 +176,6 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
         </div>
 
       </header>}
-
-      {/* ========================================================================= */}
-      {/* SCREEN 1: Search & Select Product (Figma Node: 44:45285) */}
-      {/* ========================================================================= */}
-      {activeStep === "search" && (
-        <div className="w-full bg-surface rounded-card p-6 lg:p-[28px] flex flex-col gap-4">
-          {/* Section 1: Search Header & Input */}
-          <div className="flex flex-col text-right">
-            {/* CardHeader (1004x44 @ 0,0 in Figma) */}
-            <div className="flex items-center justify-start gap-3">
-              {/* Icon 44x44 on RIGHT in RTL (Figma: Frame 44x44 @ 960,0) */}
-              <div className="w-11 h-11 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
-                <Image src="/assets/icons/seller/box-front-search.svg" alt="" width={24} height={24} />
-              </div>
-
-              {/* Title on the LEFT of Icon in RTL (Figma: TEXT @ 813,9) */}
-              <h2 className="text-[16px] leading-[26px] [font-weight:325] text-text-primary">
-                جست‌وجوی محصول
-              </h2>
-            </div>
-
-            {/* Figma Line Divider (1004x0 @ 0,60 stroke:#f3f4f6) */}
-            <div className="w-full h-px bg-surface-muted mt-4 mb-4" />
-
-            {/* SearchRow: Input on Right, Button on Left in RTL */}
-            <form className="flex items-center gap-3 w-full" onSubmit={(event) => {
-              event.preventDefault();
-              setAppliedSearch(searchQuery);
-            }}>
-              {/* SearchBarContainer (Figma: 903x50 @ 101,0 r:16 fill:#f9fafb) */}
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  aria-label="جست‌وجوی محصول"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="نام محصول، برند یا شناسه کالا را وارد کنید..."
-                  className="w-full h-[50px] rounded-xl bg-surface-subtle border border-surface-subtle px-4 text-right text-[14px] text-text-primary placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 focus:border-primary/40 focus:bg-surface transition-colors"
-                  dir="rtl"
-                />
-              </div>
-
-              {/* Search Button on far left (Figma: Frame 89x50 @ 0,0 r:12 fill:#f9fafb) */}
-              <button
-                type="submit"
-                className="w-[89px] h-[50px] rounded-xl bg-surface-subtle text-text-muted text-[16px] [font-weight:325] hover:bg-primary-50 hover:text-primary transition-colors shrink-0 flex items-center justify-center cursor-pointer"
-              >
-                جست‌وجو
-              </button>
-            </form>
-          </div>
-
-          {/* Section 2: Search Results Grid (6 Results) */}
-          <div className="flex flex-col gap-4">
-            {/* ResultsHeader (Figma: 1004x26) */}
-            <div className="flex items-center justify-between">
-              {/* Right: نتایج جست‌وجو (size 16, weight 325, #1a1a2e) */}
-              <h3 className="text-[16px] [font-weight:325] text-text-primary">نتایج جست‌وجو</h3>
-
-              {/* Left: ۶ نتیجه (size 14, weight 325, #4a4a68) */}
-              <span className="text-[14px] text-text-secondary">{results.length.toLocaleString("fa-IR")} نتیجه</span>
-            </div>
-
-            {/* ResultsGrid (Figma: 3 columns, 2 rows, gap 16px) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {results.map((product) => {
-                const isSelectedBorder = product.buttonType === "primary";
-                return (
-                  <div
-                    key={product.id}
-                    className={`bg-surface rounded-2xl p-4 border flex flex-col justify-between gap-3 min-h-[190px] transition-colors ${
-                      isSelectedBorder
-                        ? "border-primary"
-                        : "border-border-default hover:border-primary/40"
-                    }`}
-                  >
-                    {/* Top info row: Image on RIGHT in RTL, Text on LEFT */}
-                    <div className="flex items-start gap-3 min-h-[96px] text-right">
-                      {/* Image on Right in RTL (Figma: Rectangle 72x72 @ 220,12 r:12) */}
-                      <div className="relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
-                        <Image
-                          src={product.image}
-                          alt={product.title}
-                          fill
-                          sizes="72px"
-                          className="object-contain"
-                        />
-                      </div>
-
-                      {/* Text on Left (Figma: Frame 208x96 @ 0,0) */}
-                      <div className="flex-1 min-w-0 flex flex-col gap-1">
-                        <h4 className="text-[14px] leading-[22px] [font-weight:325] text-text-primary line-clamp-2">
-                          {product.title}
-                        </h4>
-                        <span className="text-[14px] text-text-secondary [font-weight:325]">
-                          {product.code}
-                        </span>
-                        <span className="text-[14px] text-text-muted [font-weight:325]">
-                          {product.category}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Bottom Action Button */}
-                    {product.buttonType === "primary" ? (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectProduct(product)}
-                        className="w-full h-[46px] rounded-lg bg-primary text-white text-small [font-weight:325] max-lg:text-body max-lg:leading-[22px] max-lg:[font-weight:325] hover:bg-primary-600 transition-colors cursor-pointer"
-                      >
-                        {product.buttonText}
-                      </button>
-                    ) : product.buttonType === "teal" ? (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectProduct(product)}
-                        className="w-full h-[50px] rounded-xl bg-success-strong text-white text-small [font-weight:325] max-lg:text-body max-lg:leading-[22px] max-lg:[font-weight:325] hover:bg-success transition-colors cursor-pointer"
-                      >
-                        {product.buttonText}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectProduct(product)}
-                        className="w-full h-[46px] rounded-lg bg-surface-muted text-text-secondary text-small [font-weight:325] max-lg:text-body max-lg:leading-[22px] max-lg:[font-weight:325] hover:bg-border-default hover:text-text-primary transition-colors cursor-pointer"
-                      >
-                        {product.buttonText}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            {!results.length && <p role="status" className="text-small text-text-muted">محصولی با این مشخصات پیدا نشد.</p>}
-
-            {/* NoResultState Banner (Figma: 1004x110 @ 0,520 r:16 fill:#f9fafb stroke:#e5e7eb p:24) */}
-            <div className="rounded-2xl bg-surface-subtle border border-dashed border-border-default p-6 min-h-[110px] flex flex-col sm:flex-row items-center justify-between gap-4">
-              {/* Right block: Icon + Texts */}
-              <div className="flex items-center gap-3 text-right">
-                {/* Icon 44x44 on RIGHT (Figma: Frame 44x44 r:12 fill:#eeeff6) */}
-                <div className="w-11 h-11 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
-                  <Image src="/assets/icons/seller/search-info.svg" alt="" width={24} height={24} />
-                </div>
-
-                <div className="flex flex-col">
-                  <span className="text-[18px] leading-[28px] [font-weight:325] max-lg:text-body max-lg:[font-weight:325] text-text-primary">
-                    محصول موردنظر را پیدا نکردید؟
-                  </span>
-                  <span className="text-[14px] leading-6 lg:leading-[22px] [font-weight:325] text-text-secondary col-span-2 lg:col-auto">
-                    محصول پس از بررسی، برای تکمیل اطلاعات فروش در دسترس شما قرار می‌گیرد
-                  </span>
-                </div>
-              </div>
-
-              {/* Left block: Action Button (Figma: Frame 252x50 r:12 fill:#3d3183) */}
-              <button
-                type="button"
-                className="h-[50px] px-6 rounded-xl bg-primary text-white text-[16px] [font-weight:325] flex items-center gap-2 hover:bg-primary-600 transition-colors shrink-0 cursor-pointer"
-              >
-                <MessageTextIcon size={24} />
-                <span>درخواست معرفی محصول</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Section 4: Drafts Section (Figma: 1004x258 @ 28,758) */}
-          <div className="flex flex-col gap-4 mt-2">
-            {/* Drafts Header */}
-            <div className="flex items-center justify-between">
-              {/* Right: Icon 44x44 + "محصولات پیش نویس شده" (size 16, #1a1a2e) */}
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
-                  <Image src="/assets/icons/seller/receipt-pen.svg" alt="" width={24} height={24} />
-                </div>
-                <h3 className="text-[16px] [font-weight:325] text-text-primary">محصولات پیش نویس شده</h3>
-              </div>
-
-              {/* The view-all action uses the primary link color. */}
-              <button
-                type="button"
-                onClick={() => setDraftsOpen(true)}
-                className="min-h-11 text-[12px] text-text-primary hover:text-primary transition-colors flex items-center gap-1 select-none cursor-pointer"
-              >
-                <span className="translate-y-0.5">مشاهده همه</span>
-                <ChevronLeftIcon size={18} />
-              </button>
-            </div>
-
-            {/* Draft Cards */}
-            {DRAFT_PRODUCTS.length > 0 ? (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {DRAFT_PRODUCTS.map((draft) => (
-                  <div
-                    key={draft.id}
-                    className="bg-surface rounded-2xl p-4 border border-border-default flex flex-col md:flex-row lg:flex-col md:items-center lg:items-stretch justify-between gap-4 min-h-[198px] md:min-h-[104px] lg:min-h-[198px]"
-                  >
-                    <div className="flex items-start md:items-center lg:items-start gap-3 text-right md:flex-1 min-w-0">
-                      {/* Image 72x72 on Right */}
-                      <div className="relative w-[72px] h-[72px] rounded-xl overflow-hidden shrink-0 flex items-center justify-center">
-                        <Image
-                          src={draft.image}
-                          alt={draft.title}
-                          fill
-                          sizes="72px"
-                          className="object-contain"
-                        />
-                      </div>
-
-                      {/* Text on Left */}
-                      <div className="flex-1 min-w-0 flex flex-col gap-1">
-                        <h4 className="text-[16px] leading-[26px] [font-weight:325] text-text-primary line-clamp-2">
-                          {draft.title}
-                        </h4>
-                        <span className="text-[14px] text-text-secondary [font-weight:325]">
-                          {draft.code}
-                        </span>
-                        <span className="text-[14px] text-text-muted [font-weight:325]">
-                          {draft.category}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Button (Figma: Frame 292x46 r:12 fill:#f3f4f6 text:#1a1a2e size 16) */}
-                    <button
-                      type="button"
-                      onClick={() => handleSelectProduct(draft)}
-                      className="w-full md:w-40 lg:w-full h-[46px] rounded-xl bg-surface-muted text-text-primary text-[16px] [font-weight:325] hover:bg-border-default transition-colors cursor-pointer shrink-0"
-                    >
-                      ادامه و تکمیل
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
-            {/* Empty Drafts State (Figma Node: 44:45374) */}
-            {DRAFT_PRODUCTS.length === 0 && <><div className="flex items-center gap-3 mt-2">
-              <div className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
-                <Image src="/assets/icons/seller/receipt-pen.svg" alt="" width={24} height={24} />
-              </div>
-              <h3 className="text-[16px] [font-weight:325] text-text-primary">محصولات پیش نویس شده</h3>
-            </div></>}
-            <div className="flex flex-col items-center justify-center gap-3 text-center">
-              <div className="relative w-44 h-36">
-                <Image
-                  src="/assets/images/seller/new-product/empty_drafts.png"
-                  alt="محصولات پیش‌نویس شده وجود ندارد"
-                  fill
-                  loading="eager"
-                  sizes="176px"
-                  className="object-contain"
-                />
-              </div>
-              <p className="text-[14px] text-text-muted [font-weight:325]">
-                محصولات پیش نویس شده وجود ندارد
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <Dialog open={draftsOpen} onOpenChange={setDraftsOpen}>
-        <DialogContent dir="rtl" overlayClassName="theme-new yekan-bakh-ui" className="theme-new yekan-bakh-ui bg-surface">
-          <DialogHeader>
-            <DialogTitle>محصولات پیش‌نویس شده</DialogTitle>
-            <DialogDescription>پیش‌نویس موردنظر را برای ادامه انتخاب کنید.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            {DRAFT_PRODUCTS.map((draft) => (
-              <button key={draft.id} type="button" onClick={() => handleSelectProduct(draft)} className="rounded-lg border border-border-default p-3 text-right text-small hover:bg-surface-subtle">
-                {draft.title} · {draft.code}
-              </button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* ========================================================================= */}
       {/* SCREEN 2: Configure & Submit Product (Figma Node: 44:45502) */}
@@ -635,9 +262,6 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                       dir="rtl"
                     >
                       {detail && capacityOptions.map(value => <option key={value} value={value}>{value}</option>)}
-                      <option hidden={detail} value="۲۵۶ گیگابایت">۲۵۶ گیگابایت</option>
-                      <option hidden={detail} value="۵۱۲ گیگابایت">۵۱۲ گیگابایت</option>
-                      <option hidden={detail} value="۱ ترابایت">۱ ترابایت</option>
                     </select>
                     <ChevronDownIcon
                       size={20}
@@ -659,9 +283,6 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                       dir="rtl"
                     >
                       {detail && colorOptions.map(value => <option key={value} value={value}>{value}</option>)}
-                      <option hidden={detail} value="زرد تیتانیوم">زرد تیتانیوم</option>
-                      <option hidden={detail} value="مشکی ذغالی">مشکی ذغالی</option>
-                      <option hidden={detail} value="خاکستری تیتانیوم">خاکستری تیتانیوم</option>
                     </select>
                     <ChevronDownIcon
                       size={20}
@@ -939,12 +560,6 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                         dir="rtl"
                       >
                         {detail && <option value={branch.name}>{branch.name}</option>}
-                        <option hidden={detail} value="تهران مرکزی">تهران مرکزی</option>
-                        <option hidden={detail} value="تهران ونک">تهران ونک</option>
-                        <option hidden={detail} value="تهران غرب">تهران غرب</option>
-                        <option hidden={detail} value="اصفهان">اصفهان</option>
-                        <option hidden={detail} value="شیراز">شیراز</option>
-                        {branch.postalCode && !["تهران مرکزی", "تهران ونک", "تهران غرب", "اصفهان", "شیراز"].includes(branch.name) && <option value={branch.name}>{branch.name}</option>}
                       </select>
                       <ChevronDownIcon
                         size={20}
@@ -1162,9 +777,6 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
                       >
                         {detail && <option value="">انتخاب روش ارسال</option>}
                         {detail && product.shipping_methods.map(method => <option key={method.id} value={method.id}>{method.name}</option>)}
-                        <option hidden={detail}>پست پیشتاز</option>
-                        <option hidden={detail}>تیپاکس</option>
-                        <option hidden={detail}>پیک اختصاصی</option>
                       </select>
                       <ChevronDownIcon
                         size={20}
@@ -1333,4 +945,6 @@ function SellerProductCreate({ detail = false, product, productStatus = "فعا�
   );
 }
 
-export default SellerProductCreate;
+export default function SellerProductCreatePage(props) {
+  return props.detail ? <SellerProductCreate {...props} /> : <SellerProductRegistration />;
+}

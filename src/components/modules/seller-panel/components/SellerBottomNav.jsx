@@ -50,7 +50,7 @@ function SellerBottomNav() {
   return (
     <nav
       aria-label="ناوبری اصلی ثابت"
-      className="fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-border-subtle lg:hidden flex flex-col justify-end pt-1 pb-1"
+      className="fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-border-subtle lg:hidden print:hidden flex flex-col justify-end pt-1 pb-1"
     >
       <div className="flex items-center justify-around h-[53px] px-2">
         {BOTTOM_NAV_ITEMS.map((item) => {

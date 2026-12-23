@@ -20,6 +20,11 @@ You can start editing the page by modifying `app/page.js`. The page auto-updates
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## API configuration
+
+Set `API_BASE_URL` to the buyer API root for local development, for example
+`http://127.0.0.1:8000/api/v1/`. If unset, the existing backend URL remains in use.
+
 ## Seller panel API
 
 Set `SELLER_API_BASE_URL` to the seller API root (for example, `http://127.0.0.1:8000/api/v1/seller` for local development). Production requires HTTPS. Login and dashboard actions are in `src/lib/server/actions/seller-auth.js`; orders, products/inventory, branches, conversations, settlements, campaigns and profile actions are in `src/lib/server/actions/seller-panel.js`.

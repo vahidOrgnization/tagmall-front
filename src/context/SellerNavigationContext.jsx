@@ -7,6 +7,7 @@ const SellerNavigationContext = createContext(null);
 export function usesSellerMenuHeader(pathname) {
   return (
     ["/seller", "/seller/users", "/seller/orders", "/seller/profile", "/seller/discounts"].includes(pathname) ||
+    pathname?.startsWith("/seller/orders/") ||
     pathname?.startsWith("/seller/messages")
   );
 }

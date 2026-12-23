@@ -55,8 +55,10 @@ export async function submitSellerOrderDeliveryCode(order, data) {
   return requestPanel("POST", itemPath(orders, order, "/delivery-code"), { data });
 }
 
-export async function generateSellerOrderLabels(order) {
-  return requestPanel("POST", itemPath(orders, order, "/labels"));
+export async function generateSellerOrderLabels(order, itemId) {
+  return requestPanel("POST", itemPath(orders, order, "/labels"), {
+    data: itemId == null ? undefined : { item_id: itemId },
+  });
 }
 
 
@@ -66,6 +68,16 @@ export async function requestSellerProductEdit(product) {
 
 export async function getSellerProducts(params) {
   return requestPanel("GET", "/products", { params });
+}
+
+export async function getSellerCatalogProducts(params) {
+  return requestPanel("GET", "/catalog", { params });
+}
+
+export async function saveSellerListing(data, id) {
+  return id
+    ? requestPanel("PATCH", itemPath("/listings", id), { data })
+    : requestPanel("POST", "/listings", { data });
 }
 
 export async function attachSellerInventory(data) {
