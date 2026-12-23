@@ -222,7 +222,7 @@ export function FigmaSellerLegalLoginPage() {
   const router = useRouter();
   const [sellerType, setSellerType] = useState("legal");
   const [stage, setStage] = useState("credentials");
-  const [companyNationalId, setCompanyNationalId] = useState("");
+  const [companyNationalId, sestCompanyNationalId] = useState("");
   const [phone, setPhone] = useState("");
   const [challenge, setChallenge] = useState(null);
   const [preview, setPreview] = useState(null);

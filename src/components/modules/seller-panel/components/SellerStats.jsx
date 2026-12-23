@@ -235,7 +235,9 @@ function SellerStats({ variant = "default", stats }) {
         <div className="bg-surface rounded-xl p-5 flex flex-col justify-between h-[164px]">
           {/* Top row: Title and Icon */}
           <div className="flex items-center justify-between">
-            <span className="text-small text-text-secondary [font-weight:325]">{salesItem.title}</span>
+            <span className="text-small text-text-secondary [font-weight:325]">
+              {salesItem.title}
+            </span>
             <div
               className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${salesItem.iconBg} ${salesItem.iconColor}`}
             >
@@ -248,7 +250,9 @@ function SellerStats({ variant = "default", stats }) {
             <span className="text-[28px] [font-weight:600] text-primary leading-[38px]">
               {salesItem.value}
             </span>
-            <span className="text-small text-text-secondary [font-weight:325]">{salesItem.unit}</span>
+            <span className="text-small text-text-secondary [font-weight:325]">
+              {salesItem.unit}
+            </span>
           </div>
 
           {/* Bottom row: Growth badge (Arrow on right side of number in Figma) */}
@@ -309,7 +313,9 @@ function SellerStats({ variant = "default", stats }) {
               <ViewsIcon size={viewsItem.mobileIconSize} />
             </div>
             <div className="flex flex-col">
-              <span className="text-[12px] leading-[18px] text-text-secondary [font-weight:325]">{viewsItem.title}</span>
+              <span className="text-[12px] leading-[18px] text-text-secondary [font-weight:325]">
+                {viewsItem.title}
+              </span>
               <span className="text-[18px] leading-[26px] [font-weight:450] text-text-primary">
                 {viewsItem.value}
               </span>
@@ -332,7 +338,9 @@ function SellerStats({ variant = "default", stats }) {
             >
               {/* Top row: Icon and Title */}
               <div className="flex items-center justify-between">
-                <span className="text-small text-text-secondary [font-weight:325]">{item.title}</span>
+                <span className="text-small text-text-secondary [font-weight:325]">
+                  {item.title}
+                </span>
                 <div
                   className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${item.desktopIconBg} ${item.iconColor}`}
                 >

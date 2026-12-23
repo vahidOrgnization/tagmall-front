@@ -41,8 +41,7 @@ function Input({
 
   // Avoid type="number" — it breaks backspace/clear on many mobile keyboards
   const resolvedType = type === "number" ? "text" : type;
-  const resolvedInputMode =
-    inputMode || (numeric || type === "number" ? "numeric" : undefined);
+  const resolvedInputMode = inputMode || (numeric || type === "number" ? "numeric" : undefined);
 
   return (
     <div className={cn("flex flex-col gap-2", containerClassName)}>
@@ -78,21 +77,13 @@ function Input({
                 : variant === "plain"
                   ? "outline-none h-11 w-full transition-colors duration-200 touch-manipulation"
                   : "outline-none border-2 h-11 lg:h-12 rounded-lg px-2 transition-colors duration-200 touch-manipulation",
-          error
-            ? "border-error-medium"
-            : variant === "default"
-              ? "border-gray-300"
-              : "",
+          error ? "border-error-medium" : variant === "default" ? "border-gray-300" : "",
           disabled && "opacity-40",
           className,
         )}
       />
 
-      {error && (
-        <p className={`text-xs text-error-medium mt-1 ${errorClassName}`}>
-          {error}
-        </p>
-      )}
+      {error && <p className={`text-xs text-error-medium mt-1 ${errorClassName}`}>{error}</p>}
     </div>
   );
 }

@@ -37,7 +37,11 @@ export function SellerLogoutButton({ children, className }) {
       setBusy(false);
     }
   }
-  return <button type="button" className={className} onClick={handleLogout} disabled={busy}>{children}</button>;
+  return (
+    <button type="button" className={className} onClick={handleLogout} disabled={busy}>
+      {children}
+    </button>
+  );
 }
 
 const steps = {
@@ -68,7 +72,7 @@ export default function SellerSessionGate({ children }) {
       if (running || cancelled) return;
       running = true;
       try {
-        const result = await withSellerLock(() => cancelled ? null : getSellerPanelSession());
+        const result = await withSellerLock(() => (cancelled ? null : getSellerPanelSession()));
         if (cancelled || !result) return;
         if (result.ok) {
           setSession(result.data);
@@ -91,8 +95,12 @@ export default function SellerSessionGate({ children }) {
       }
     }
     void load();
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 60000);
-    function onVisible() { if (!document.hidden) void load(); }
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load();
+    }, 60000);
+    function onVisible() {
+      if (!document.hidden) void load();
+    }
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
@@ -136,7 +144,12 @@ export default function SellerSessionGate({ children }) {
         <ol className="space-y-2">
           {state.steps?.map(({ key, completed }) => (
             <li key={key} aria-current={state.current_step === key ? "step" : undefined}>
-              {steps[key] || key} · {completed ? "تکمیل شده" : state.current_step === key ? "مرحلهٔ فعلی" : "در انتظار تکمیل"}
+              {steps[key] || key} ·{" "}
+              {completed
+                ? "تکمیل شده"
+                : state.current_step === key
+                  ? "مرحلهٔ فعلی"
+                  : "در انتظار تکمیل"}
             </li>
           ))}
         </ol>
