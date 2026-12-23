@@ -154,4 +154,5 @@ export async function exampleAction(token, bodyData) {
 ## 7. Scope & Workspace Hygiene
 
 - **Surgical Scope:** Change only files and sections required by the active task. Never overwrite or revert manual user edits.
+- **MANDATORY — Seller Panel Scope:** Never modify files outside the Seller feature during Seller Panel tasks. Buyer features, shared components, shared utilities, and shared configuration are out of scope. If a fix appears to require a change to any such file, stop before editing it, explain the required change, and obtain explicit user authorization. This rule applies even to small fixes, refactors, and formatting changes.
 - **QA Directories:** Do **not** delete `.perfection/`, `.playwright-cli/`, or `.venv-perfection/` until QA verification is complete and removal is explicitly approved.
