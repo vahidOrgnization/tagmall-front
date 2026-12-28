@@ -73,13 +73,18 @@ function devOtpSignature(payload) {
 async function rememberDevOtp(challenge, mobile) {
   // A resend can become available when the original code expires.
   const retention = Math.min(600, Math.max(challenge.expires_in, challenge.resend_after) + 120);
-  const payload = Buffer.from(JSON.stringify({
-    challenge: challenge.challenge_id,
-    mobile,
-    expires: Date.now() + retention * 1000,
-  })).toString("base64url");
+  const payload = Buffer.from(
+    JSON.stringify({
+      challenge: challenge.challenge_id,
+      mobile,
+      expires: Date.now() + retention * 1000,
+    }),
+  ).toString("base64url");
   (await cookies()).set(DEV_OTP_COOKIE, `${payload}.${devOtpSignature(payload)}`, {
-    httpOnly: true, sameSite: "strict", path: "/", maxAge: retention,
+    httpOnly: true,
+    sameSite: "strict",
+    path: "/",
+    maxAge: retention,
   });
 }
 
@@ -141,6 +146,7 @@ export async function startSellerOtp({
     }
     return result;
   } catch (err) {
+    console.error("startSellerOtp error:", err);
     return handleUnexpectedSellerAuthError("startSellerOtp", err);
   }
 }
@@ -159,7 +165,7 @@ export async function resendSellerOtp({ challenge_id, captcha_token, deviceId })
         deviceId,
       }),
     );
-    if (result.ok && await localDevOtpAllowed()) {
+    if (result.ok && (await localDevOtpAllowed())) {
       const mobile = await readDevOtpMobile(challenge_id);
       const devOtp = await fetchDevOtp(mobile);
       if (devOtp) {
@@ -243,11 +249,16 @@ export async function getSellerPanelSession() {
       if (!me.data?.seller?.status) return unavailable;
       const active = me.data.seller.status === "ACTIVE";
       // TEMP-DEV-ONBOARDING: authenticated, read-only local preview.
-      const preview = me.data.seller.status === "ONBOARDING"
-        && process.env.SELLER_DEV_ONBOARDING_PREVIEW === "true"
-        && await localDevOtpAllowed();
+      const preview =
+        me.data.seller.status === "ONBOARDING" &&
+        process.env.SELLER_DEV_ONBOARDING_PREVIEW === "true" &&
+        (await localDevOtpAllowed());
       const panelAllowed = active || preview;
-      if (active && Array.isArray(me.data.seller.sections) && !me.data.seller.sections.includes("dashboard")) {
+      if (
+        active &&
+        Array.isArray(me.data.seller.sections) &&
+        !me.data.seller.sections.includes("dashboard")
+      ) {
         return { ok: true, data: { ...me.data, summary: null } };
       }
       const panel = await requestSellerAuth({
@@ -256,16 +267,23 @@ export async function getSellerPanelSession() {
         accessToken: access,
       });
       if (!panel.ok) return panel;
-      if (panelAllowed && (
-        String(panel.data?.seller?.id) !== String(me.data.seller.id) ||
-        !panel.data?.stats ||
-        !Array.isArray(panel.data?.monthly_sales_chart?.items) ||
-        !Array.isArray(panel.data?.top_products) ||
-        !Array.isArray(panel.data?.recent_orders)
-      )) return unavailable;
+      if (
+        panelAllowed &&
+        (String(panel.data?.seller?.id) !== String(me.data.seller.id) ||
+          !panel.data?.stats ||
+          !Array.isArray(panel.data?.monthly_sales_chart?.items) ||
+          !Array.isArray(panel.data?.top_products) ||
+          !Array.isArray(panel.data?.recent_orders))
+      )
+        return unavailable;
       return {
         ok: true,
-        data: { ...me.data, ...(panelAllowed ? { summary: panel.data, localOnboardingPreview: preview } : { onboarding: panel.data }) },
+        data: {
+          ...me.data,
+          ...(panelAllowed
+            ? { summary: panel.data, localOnboardingPreview: preview }
+            : { onboarding: panel.data }),
+        },
       };
     });
   } catch (err) {

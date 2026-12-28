@@ -5,11 +5,7 @@ import Image from "next/image";
 import { MobilePhoneIcon } from "@/icons";
 import { isValidIranianMobile } from "@/lib/client/validations";
 import { toEnglishNumber } from "@/lib/client/utils";
-import {
-  getAuthErrorMessage,
-  getOtpExpirySeconds,
-  parseAuthBoolean,
-} from "@/lib/client/auth";
+import { getAuthErrorMessage, getOtpExpirySeconds, parseAuthBoolean } from "@/lib/client/auth";
 import { sendOtp } from "@/lib/server/actions/auth";
 import toast from "react-hot-toast";
 

@@ -25,41 +25,62 @@ import { isValidIranianMobile } from "@/lib/client/validations";
 import { toEnglishNumber } from "@/lib/client/utils";
 const styles = {
   credentialsPage: "min-[481px]:h-auto! min-[481px]:min-h-dvh! min-[481px]:pt-20 min-[481px]:pb-16",
-  credentialsCard: "min-[481px]:relative! min-[481px]:left-auto! min-[481px]:top-auto! min-[481px]:h-auto! min-[481px]:translate-x-0!",
+  credentialsCard:
+    "min-[481px]:relative! min-[481px]:left-auto! min-[481px]:top-auto! min-[481px]:h-auto! min-[481px]:translate-x-0!",
   credentialsHeading: "min-[481px]:h-[221.899536px]! min-[481px]:gap-[6px]!",
   credentialsLogo: "min-[481px]:h-[91.8995285px]!",
   credentialsTerms: "min-[481px]:[@media(max-height:740px)]:bottom-4!",
   page: "relative isolate flex h-screen min-h-[720px] w-full items-center justify-center overflow-hidden bg-surface-muted [@media(max-width:480px)]:block [@media(max-width:480px)]:h-dvh [@media(max-width:480px)]:bg-surface has-[[data-feedback=true]]:h-auto has-[[data-feedback=true]]:min-h-dvh has-[[data-feedback=true]]:overflow-visible has-[[data-feedback=true]]:py-[85px] has-[[data-feedback=true]]:pb-[110px]",
-  backgroundPattern: "pointer-events-none absolute inset-0 z-0 bg-[url('/assets/figma-seller-auth/pattern-tile.png')] bg-repeat bg-size-[13.7312px_13.7312px] opacity-4 [@media(max-width:480px)]:hidden",
-  announcementBar: "absolute inset-x-0 top-0 z-2 flex h-[61px] items-center justify-center bg-primary",
-  announcement: "absolute top-[18px] left-[calc(50%-125.5px)] flex h-[26px] w-[250px] items-center justify-center gap-2 whitespace-nowrap [@media(max-width:480px)]:left-1/2 [@media(max-width:480px)]:-translate-x-1/2",
+  backgroundPattern:
+    "pointer-events-none absolute inset-0 z-0 bg-[url('/assets/figma-seller-auth/pattern-tile.png')] bg-repeat bg-size-[13.7312px_13.7312px] opacity-4 [@media(max-width:480px)]:hidden",
+  announcementBar:
+    "absolute inset-x-0 top-0 z-2 flex h-[61px] items-center justify-center bg-primary",
+  announcement:
+    "absolute top-[18px] left-[calc(50%-125.5px)] flex h-[26px] w-[250px] items-center justify-center gap-2 whitespace-nowrap [@media(max-width:480px)]:left-1/2 [@media(max-width:480px)]:-translate-x-1/2",
   card: "absolute left-1/2 top-[max(61px,calc((100vh-577.899536px)/2))] z-1 box-border flex h-[577.899536px] w-[min(460px,calc(100%-32px))] shrink-0 -translate-x-1/2 flex-col gap-3 overflow-hidden rounded-[20px] bg-surface p-[25px] font-[YekanBakh,sans-serif] shadow-[inset_0_0_0_1px_var(--color-border-default),0_6px_28px_rgba(37,32,76,0.0235294)] [@media(max-width:480px)]:top-[calc(50%-284px)] [@media(max-width:480px)]:h-[541.899536px] [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))] [@media(max-width:480px)]:gap-6 [@media(max-width:480px)]:p-0 [@media(max-width:480px)]:shadow-none data-[feedback=true]:relative! data-[feedback=true]:top-auto! data-[feedback=true]:left-auto! data-[feedback=true]:h-auto! data-[feedback=true]:translate-x-0! data-[feedback=true]:p-6!",
-  individualCard: "[@media(max-width:480px)]:top-[calc(50%-284px)]! [@media(max-width:480px)]:h-[541.899536px]! [@media(max-width:480px)]:justify-center",
-  otpCard: "top-[max(61px,calc((100vh-484.61383px)/2+0.449768px))]! h-[484.61383px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-190.806915px)]! [@media(max-width:480px)]:h-[381.61383px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0! [@media(max-width:480px)]:rounded-none [@media(max-width:480px)]:shadow-none",
-  individualRegistrationCard: "top-[max(61px,calc((100vh-515.899536px)/2))]! h-[515.899536px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-206px)]! [@media(max-width:480px)]:h-[473.899536px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0!",
-  legalRegistrationCard: "top-[max(61px,calc((100vh-739.899536px)/2))]! h-[739.899536px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-354.949768px)]! [@media(max-width:480px)]:h-[709.899536px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0!",
+  individualCard:
+    "[@media(max-width:480px)]:top-[calc(50%-284px)]! [@media(max-width:480px)]:h-[541.899536px]! [@media(max-width:480px)]:justify-center",
+  otpCard:
+    "top-[max(61px,calc((100vh-484.61383px)/2+0.449768px))]! h-[484.61383px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-190.806915px)]! [@media(max-width:480px)]:h-[381.61383px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0! [@media(max-width:480px)]:rounded-none [@media(max-width:480px)]:shadow-none",
+  individualRegistrationCard:
+    "top-[max(61px,calc((100vh-515.899536px)/2))]! h-[515.899536px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-206px)]! [@media(max-width:480px)]:h-[473.899536px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0!",
+  legalRegistrationCard:
+    "top-[max(61px,calc((100vh-739.899536px)/2))]! h-[739.899536px]! w-[min(500px,calc(100%-32px))]! gap-0! [@media(max-width:480px)]:top-[calc(50%-354.949768px)]! [@media(max-width:480px)]:h-[709.899536px]! [@media(max-width:480px)]:w-[min(358px,calc(100%-32px))]! [@media(max-width:480px)]:justify-start [@media(max-width:480px)]:gap-0! [@media(max-width:480px)]:p-0!",
   headingBlock: "flex h-[257.899536px] w-full shrink-0 flex-col gap-3",
   credentialsForm: "flex w-full flex-col gap-3 [@media(max-width:480px)]:gap-6",
   logoSlot: "flex h-[115.8995285px] w-full shrink-0 items-center justify-center",
   logo: "block h-[65.8995285px] w-[170.18px] shrink-0",
   titleContainer: "ml-auto h-[60px] w-full max-w-[378px] shrink-0",
-  sellerTypeTabs: "box-border flex h-[58px] w-full shrink-0 items-center gap-3 rounded-[16px] bg-primary-50 p-2",
-  sellerTypeTab: "box-border flex min-w-0 shrink-0 cursor-pointer items-center justify-center overflow-hidden border-0 p-0 text-figma-auth-title font-[inherit] text-lg font-[450] leading-[26px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
-  sellerTypeTabSelected: "h-[42px] rounded-[10px] bg-primary p-2! text-primary-50 basis-[199px] shrink [@media(max-width:480px)]:basis-[173px]!",
-  sellerTypeTabIdle: "h-[26px] bg-transparent basis-[183px] shrink [@media(max-width:480px)]:basis-[157px]!",
+  sellerTypeTabs:
+    "box-border flex h-[58px] w-full shrink-0 items-center gap-3 rounded-[16px] bg-primary-50 p-2",
+  sellerTypeTab:
+    "box-border flex min-w-0 shrink-0 cursor-pointer items-center justify-center overflow-hidden border-0 p-0 text-figma-auth-title font-[inherit] text-lg font-[450] leading-[26px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
+  sellerTypeTabSelected:
+    "h-[42px] rounded-[10px] bg-primary p-2! text-primary-50 basis-[199px] shrink [@media(max-width:480px)]:basis-[173px]!",
+  sellerTypeTabIdle:
+    "h-[26px] bg-transparent basis-[183px] shrink [@media(max-width:480px)]:basis-[157px]!",
   legalTabLabel: "block box-border h-[26px] shrink-0 text-center leading-[26px] whitespace-nowrap",
-  individualTabLabel: "block box-border h-[26px] shrink-0 text-center leading-[26px] whitespace-nowrap",
-  fields: "flex h-[196px] w-full shrink-0 flex-col gap-4 [@media(max-width:480px)]:h-[184px] [@media(max-width:480px)]:gap-3 ",
-  individualFields: "h-[90px]! gap-0! [@media(max-width:480px)]:h-[86px]! [@media(max-width:480px)]:gap-0!",
-  field: "flex h-[90px] w-full shrink-0 flex-col gap-2 [@media(max-width:480px)]:h-[86px] data-[hide-icon-on-mobile=true]:[@media(max-width:480px)]:[&_img]:hidden",
-  fieldLabel: "block h-[26px] w-full shrink-0 text-right font-[inherit] text-base font-[325] leading-[26px] text-text-primary [@media(max-width:480px)]:h-[22px] [@media(max-width:480px)]:leading-[22px]",
+  individualTabLabel:
+    "block box-border h-[26px] shrink-0 text-center leading-[26px] whitespace-nowrap",
+  fields:
+    "flex h-[196px] w-full shrink-0 flex-col gap-4 [@media(max-width:480px)]:h-[184px] [@media(max-width:480px)]:gap-3 ",
+  individualFields:
+    "h-[90px]! gap-0! [@media(max-width:480px)]:h-[86px]! [@media(max-width:480px)]:gap-0!",
+  field:
+    "flex h-[90px] w-full shrink-0 flex-col gap-2 [@media(max-width:480px)]:h-[86px] data-[hide-icon-on-mobile=true]:[@media(max-width:480px)]:[&_img]:hidden",
+  fieldLabel:
+    "block h-[26px] w-full shrink-0 text-right font-[inherit] text-base font-[325] leading-[26px] text-text-primary [@media(max-width:480px)]:h-[22px] [@media(max-width:480px)]:leading-[22px]",
   submitArea: "w-full shrink-0 [@media(max-width:480px)]:[&>button:not(:last-child)]:hidden",
-  mobileSubmitButton: "hidden [@media(max-width:480px)]:box-border [@media(max-width:480px)]:flex [@media(max-width:480px)]:h-[52px] [@media(max-width:480px)]:w-full [@media(max-width:480px)]:items-center [@media(max-width:480px)]:justify-center [@media(max-width:480px)]:gap-2 [@media(max-width:480px)]:rounded-[12px] [@media(max-width:480px)]:border-0 [@media(max-width:480px)]:bg-primary [@media(max-width:480px)]:p-3 [@media(max-width:480px)]:text-white [@media(max-width:480px)]:[direction:ltr] [@media(max-width:480px)]:cursor-default",
+  mobileSubmitButton:
+    "hidden [@media(max-width:480px)]:box-border [@media(max-width:480px)]:flex [@media(max-width:480px)]:h-[52px] [@media(max-width:480px)]:w-full [@media(max-width:480px)]:items-center [@media(max-width:480px)]:justify-center [@media(max-width:480px)]:gap-2 [@media(max-width:480px)]:rounded-[12px] [@media(max-width:480px)]:border-0 [@media(max-width:480px)]:bg-primary [@media(max-width:480px)]:p-3 [@media(max-width:480px)]:text-white [@media(max-width:480px)]:[direction:ltr] [@media(max-width:480px)]:cursor-default",
   mobileSubmitIcon: "block size-[18px] shrink-0",
-  mobileSubmitLabel: "block h-[22px] w-[131px] shrink-0 text-left font-[inherit] text-[14px] font-[325] leading-[22px] whitespace-nowrap text-white",
-  legalTermsDesktop: "absolute bottom-[45px] left-[calc(50%-5px)] z-1 h-[26px] w-[min(810px,calc(100%-32px))] -translate-x-1/2 [@media(max-width:480px)]:hidden",
+  mobileSubmitLabel:
+    "block h-[22px] w-[131px] shrink-0 text-left font-[inherit] text-[14px] font-[325] leading-[22px] whitespace-nowrap text-white",
+  legalTermsDesktop:
+    "absolute bottom-[45px] left-[calc(50%-5px)] z-1 h-[26px] w-[min(810px,calc(100%-32px))] -translate-x-1/2 [@media(max-width:480px)]:hidden",
   legalTermsDesktopImage: "block h-[26px] w-[810px] max-w-full",
-  legalTermsMobile: "hidden [@media(max-width:480px)]:absolute [@media(max-width:480px)]:inset-x-4 [@media(max-width:480px)]:bottom-4 [@media(max-width:480px)]:z-1 [@media(max-width:480px)]:block [@media(max-width:480px)]:h-[44px]",
+  legalTermsMobile:
+    "hidden [@media(max-width:480px)]:absolute [@media(max-width:480px)]:inset-x-4 [@media(max-width:480px)]:bottom-4 [@media(max-width:480px)]:z-1 [@media(max-width:480px)]:block [@media(max-width:480px)]:h-[44px]",
   legalTermsMobileImage: "block h-[44px] w-full",
 };
 
@@ -128,7 +149,9 @@ function SellerTypeTabs({ value, onChange, disabled }) {
           <button
             key={sellerType.id}
             id={`seller-type-${sellerType.id}`}
-            ref={(element) => { tabRefs.current[index] = element; }}
+            ref={(element) => {
+              tabRefs.current[index] = element;
+            }}
             aria-controls="seller-credentials-panel"
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
@@ -152,7 +175,10 @@ function SellerTypeTabs({ value, onChange, disabled }) {
             role="tab"
             type="button"
           >
-            <span dir="rtl" className={`${sellerType.labelClassName} ${selected ? (sellerType.id === "legal" ? "w-[128px] [@media(max-width:480px)]:w-[114px]" : "w-[125px] [@media(max-width:480px)]:w-[112px]") : "w-full"} [@media(max-width:480px)]:text-body! [@media(max-width:480px)]:[font-weight:325]!`}>
+            <span
+              dir="rtl"
+              className={`${sellerType.labelClassName} ${selected ? (sellerType.id === "legal" ? "w-[128px] [@media(max-width:480px)]:w-[114px]" : "w-[125px] [@media(max-width:480px)]:w-[112px]") : "w-full"} [@media(max-width:480px)]:text-body! [@media(max-width:480px)]:[font-weight:325]!`}
+            >
               {sellerType.label}
             </span>
           </button>
@@ -361,7 +387,7 @@ export function FigmaSellerLegalLoginPage() {
           router.replace("/seller");
         }
       } finally {
-        setStage((current) => current === "verifying" ? "otp" : current);
+        setStage((current) => (current === "verifying" ? "otp" : current));
       }
     });
   }
@@ -418,9 +444,15 @@ export function FigmaSellerLegalLoginPage() {
       <section
         aria-label="ورود فروشنده"
         className={`${styles.card} ${
-          stage === "otp" ? styles.otpCard :
-          stage === "register" ? (isLegalSeller ? styles.legalRegistrationCard : styles.individualRegistrationCard) :
-          stage === "credentials" ? `${styles.credentialsCard} ${isLegalSeller ? "" : styles.individualCard}` : ""
+          stage === "otp"
+            ? styles.otpCard
+            : stage === "register"
+              ? isLegalSeller
+                ? styles.legalRegistrationCard
+                : styles.individualRegistrationCard
+              : stage === "credentials"
+                ? `${styles.credentialsCard} ${isLegalSeller ? "" : styles.individualCard}`
+                : ""
         } font-[YekanBakhUI]! ${stage === "register" && (registrationFeedback || error) ? "mx-auto! [@media(max-width:480px)]:p-0!" : ""}`}
         data-figma-node={
           stage === "credentials"
@@ -449,8 +481,14 @@ export function FigmaSellerLegalLoginPage() {
             className={styles.credentialsForm}
             onSubmit={handleCredentialsSubmit}
           >
-            <div className={`${styles.headingBlock} ${styles.credentialsHeading}`} data-figma-node={isLegalSeller ? "590:3304" : "590:3368"}>
-              <div className={`${styles.logoSlot} ${styles.credentialsLogo}`} data-figma-node={isLegalSeller ? "590:3305" : "590:3369"}>
+            <div
+              className={`${styles.headingBlock} ${styles.credentialsHeading}`}
+              data-figma-node={isLegalSeller ? "590:3304" : "590:3368"}
+            >
+              <div
+                className={`${styles.logoSlot} ${styles.credentialsLogo}`}
+                data-figma-node={isLegalSeller ? "590:3305" : "590:3369"}
+              >
                 <Image
                   src="/assets/figma-seller-auth/legal-seller-logo.svg"
                   alt="تگ مال"
@@ -459,7 +497,6 @@ export function FigmaSellerLegalLoginPage() {
                   height={65.8995285}
                   unoptimized
                   className={styles.logo}
-
                 />
               </div>
 
@@ -582,7 +619,9 @@ export function FigmaSellerLegalLoginPage() {
         )}
       </section>
 
-      <footer className={`${styles.legalTermsDesktop} ${stage === "credentials" ? styles.credentialsTerms : ""}`}>
+      <footer
+        className={`${styles.legalTermsDesktop} ${stage === "credentials" ? styles.credentialsTerms : ""}`}
+      >
         <Image
           src="/assets/figma-seller-auth/legal-terms.svg"
           alt={legalTermsAlt}
@@ -594,7 +633,9 @@ export function FigmaSellerLegalLoginPage() {
         />
       </footer>
 
-      <footer className={`${styles.legalTermsMobile} ${stage === "register" ? "[@media(max-width:480px)]:hidden" : ""}`}>
+      <footer
+        className={`${styles.legalTermsMobile} ${stage === "register" ? "[@media(max-width:480px)]:hidden" : ""}`}
+      >
         <Image
           src="/assets/figma-seller-auth/legal-terms-mobile.svg"
           alt={legalTermsAlt}
@@ -602,7 +643,6 @@ export function FigmaSellerLegalLoginPage() {
           height={44}
           unoptimized
           className={styles.legalTermsMobileImage}
-
         />
       </footer>
     </main>
