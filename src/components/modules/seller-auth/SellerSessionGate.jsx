@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { redirect, usePathname, useRouter } from "next/navigation";
 import { getSellerPanelSession, logoutSeller } from "@/lib/server/actions/seller-auth";
+import { toPersianNumber } from "@/lib/client/utils";
 import SellerPageSkeleton, { sellerSkeletonVariant } from "@/components/modules/seller-panel/components/SellerPageSkeleton";
 import toast from "react-hot-toast";
 
@@ -81,6 +82,10 @@ export default function SellerSessionGate({ children }) {
           hasSessionRef.current = true;
           lastLoadedAtRef.current = Date.now();
           backgroundFailuresRef.current = 0;
+          const serverTime = result.data?.summary?.server_time;
+          if (serverTime?.jalali_formatted) {
+            serverTime.jalali_formatted = toPersianNumber(serverTime.jalali_formatted);
+          }
           setSession(result.data);
           setError("");
         } else if (result.status === 401) {

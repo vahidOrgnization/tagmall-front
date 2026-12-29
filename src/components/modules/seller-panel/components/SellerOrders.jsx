@@ -44,7 +44,7 @@ const TABLE_COLUMNS = [
   "نام خریدار",
   "تعداد اقلام",
   "روش تحویل",
-  "تعهد ارسال / تحویل",
+  "تعهد ارسال/ تحویل",
   "وضعیت",
   "عملیات",
 ];
@@ -333,7 +333,7 @@ function SellerOrders() {
           <div role="region" aria-label="جدول سفارش‌ها" tabIndex={0}
             className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-primary">
             <div className="min-w-[940px]">
-              <div className="grid h-11 grid-cols-[140fr_128fr_109fr_125fr_140fr_129fr_109fr_100fr] items-center rounded-xl bg-surface-muted px-4 text-[13px] leading-5 [font-weight:600] text-text-muted">
+              <div className="grid h-11 grid-cols-[140fr_128fr_109fr_110fr_114fr_170fr_109fr_100fr] items-center rounded-lg bg-[#f5f6f8] px-4 text-[13px] leading-5 [font-weight:600] text-text-muted">
                 {TABLE_COLUMNS.map((column) => (
                   <span key={column} className={column === "عملیات" ? "text-center" : "text-right"}>
                     {column}
