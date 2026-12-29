@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { redirect, usePathname, useRouter } from "next/navigation";
 import { getSellerPanelSession, logoutSeller } from "@/lib/server/actions/seller-auth";
 import SellerPageSkeleton, { sellerSkeletonVariant } from "@/components/modules/seller-panel/components/SellerPageSkeleton";
 import toast from "react-hot-toast";
@@ -133,7 +133,9 @@ export default function SellerSessionGate({ children }) {
       </button>
     </div>
   );
-  if (session.onboarding) {
+  const showDashboard = session.onboarding?.status === "ONBOARDING";
+  if (showDashboard && pathname !== "/seller") redirect("/seller");
+  if (session.onboarding && !showDashboard) {
     const state = session.onboarding;
     return (
       <>
