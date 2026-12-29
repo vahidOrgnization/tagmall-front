@@ -185,8 +185,8 @@ function OrderActionDialog({ action, orderId, orderNumber, onClose, onSuccess, r
 function InfoPanel({ title, icon: Icon, children }) {
   return (
     <article className="rounded-card bg-surface p-4 @min-[900px]:min-h-[248px] @min-[900px]:p-6">
-      <div className="flex items-center gap-3 border-b border-border-subtle pb-3 text-text-primary @min-[900px]:pb-[15px]">
-        <span className="flex size-6 items-center justify-center text-text-primary @min-[900px]:size-9 @min-[900px]:rounded-lg @min-[900px]:bg-primary-50 @min-[900px]:text-primary"><Icon size={22} /></span>
+      <div className="flex items-center gap-3 border-b border-border-subtle pb-3 text-text-primary @min-[900px]:border-primary-50 @min-[900px]:pb-[15px]">
+        <span className="flex size-6 items-center justify-center text-text-primary @min-[900px]:size-9 @min-[900px]:rounded-lg @min-[900px]:bg-primary-50 @min-[900px]:text-primary"><Icon size={22} className="@min-[900px]:size-5" /></span>
         <h2 className="text-body [font-weight:325] @max-[899px]:text-h5 @max-[899px]:[font-weight:450]">{title}</h2>
       </div>
       <div className="mt-4 flex flex-col gap-3 text-small [font-weight:325] text-text-primary @max-[899px]:text-body">{children}</div>
@@ -214,10 +214,10 @@ function ProductImage({ item, compact = false }) {
   return src && failedSrc !== src ? (
     <Image src={src} alt={item.name || ""} width={64} height={64} unoptimized
       onError={() => setFailedSrc(src)}
-      className={`${compact ? "size-11 rounded-md" : "size-16 rounded-lg"} shrink-0 bg-surface-muted object-cover`} />
+      className={`${compact ? "size-11 rounded-md border border-primary-50" : "size-16 rounded-lg"} shrink-0 bg-surface-muted object-cover`} />
   ) : (
     <span aria-label="تصویر محصول در دسترس نیست"
-      className={`flex ${compact ? "size-11 rounded-md" : "size-16 rounded-lg"} shrink-0 items-center justify-center bg-surface-muted text-text-muted`}>
+      className={`flex ${compact ? "size-11 rounded-md border border-primary-50" : "size-16 rounded-lg"} shrink-0 items-center justify-center bg-surface-muted text-text-muted`}>
       <ReceiptTextIcon size={24} />
     </span>
   );
@@ -238,8 +238,8 @@ function OrderItems({ items, currency, onLabel, pending }) {
   return (
     <section className="flex min-w-0 flex-col gap-4 @min-[900px]:gap-3 @min-[900px]:rounded-card @min-[900px]:bg-surface @min-[900px]:p-6">
       <div className="flex items-center justify-between text-text-primary">
-        <h2 className="text-h5 [font-weight:450] @min-[900px]:text-[21px] @min-[900px]:leading-[26px]">اقلام سفارش ({toPersianNumber(items.length)} قلم / {toPersianNumber(total)} عدد)</h2>
-        <span className="hidden text-small text-text-muted @min-[900px]:block">اعداد اقلام {toPersianNumber(total)} عدد</span>
+        <h2 className="text-h5 [font-weight:450]">اقلام سفارش ({toPersianNumber(items.length)} قلم / {toPersianNumber(total)} عدد)</h2>
+        <span className="hidden text-small [font-weight:325] text-text-secondary @min-[900px]:block">اعداد اقلام {toPersianNumber(total)} عدد</span>
       </div>
       {!items.length && <p className="rounded-card bg-surface p-4 text-small text-text-muted">اقلامی یافت نشد.</p>}
       <div className="flex flex-col gap-4 @min-[900px]:hidden">
@@ -267,10 +267,10 @@ function OrderItems({ items, currency, onLabel, pending }) {
           {["تصویر", "نام محصول و کد کالا", "تنوع/ویژگی", "تعداد", "قیمت واحد (تومان)", "قیمت کل (تومان)", "لیبل محصول"].map((label) => <span key={label}>{label}</span>)}
         </div>
         {items.map((item) => (
-          <div key={item.id} className="mt-3 grid min-h-[68px] grid-cols-[64px_minmax(0,1fr)_112px_99px_146px_168px_81px] items-center justify-items-center border-b border-border-subtle px-4 text-center text-small [font-weight:325] text-text-primary">
+          <div key={item.id} className="mt-3 grid min-h-[68px] grid-cols-[64px_minmax(0,1fr)_112px_99px_146px_168px_81px] items-center justify-items-center border-b border-primary-50 px-4 text-center text-small [font-weight:325] text-text-primary">
             <ProductImage item={item} compact />
             <div className="flex min-w-0 flex-col gap-1 justify-self-start mr-4 text-right wrap-anywhere"><span>{item.name || "—"}</span><span className="text-[11px] leading-[17px] text-text-muted">{item.sku ? toPersianNumber(item.sku) : "—"}</span></div>
-            <span className="text-caption text-text-muted">{item.variant_name || "—"}</span>
+            <span className="text-caption leading-4 [font-weight:450] text-text-muted">{item.variant_name || "—"}</span>
             <span>{toPersianNumber(item.quantity)} عدد</span>
             <span>{orderPrice(item.unit_price, currency).replace(/ تومان$/, "")}</span>
             <span>{orderPrice(item.total_price, currency).replace(/ تومان$/, "")}</span>
@@ -373,14 +373,14 @@ function SellerOrderDetail({ orderId }) {
           </div>
           <p className="text-mobile-caption text-text-muted">{session?.summary?.server_time?.jalali_formatted}</p>
         </header>
-        <nav aria-label="مسیر صفحه" className="flex flex-wrap gap-2 text-small text-text-muted">
+        <nav aria-label="مسیر صفحه" className="flex flex-wrap gap-2 text-small text-text-muted lg:gap-1 lg:[font-weight:325]">
           <Link href="/seller" className="hover:underline">داشبورد فروشنده</Link><span>/</span>
           <Link href="/seller/orders" className="hover:underline">سفارشات</Link><span>/</span><span>جزئیات سفارش</span>
         </nav>
         <div className="@container flex min-w-0 flex-col gap-6 lg:mr-0.5">
           <section className="grid gap-4 lg:grid-cols-2 lg:gap-6">
             <InfoPanel title="اطلاعات کلی سفارش" icon={ToteBagIcon}>
-              <p className="flex flex-wrap items-center gap-3"><span>شماره سفارش: <bdi>{order.number}</bdi></span> <span className={`hidden h-[30px] items-center justify-center rounded-md px-3 text-small [font-weight:325] lg:inline-flex lg:min-w-[107px] lg:text-body ${statusStyle}`}>{order.status}</span></p>
+              <p className="flex flex-wrap items-center gap-3"><span>شماره سفارش: <bdi>{order.number}</bdi></span> <span className={`hidden h-[30px] items-center justify-center rounded-md px-3 text-small [font-weight:325] lg:inline-flex lg:min-w-[107px] ${statusStyle}`}>{order.status}</span></p>
               <p>تاریخ ثبت: {orderDateTime(raw.created_at)}</p>
               <p>روش تحویل: {order.method}</p>
               <p>تعهد ارسال: {order.preparationDays !== null
@@ -409,20 +409,20 @@ function SellerOrderDetail({ orderId }) {
             <div className="flex flex-col gap-3 lg:flex-row lg:gap-2">
               {!pickup && order.state === "paid" && (
                 <button type="button" disabled={confirmPending} onClick={startPreparation}
-                  className="h-[50px] rounded-xl bg-success-strong px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:min-w-[140px] lg:px-4 lg:rounded-lg lg:text-body lg:leading-[22px] lg:[font-weight:325]">
+                  className="h-[50px] rounded-xl bg-success-strong px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:min-w-[140px] lg:px-6 lg:rounded-lg lg:text-small lg:[font-weight:325]">
                   {confirmPending ? "در حال ثبت…" : "شروع آماده‌سازی"}
                 </button>
               )}
               <button type="button" disabled={!canDeliver}
                 onClick={(event) => openAction(pickup ? "delivery" : "tracking", event)}
-                className="h-[50px] rounded-xl bg-success-strong px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:min-w-[140px] lg:px-4 lg:rounded-lg lg:text-body lg:leading-[22px] lg:[font-weight:325]">
+                className="h-[50px] rounded-xl bg-success-strong px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:min-w-[140px] lg:px-6 lg:rounded-lg lg:text-small lg:[font-weight:325]">
                 <span className="flex items-center justify-center gap-2">
                   <Image src="/assets/icons/seller/order-key.svg" alt="" width={20} height={20} className="lg:hidden" />
                   {pickup ? "ثبت کد تحویل" : "ثبت کد رهگیری"}
                 </span>
               </button>
               <button type="button" disabled={labelPending || !items.length} onClick={() => printLabels()}
-                className="h-[50px] rounded-xl bg-primary px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:w-[168px] lg:px-3 lg:rounded-lg lg:text-body lg:leading-[22px] lg:[font-weight:325]">
+                className="h-[50px] rounded-xl bg-primary px-6 text-body text-white disabled:opacity-50 lg:h-[46px] lg:min-w-[168px] lg:px-6 lg:rounded-lg lg:text-small lg:[font-weight:325]">
                 <span className="flex items-center justify-center gap-2">
                   <Image src="/assets/icons/seller/order-printer.svg" alt="" width={20} height={20} className="lg:hidden" />
                   چاپ لیبل بسته بندی
@@ -430,7 +430,7 @@ function SellerOrderDetail({ orderId }) {
               </button>
             </div>
             <button type="button" disabled={!canCancel} onClick={(event) => openAction("cancel", event)}
-              className="order-last h-[50px] rounded-xl border border-border-default bg-surface px-5 text-body text-text-primary disabled:opacity-50 lg:h-[46px] lg:w-[110px] lg:px-3 lg:rounded-lg lg:bg-white lg:text-body lg:leading-[22px] lg:[font-weight:325]">
+              className="order-last h-[50px] rounded-xl border border-border-default bg-surface px-5 text-body text-text-primary disabled:opacity-50 lg:h-[46px] lg:min-w-[110px] lg:px-6 lg:rounded-lg lg:border-border-default lg:bg-white lg:text-small lg:[font-weight:325]">
               لغو سفارش
             </button>
           </footer>
