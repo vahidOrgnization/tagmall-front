@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
+import { OtpInput } from "@/components/ui/otp";
 import { isValidIranianMobile, isValidIranianNationalCode } from "@/lib/client/validations";
-import { toEnglishNumber } from "@/lib/client/utils";
+import { toEnglishNumber, toPersianNumber } from "@/lib/client/utils";
+
 const styles = {
   otpStep: "flex min-h-[434.61383px] w-full min-w-0 flex-col gap-6 [@media(max-width:480px)]:min-h-[381.61383px]",
+  otpBody: "flex w-full min-w-0 flex-col gap-3",
   backRow: "flex h-[25px] w-full shrink-0 justify-start [@media(max-width:480px)]:hidden",
   backButton: "flex size-[25px] items-center justify-center border-0 bg-transparent p-0 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
   backIcon: "block size-[25px] rotate-180",
@@ -16,18 +19,7 @@ const styles = {
   title: "box-border m-0 w-full max-w-full shrink-0 text-right font-[inherit] text-figma-auth-title text-[22px] font-[450] leading-[30px] tracking-normal",
   description: "box-border m-0 w-full max-w-full shrink-0 text-right font-[inherit] text-text-secondary text-sm font-[325] leading-[22px] tracking-normal",
   otpForm: "flex min-h-[95.714279px] w-full shrink-0 flex-col gap-3",
-  otpFields: "flex h-[61.714279px] w-full shrink-0 items-center justify-between",
-  otpBox: "box-border block size-[60px] shrink-0 basis-[60px] rounded-[16px] border-[0.833333px] border-border-default bg-transparent p-0 text-center font-[inherit] text-lg font-normal leading-6 text-text-primary outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
-  otpBoxActive: "border-primary",
-  otpBoxFourth: "h-[61.714279px]! border-[0.857143px]!",
-  otpBoxError: "border-figma-error",
-  otpHelperRow: "flex min-h-[22px] w-full shrink-0 items-center justify-between",
-  otpHelper: "box-border m-0 min-h-[22px] w-[calc(100%-28px)] max-w-[422px] text-right font-[inherit] text-figma-auth-description text-sm font-[325] leading-[22px] [@media(max-width:480px)]:max-w-[calc(100%-28px)]",
-  otpHelperError: "box-border m-0 min-h-[22px] w-[calc(100%-28px)] max-w-[422px] text-right font-[inherit] text-figma-error text-sm font-[325] leading-[22px] [@media(max-width:480px)]:max-w-[calc(100%-28px)]",
-  messageIcon: "block size-5 shrink-0",
-  timerButton: "box-border flex h-[50px] w-full shrink-0 items-center justify-center rounded-[16px] border border-border-subtle bg-surface px-0 py-[11px] font-[inherit] text-lg font-[450] leading-[26px] tracking-normal text-text-primary cursor-default focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
-  timerDigits: "text-figma-error [direction:ltr] [unicode-bidi:isolate]",
-  resendButton: "box-border flex h-[50px] w-full shrink-0 items-center justify-center rounded-[16px] border border-figma-auth-title bg-primary px-0 py-[11px] font-[inherit] text-lg font-[450] leading-[26px] tracking-normal text-white cursor-pointer disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
+  otpFields: "h-[61.714279px]",
   registrationStep: "flex w-full min-w-0 flex-col gap-3 [@media(max-width:480px)]:gap-6",
   registrationLegal: "h-[689.899536px] [@media(max-width:480px)]:h-[709.899536px]",
   registrationIndividual: "h-[465.899536px] [@media(max-width:480px)]:h-[473.899536px]",
@@ -51,10 +43,6 @@ function toDigits(value) {
   return toEnglishNumber(String(value ?? ""))
     .replace(/[٠-٩]/g, (digit) => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
     .replace(/[^0-9]/g, "");
-}
-
-function toPersianDigits(value) {
-  return String(value).replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 }
 
 function normalizeIranianMobile(value) {
@@ -96,109 +84,11 @@ function SellerAuthHeader({ title, description, variant }) {
   );
 }
 
-function OtpFields({ length, disabled, error, onVerify }) {
-  const [code, setCode] = useState(() => Array(length).fill(""));
-  const [activeIndex, setActiveIndex] = useState(0);
-  const inputRefs = useRef([]);
-  const submittedCode = useRef("");
-
-  useEffect(() => {
-    if (!disabled) inputRefs.current[0]?.focus();
-  }, [disabled]);
-
-  function commitCharacters(startIndex, rawValue) {
-    const digits = toDigits(rawValue);
-    if (!digits) {
-      const characters = [...code];
-      characters[startIndex] = "";
-      setCode(characters);
-      submittedCode.current = "";
-      return;
-    }
-
-    const characters = [...code];
-    digits
-      .slice(0, length - startIndex)
-      .split("")
-      .forEach((digit, offset) => {
-        characters[startIndex + offset] = digit;
-      });
-    const nextCode = characters.join("");
-    setCode(characters);
-    setActiveIndex(Math.min(startIndex + digits.length, length - 1));
-
-    if (digits.length === 1 && startIndex < length - 1) {
-      inputRefs.current[startIndex + 1]?.focus();
-    }
-
-    if (characters.every(Boolean) && submittedCode.current !== nextCode) {
-      submittedCode.current = nextCode;
-      onVerify(nextCode);
-    }
-  }
-
-  function handleChange(index, event) {
-    commitCharacters(index, event.target.value);
-  }
-
-  function handlePaste(index, event) {
-    event.preventDefault();
-    commitCharacters(index, event.clipboardData.getData("text"));
-  }
-
-  return (
-    <div
-      className={`${styles.otpFields} ${length === 6 ? "[&>input]:w-[min(60px,15%)]! [&>input]:min-w-0 [&>input]:basis-[min(60px,15%)]!" : ""}`}
-      data-length={length}
-      dir="ltr"
-      role="group"
-      aria-label="کد تأیید پیامکی"
-    >
-      {Array.from({ length }, (_, index) => {
-        const selected = activeIndex === index;
-        const boxClassName = [
-          styles.otpBox,
-          selected ? styles.otpBoxActive : "",
-          index === 3 ? styles.otpBoxFourth : "",
-          error ? styles.otpBoxError : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-
-        return (
-          <input
-            key={index}
-            ref={(element) => {
-              inputRefs.current[index] = element;
-            }}
-            aria-label={`رقم ${index + 1} کد تأیید`}
-            autoComplete={index === 0 ? "one-time-code" : "off"}
-            className={`${boxClassName} focus-visible:outline-none! focus-visible:border-2!`}
-            disabled={disabled}
-            inputMode="numeric"
-            maxLength={index === 0 ? length : 1}
-            onChange={(event) => handleChange(index, event)}
-            onFocus={() => setActiveIndex(index)}
-            onKeyDown={(event) => {
-              if (event.key === "Backspace" && !code[index] && index > 0) {
-                setActiveIndex(index - 1);
-                inputRefs.current[index - 1]?.focus();
-              }
-            }}
-            onPaste={(event) => handlePaste(index, event)}
-            type="text"
-            value={code[index]}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 export function FigmaSellerOtpStep({
   resendAt,
   length,
   isBusy = false,
+  status = "idle",
   error = "",
   onBack,
   onResend,
@@ -228,50 +118,42 @@ export function FigmaSellerOtpStep({
         </button>
       </div>
 
-      <SellerAuthHeader
-        variant="otp"
-        title="تأیید ورود به حساب"
-        description="برای ورود به پنل فروشندگان، کد پیامک‌شده را وارد کنید."
-      />
-
-      <div className={styles.otpForm} data-figma-node="590:3824">
-        <OtpFields
-          key={resetKey}
-          length={length}
-          disabled={isBusy}
-          error={Boolean(error)}
-          onVerify={onVerify}
-        />
-        <div className={styles.otpHelperRow} dir="ltr">
-          <p
-            className={error ? styles.otpHelperError : styles.otpHelper}
-            dir="rtl"
-            aria-live="polite"
-          >
-            {error || (
-              <>
-                {devOtp && (
-                  <>
-                    کد تست لوکال: <bdi dir="ltr">{devOtp}</bdi> | {" "}
-                  </>
-                )}
-                کد تأیید به شماره شما پیامک شده است.
-              </>
-            )}
-          </p>
+      <div className={styles.otpBody}>
+        <div className={styles.logoSlot} data-figma-node="590:3794">
           <Image
-            src="/assets/figma-auth/message-text.svg"
-            alt=""
-            aria-hidden
-            width={20}
-            height={20}
+            src={AUTH_LOGO}
+            alt="تگ مال"
+            width={170.18}
+            height={65.8995285}
             unoptimized
-            className={styles.messageIcon}
+            className={styles.logo}
           />
         </div>
-      </div>
 
-      <OtpTimerControl key={resendAt} until={resendAt} isBusy={isBusy} onResend={onResend} />
+        <OtpInput
+          key={resetKey}
+          variant="boxes"
+          length={length}
+          autoFocus
+          disabled={isBusy}
+          status={status}
+          error={error}
+          onVerify={onVerify}
+          showHeader
+          title="تأیید ورود به حساب"
+          description="برای ورود به پنل فروشندگان، کد پیامک‌شده را وارد کنید."
+          headerClassName="h-16 [@media(max-width:480px)]:h-[60px]"
+          titleClassName="[@media(max-width:480px)]:h-[26px] [@media(max-width:480px)]:text-body [@media(max-width:480px)]:font-[325] [@media(max-width:480px)]:leading-[26px]"
+          formSectionClassName={styles.otpForm}
+          boxesClassName={styles.otpFields}
+          showHelper
+          helperText="کد تأیید به شماره شما پیامک شده است."
+          devOtp={devOtp}
+          showTimer
+          resendAt={resendAt}
+          onResend={onResend}
+        />
+      </div>
     </div>
   );
 }
@@ -294,28 +176,8 @@ export function SellerRequestWait({ until }) {
 function RequestWait({ until }) {
   const seconds = useSecondsLeft(until);
   return seconds > 0 ? (
-    <p role="status">تا درخواست بعدی {toPersianDigits(seconds)} ثانیه صبر کنید.</p>
+    <p role="status">تا درخواست بعدی {toPersianNumber(seconds)} ثانیه صبر کنید.</p>
   ) : null;
-}
-
-function OtpTimerControl({ until, isBusy, onResend }) {
-  const secondsLeft = useSecondsLeft(until);
-
-  const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const seconds = String(secondsLeft % 60).padStart(2, "0");
-
-  return secondsLeft > 0 ? (
-    <button type="button" className={styles.timerButton} disabled aria-live="off">
-      <span dir="rtl">
-        ارسال مجدد کد تایید تا{" "}
-        <span className={styles.timerDigits}>{toPersianDigits(minutes + ":" + seconds)}</span> دیگر
-      </span>
-    </button>
-  ) : (
-    <button type="button" className={styles.resendButton} onClick={onResend} disabled={isBusy}>
-      ارسال مجدد کد تایید
-    </button>
-  );
 }
 
 const individualFields = [
@@ -471,49 +333,49 @@ function RegistrationFieldGroup({
             (errorFields[error?.code] === name ? error.message : "");
           return (
             <div key={name}>
-            <label className={styles.registrationField} data-invalid={Boolean(message)}>
-              <input
-                name={name}
-                type={type}
-                autoComplete={autoComplete}
-                aria-label={placeholder}
-                aria-invalid={Boolean(message)}
-                aria-describedby={message ? `seller-registration-${name}-error` : undefined}
-                inputMode={
-                  name.includes("national_code") || name === "company_national_id"
-                    ? "numeric"
-                    : undefined
-                }
-                defaultValue={
-                  name === "company_national_id"
-                    ? initialCompanyNationalId
-                    : name === "mobile"
-                      ? normalizeIranianMobile(initialMobile)
+              <label className={styles.registrationField} data-invalid={Boolean(message)}>
+                <input
+                  name={name}
+                  type={type}
+                  autoComplete={autoComplete}
+                  aria-label={placeholder}
+                  aria-invalid={Boolean(message)}
+                  aria-describedby={message ? `seller-registration-${name}-error` : undefined}
+                  inputMode={
+                    name.includes("national_code") || name === "company_national_id"
+                      ? "numeric"
                       : undefined
-                }
-                placeholder={placeholder}
-                maxLength={
-                  { national_code: 10, ceo_national_code: 10, company_national_id: 11, mobile: 15 }[
-                    name
-                  ]
-                }
-                required
-              />
-              <Image
-                src={`/assets/figma-auth/${icon}`}
-                alt=""
-                aria-hidden
-                width={24}
-                height={24}
-                unoptimized
-                className={name === "mobile" ? styles.mobileFieldIcon : styles.fieldIcon}
-              />
-            </label>
-            {message && (
-              <span id={`seller-registration-${name}-error`} role="alert" className={`${styles.registrationError} static! mt-1 block whitespace-normal!`}>
-                {message}
-              </span>
-            )}
+                  }
+                  defaultValue={
+                    name === "company_national_id"
+                      ? initialCompanyNationalId
+                      : name === "mobile"
+                        ? normalizeIranianMobile(initialMobile)
+                        : undefined
+                  }
+                  placeholder={placeholder}
+                  maxLength={
+                    { national_code: 10, ceo_national_code: 10, company_national_id: 11, mobile: 15 }[
+                      name
+                    ]
+                  }
+                  required
+                />
+                <Image
+                  src={`/assets/figma-auth/${icon}`}
+                  alt=""
+                  aria-hidden
+                  width={24}
+                  height={24}
+                  unoptimized
+                  className={name === "mobile" ? styles.mobileFieldIcon : styles.fieldIcon}
+                />
+              </label>
+              {message && (
+                <span id={`seller-registration-${name}-error`} role="alert" className={`${styles.registrationError} static! mt-1 block whitespace-normal!`}>
+                  {message}
+                </span>
+              )}
             </div>
           );
         })}

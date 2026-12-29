@@ -357,3 +357,229 @@
     }
   }
 }
+
+
+/* ==========================================================================
+   OTP Input Micro-Interactions (Sliding Focus Ring, Digit Enter/Clear,
+   Verifying Shimmer, Success Cascade Wave, Error Shake)
+   ========================================================================== */
+@keyframes otp-digit-in {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.84);
+    filter: blur(2.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes otp-digit-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.86);
+    filter: blur(2.5px);
+  }
+}
+
+@keyframes otp-caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes otp-verifying-wave {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes otp-success-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.055);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes otp-error-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  16% {
+    transform: translateX(-7px);
+  }
+  33% {
+    transform: translateX(6px);
+  }
+  50% {
+    transform: translateX(-4.5px);
+  }
+  67% {
+    transform: translateX(3px);
+  }
+  84% {
+    transform: translateX(-1.5px);
+  }
+}
+
+.otp-slots-group {
+  --otp-slot-w: 60px;
+  --otp-count-minus-1: 4;
+}
+
+.otp-slots-group[data-length="6"] {
+  --otp-slot-w: min(60px, 15%);
+  --otp-count-minus-1: 5;
+}
+
+.otp-slots-group[data-status="error"] {
+  animation: otp-error-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.otp-focus-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--otp-slot-w);
+  height: 100%;
+  border-radius: 16px;
+  border: 2px solid var(--color-primary);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    left 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: left, opacity, transform;
+}
+
+.otp-slots-group[data-focused="true"][data-status="idle"] .otp-focus-ring {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.otp-slots-group[data-active-index="0"] .otp-focus-ring {
+  left: 0;
+}
+
+.otp-slots-group[data-active-index="1"] .otp-focus-ring {
+  left: calc(1 * (100% - var(--otp-slot-w)) / var(--otp-count-minus-1));
+}
+
+.otp-slots-group[data-active-index="2"] .otp-focus-ring {
+  left: calc(2 * (100% - var(--otp-slot-w)) / var(--otp-count-minus-1));
+}
+
+.otp-slots-group[data-active-index="3"] .otp-focus-ring {
+  left: calc(3 * (100% - var(--otp-slot-w)) / var(--otp-count-minus-1));
+}
+
+.otp-slots-group[data-active-index="4"] .otp-focus-ring {
+  left: calc(4 * (100% - var(--otp-slot-w)) / var(--otp-count-minus-1));
+}
+
+.otp-slots-group[data-active-index="5"] .otp-focus-ring {
+  left: calc(5 * (100% - var(--otp-slot-w)) / var(--otp-count-minus-1));
+}
+
+.otp-slot {
+  transition:
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.otp-slot[data-otp-index="0"] {
+  --otp-stagger: 0ms;
+}
+.otp-slot[data-otp-index="1"] {
+  --otp-stagger: 55ms;
+}
+.otp-slot[data-otp-index="2"] {
+  --otp-stagger: 110ms;
+}
+.otp-slot[data-otp-index="3"] {
+  --otp-stagger: 165ms;
+}
+.otp-slot[data-otp-index="4"] {
+  --otp-stagger: 220ms;
+}
+.otp-slot[data-otp-index="5"] {
+  --otp-stagger: 275ms;
+}
+
+.otp-slots-group[data-status="verifying"] .otp-slot {
+  animation: otp-verifying-wave 780ms ease-in-out var(--otp-stagger) infinite;
+}
+
+.otp-slots-group[data-status="success"] .otp-slot {
+  border-color: var(--color-success-strong);
+  background-color: var(--color-figma-success-surface);
+  color: var(--color-success-strong);
+  transition-delay: var(--otp-stagger);
+  animation: otp-success-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) var(--otp-stagger) both;
+}
+
+.otp-slots-group[data-status="error"] .otp-slot {
+  border-color: var(--color-figma-error);
+  background-color: var(--color-figma-error-surface);
+  color: var(--color-figma-error);
+  transition-delay: var(--otp-stagger);
+}
+
+.otp-digit-enter {
+  display: inline-block;
+  animation: otp-digit-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.otp-digit-exit {
+  display: inline-block;
+  animation: otp-digit-out 180ms cubic-bezier(0.4, 0, 1, 1) var(--otp-stagger) both;
+}
+
+.otp-caret {
+  animation: otp-caret-blink 1050ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-focus-ring,
+  .otp-slot {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .otp-slots-group[data-status="error"],
+  .otp-slots-group[data-status="verifying"] .otp-slot,
+  .otp-slots-group[data-status="success"] .otp-slot,
+  .otp-digit-enter,
+  .otp-digit-exit,
+  .otp-caret {
+    animation: none !important;
+  }
+}

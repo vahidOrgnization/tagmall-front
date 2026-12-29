@@ -255,6 +255,7 @@ export function FigmaSellerLegalLoginPage() {
   const [retryUntil, setRetryUntil] = useState(0);
   const [otpResetKey, setOtpResetKey] = useState(0);
   const [otpError, setOtpError] = useState("");
+  const [otpStatus, setOtpStatus] = useState("idle");
   const [error, setError] = useState(null);
   const [registrationFeedback, setRegistrationFeedback] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -268,6 +269,7 @@ export function FigmaSellerLegalLoginPage() {
     setChallenge(null);
     setPreview(null);
     setOtpError("");
+    setOtpStatus("idle");
     setError(null);
     setRegistrationFeedback(false);
   }, []);
@@ -296,6 +298,7 @@ export function FigmaSellerLegalLoginPage() {
     setRetryUntil(Date.now() + data.resend_after * 1000);
     setOtpResetKey((key) => key + 1);
     setOtpError("");
+    setOtpStatus("idle");
     setStage("otp");
   }
 
@@ -363,31 +366,41 @@ export function FigmaSellerLegalLoginPage() {
       ? " تلاش باقی‌مانده: " + result.attempts.toLocaleString("fa-IR")
       : "";
     setOtpError((result.errors?.code?.[0] || result.message) + attempts);
-    setOtpResetKey((key) => key + 1);
+    setOtpStatus("error");
+    const generation = requestGeneration.current;
+    window.setTimeout(() => {
+      if (generation !== requestGeneration.current) return;
+      setOtpResetKey((key) => key + 1);
+      setOtpStatus("idle");
+    }, 520);
   }
 
   function handleVerifyOtp(code) {
     if (!challenge) return;
     if (Date.now() >= challenge.expiresAt) {
       setOtpError("کد منقضی شده است. کد تازه بگیرید.");
+      setOtpStatus("error");
       return;
     }
     return runRequest(async () => {
       const generation = requestGeneration.current;
-      setStage("verifying");
-      try {
-        const result = await verifySellerOtp({ challenge_id: challenge.challenge_id, code });
-        if (generation !== requestGeneration.current) return;
-        if (!result.ok) return handleOtpFailure(result);
-        if (result.data.status === "REGISTRATION_REQUIRED") {
-          setPreview(result.data.seller_preview);
-          setStage("register");
-        } else {
-          setStage("dashboard");
-          router.replace("/seller");
-        }
-      } finally {
-        setStage((current) => (current === "verifying" ? "otp" : current));
+      setOtpError("");
+      setOtpStatus("verifying");
+      const result = await verifySellerOtp({ challenge_id: challenge.challenge_id, code });
+      if (generation !== requestGeneration.current) return;
+      if (!result.ok) return handleOtpFailure(result);
+
+      setOtpStatus("success");
+      await new Promise((resolve) => window.setTimeout(resolve, 640));
+      if (generation !== requestGeneration.current) return;
+
+      if (result.data.status === "REGISTRATION_REQUIRED") {
+        setPreview(result.data.seller_preview);
+        setOtpStatus("idle");
+        setStage("register");
+      } else {
+        setStage("dashboard");
+        router.replace("/seller");
       }
     });
   }
@@ -596,6 +609,7 @@ export function FigmaSellerLegalLoginPage() {
             resendAt={retryUntil}
             length={challenge.code_length}
             maskedMobile={challenge.mobile_masked}
+            status={otpStatus}
             error={otpError}
             resetKey={otpResetKey}
             devOtp={challenge.devOtp}

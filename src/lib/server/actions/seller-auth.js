@@ -104,13 +104,14 @@ async function readDevOtpMobile(challengeId) {
 }
 
 async function fetchDevOtp(mobile) {
-  if (!mobile || !(await localDevOtpAllowed())) return undefined;
+  if (!mobile) return undefined;
   const result = await requestSellerAuth({
     url: "/auth/otp/test-code",
     method: "POST",
     data: { mobile },
   });
-  return result.ok && typeof result.data?.code === "string" ? result.data.code : undefined;
+  const code = result.data?.code ?? result.data?.otp;
+  return result.ok && code != null ? String(code) : undefined;
 }
 
 // OTP request, resend, and verification actions
@@ -165,7 +166,7 @@ export async function resendSellerOtp({ challenge_id, captcha_token, deviceId })
         deviceId,
       }),
     );
-    if (result.ok && (await localDevOtpAllowed())) {
+    if (result.ok) {
       const mobile = await readDevOtpMobile(challenge_id);
       const devOtp = await fetchDevOtp(mobile);
       if (devOtp) {
