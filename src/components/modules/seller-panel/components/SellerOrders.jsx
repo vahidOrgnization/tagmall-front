@@ -71,20 +71,20 @@ function OrderPagination({ current, total, onChange, mobile = false }) {
   return (
     <nav dir="ltr" aria-label="صفحه‌بندی سفارش‌ها" className="flex items-center justify-center gap-1">
       {!mobile && <button type="button" disabled={current === 1} onClick={() => onChange(current - 1)}
-        className="h-8 rounded-md border border-border-default px-3 text-small text-text-primary disabled:opacity-50">
+        className="h-8 rounded-md border border-border-default text-[13px] leading-5 text-text-primary disabled:cursor-not-allowed first:mr-1 first:w-[51px] last:ml-1 last:w-[54px]">
         قبلی
       </button>}
       {pageNumbers(current, total).map((page) => page === "…" ? (
-        <span key={page} className="px-1 text-text-muted" aria-hidden="true">…</span>
+        <span key={page} className="px-1 text-text-muted lg:w-[11px] lg:px-0 lg:text-center" aria-hidden="true">…</span>
       ) : (
         <button key={page} type="button" aria-current={current === page ? "page" : undefined}
           onClick={() => onChange(page)}
-          className={`${mobile ? "size-12 text-caption" : "size-7 text-[13px] leading-5"} rounded-md ${current === page ? "bg-primary text-white lg:[font-weight:600]" : `${mobile ? "bg-surface" : "bg-surface-muted"} text-text-primary lg:[font-weight:325]`}`}>
+          className={`${mobile ? "size-12 text-caption" : "size-7 text-[13px] leading-5 lg:rounded-[6px]"} rounded-md ${current === page ? "bg-primary text-white lg:[font-weight:600]" : `${mobile ? "bg-surface" : "bg-[#f5f6f8]"} text-text-primary lg:[font-weight:325]`}`}>
           {formatNumber(page)}
         </button>
       ))}
       {!mobile && <button type="button" disabled={current === total} onClick={() => onChange(current + 1)}
-        className="h-8 rounded-md border border-border-default px-3 text-small text-text-primary disabled:opacity-50">
+        className="h-8 rounded-md border border-border-default text-[13px] leading-5 text-text-primary disabled:cursor-not-allowed first:mr-1 first:w-[51px] last:ml-1 last:w-[54px]">
         بعدی
       </button>}
     </nav>
@@ -151,11 +151,11 @@ function SellerOrders() {
               dir="rtl"
               aria-pressed={isActive}
               onClick={() => selectStatus(status.label)}
-              className={`inline-flex h-12 shrink-0 items-center justify-between gap-2 rounded-lg border px-3 text-mobile-body [font-weight:325] transition-colors lg:h-[43px] lg:justify-start lg:px-4 lg:text-small lg:[font-weight:600] ${status.width} ${isActive ? "border-primary bg-primary text-white" : "border-border-default bg-surface text-text-primary hover:bg-surface-subtle"}`}
+              className={`inline-flex h-12 shrink-0 items-center justify-between gap-2 rounded-lg border px-3 text-mobile-body [font-weight:325] transition-colors lg:h-[43px] lg:justify-between lg:px-[15px] lg:text-small lg:[font-weight:600] ${status.width} ${isActive ? "border-primary bg-primary text-white" : "border-border-default bg-surface text-text-primary hover:bg-surface-subtle"}`}
             >
               {status.label}
               <span
-                className={`rounded-md px-1.5 py-0.5 text-[13px] leading-[20px] [font-weight:325] lg:text-[12px] lg:leading-[18px] lg:[font-weight:600] ${isActive ? "bg-white/20 text-white" : "bg-surface-muted text-text-primary"}`}
+                className={`rounded-md px-1.5 py-0.5 text-[13px] leading-[20px] [font-weight:325] lg:text-[12px] lg:leading-[19px] lg:[font-weight:600] ${isActive ? "bg-white/20 text-white" : "bg-surface-muted text-text-primary"}`}
               >
                 {formatNumber(recent.counts[status.value || "all"] || 0)}
               </span>
@@ -292,17 +292,17 @@ function SellerOrders() {
         <section
           aria-label="جستجو و فیلتر سفارش‌ها"
           dir="ltr"
-          className="mx-auto hidden h-[72px] w-full max-w-[1060px] flex-row items-center gap-3 rounded-2xl bg-surface p-4 lg:flex"
+          className="mx-auto hidden h-[72px] w-full max-w-[1060px] flex-row items-center gap-3 rounded-xl bg-surface p-4 lg:flex"
         >
-          <div className="w-44 shrink-0" dir="rtl">
+          <div className="w-[178px] shrink-0 [&_button]:rounded-field" dir="rtl">
             <SellerSelectControl label="مرتب‌سازی" prefix="مرتب‌سازی: " value={sort} options={ORDER_SORTS} compact
               onChange={(value) => { setSort(value); setPage(1); }} />
           </div>
           <label
             dir="rtl"
-            className="flex h-10 min-w-0 flex-1 items-center gap-3 rounded-xl bg-surface-muted px-4 text-text-muted lg:flex-[1_1_444px]"
+            className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg bg-surface-muted px-3 text-text-muted lg:flex-[1_1_444px]"
           >
-            <SearchIcon size={20} className="shrink-0" />
+            <SearchIcon size={18} className="shrink-0" />
             <Input
               variant="plain"
               aria-label="جستجو در شماره سفارش یا نام خریدار"
@@ -333,7 +333,7 @@ function SellerOrders() {
           <div role="region" aria-label="جدول سفارش‌ها" tabIndex={0}
             className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-primary">
             <div className="min-w-[940px]">
-              <div className="grid h-11 grid-cols-[140fr_128fr_109fr_110fr_114fr_170fr_109fr_100fr] items-center rounded-lg bg-[#f5f6f8] px-4 text-[13px] leading-5 [font-weight:600] text-text-muted">
+              <div className="grid h-11 grid-cols-[140fr_128fr_109fr_110fr_114fr_170fr_109fr_100fr] items-center rounded-lg bg-[#f5f6f8] px-4 text-[15px] leading-5 [font-weight:600] text-text-muted">
                 {TABLE_COLUMNS.map((column) => (
                   <span key={column} className={column === "عملیات" ? "text-center" : "text-right"}>
                     {column}
@@ -345,7 +345,7 @@ function SellerOrders() {
                 {desktopOrders.map((order) => (
                   <div
                     key={order.number || order.id}
-                    className="grid h-[52px] grid-cols-[140fr_128fr_109fr_125fr_140fr_129fr_109fr_100fr] items-center border-b border-border-default px-4 text-small [font-weight:325] text-text-primary"
+                    className="grid h-[52px] grid-cols-[128fr_124fr_139fr_64fr_171fr_145fr_109fr_100fr] items-center border-b border-border-default px-4 text-[16px] leading-[22px] [font-weight:325] text-text-primary"
                   >
                     <Link
                       href={`/seller/orders/${encodeURIComponent(order.id)}`}
@@ -357,14 +357,14 @@ function SellerOrders() {
                     <span>{order.date}</span>
                     <span>{order.buyer}</span>
                     <span>{order.items}</span>
-                    <span>{order.method}</span>
+                    <span className="justify-self-center translate-x-5">{order.method}</span>
                     <span>{order.promise}</span>
                     <span
-                      className={`inline-flex h-6 w-fit translate-x-8 items-center justify-center whitespace-nowrap rounded-md px-3 text-caption leading-4 [font-weight:450] lg:w-[108px] ${(ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES[order.statusGroup] || "bg-surface-muted text-text-secondary")}`}
+                      className={`inline-flex h-6 w-fit translate-x-8 -translate-y-px items-center justify-center whitespace-nowrap rounded-md px-3 text-small leading-4 [font-weight:450] lg:w-[108px] ${(ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES[order.statusGroup] || "bg-surface-muted text-text-secondary")}`}
                     >
                       {order.status}
                     </span>
-                    <span dir="ltr" className="flex items-center justify-center gap-2 lg:gap-3">
+                    <span dir="ltr" className="flex items-center justify-center gap-2 lg:translate-y-0.5 lg:gap-3">
                       <Link
                         href={`/seller/orders/${encodeURIComponent(order.id)}`}
                         aria-label={`ویرایش سفارش ${order.id}`}
