@@ -73,7 +73,8 @@ export async function requestSellerAuth({ url, method, data, params, accessToken
       data,
       params,
       headers,
-      timeout: 12000,
+      // shortcut: temporarily raised to 30s until backend latency is tuned
+      timeout: 30000,
       maxRedirects: 0,
     });
     const responseData = response.data;

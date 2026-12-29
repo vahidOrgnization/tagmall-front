@@ -440,7 +440,7 @@ export function FigmaSellerLegalLoginPage() {
   if (stage === "verifying" || stage === "dashboard") {
     return (
       <div className="theme-new yekan-bakh-ui flex min-h-dvh bg-surface-muted">
-        <SellerPageSkeleton variant="dashboard" />
+        <SellerPageSkeleton variant="dashboard" withSidebar />
       </div>
     );
   }
