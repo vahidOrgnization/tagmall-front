@@ -320,6 +320,9 @@ export function FigmaSellerLegalLoginPage() {
       if (generation !== requestGeneration.current) return;
       if (result.ok) acceptChallenge(result.data);
       else {
+        if (process.env.NODE_ENV === "development" && !isLegalSeller) {
+          console.error("[seller-auth:debug] client:otp-request-failed", result);
+        }
         setError(result);
         if (result.retryAfter) setRetryUntil(Date.now() + result.retryAfter * 1000);
       }

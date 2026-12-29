@@ -117,20 +117,39 @@ export async function startSellerOtp({
   deviceId,
 }) {
   try {
-    const result = publicChallenge(
-      await requestSellerAuth({
-        url: "/auth/otp/request",
-        method: "POST",
-        data: {
-          seller_type,
-          mobile,
-          ...(seller_type === "LEGAL" && { company_national_id }),
-          ...(captcha_token !== undefined && { captcha_token }),
-        },
-        deviceId,
-      }),
-    );
-    if (!result.ok) return result;
+    const rawResult = await requestSellerAuth({
+      url: "/auth/otp/request",
+      method: "POST",
+      data: {
+        seller_type,
+        mobile,
+        ...(seller_type === "LEGAL" && { company_national_id }),
+        ...(captcha_token !== undefined && { captcha_token }),
+      },
+      deviceId,
+    });
+    const result = publicChallenge(rawResult);
+    if (
+      process.env.NODE_ENV === "development" &&
+      seller_type === "INDIVIDUAL" &&
+      rawResult.ok &&
+      !result.ok
+    ) {
+      console.info("[seller-auth:debug] otp-request:invalid-challenge-shape", {
+        dataKeys: rawResult.data && typeof rawResult.data === "object" ? Object.keys(rawResult.data) : null,
+        codeLength: rawResult.data?.code_length,
+        resendAfter: rawResult.data?.resend_after,
+        expiresIn: rawResult.data?.expires_in,
+        hasChallengeId: Boolean(rawResult.data?.challenge_id),
+        sellerType: rawResult.data?.seller_type,
+      });
+    }
+    if (!result.ok) {
+      if (process.env.NODE_ENV === "development" && seller_type === "INDIVIDUAL") {
+        console.error("[seller-auth:debug] startSellerOtp:failed", result);
+      }
+      return result;
+    }
 
     const cookieStore = await cookies();
     cookieStore.delete(REGISTRATION_COOKIE);
@@ -141,6 +160,14 @@ export async function startSellerOtp({
     }
     return result;
   } catch (err) {
+    if (process.env.NODE_ENV === "development" && seller_type === "INDIVIDUAL") {
+      console.error("[seller-auth:debug] startSellerOtp:exception", {
+        name: err?.name,
+        code: err?.code,
+        message: err?.message,
+        stack: err?.stack,
+      });
+    }
     return handleUnexpectedSellerAuthError("startSellerOtp", err);
   }
 }

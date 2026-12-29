@@ -49,10 +49,49 @@ function serializeSellerAuthError(error) {
   };
 }
 
+const SENSITIVE_LOG_KEYS = new Set([
+  "mobile",
+  "mobile_masked",
+  "phone",
+  "otp",
+  "code",
+  "token",
+  "access_token",
+  "refresh_token",
+  "registration_token",
+  "captcha_token",
+  "company_national_id",
+  "authorization",
+]);
+
+function sanitizeForLog(value) {
+  if (Array.isArray(value)) return value.map(sanitizeForLog);
+  if (!value || typeof value !== "object") return value;
+  const output = {};
+  for (const [key, item] of Object.entries(value)) {
+    output[key] = SENSITIVE_LOG_KEYS.has(key.toLowerCase()) ? "[REDACTED]" : sanitizeForLog(item);
+  }
+  return output;
+}
+
+function logSellerAuthDebug(label, details) {
+  if (process.env.NODE_ENV === "development") {
+    console.info("[seller-auth:debug] " + label, sanitizeForLog(details));
+  }
+}
+
 export async function requestSellerAuth({ url, method, data, params, accessToken, deviceId }) {
   const baseURL = process.env.SELLER_API_BASE_URL?.replace(/\/+$/, "");
+  const isIndividualOtpRequest =
+    url === "/auth/otp/request" && data?.seller_type === "INDIVIDUAL";
 
   if (!baseURL || (process.env.NODE_ENV === "production" && !baseURL.startsWith("https://"))) {
+    if (isIndividualOtpRequest) {
+      logSellerAuthDebug("otp-request:config-error", {
+        hasBaseURL: Boolean(baseURL),
+        nodeEnv: process.env.NODE_ENV,
+      });
+    }
     return unavailable;
   }
 
@@ -76,10 +115,49 @@ export async function requestSellerAuth({ url, method, data, params, accessToken
       maxRedirects: 0,
     });
     const responseData = response.data;
-    if (responseData?.success !== true) return unavailable;
+    if (isIndividualOtpRequest) {
+      logSellerAuthDebug("otp-request:response", {
+        status: response.status,
+        statusText: response.statusText,
+        contentType: response.headers?.["content-type"],
+        body: responseData,
+      });
+    }
+    if (responseData?.success !== true) {
+      if (isIndividualOtpRequest) {
+        logSellerAuthDebug("otp-request:unexpected-response", {
+          status: response.status,
+          success: responseData?.success,
+          body: responseData,
+        });
+      }
+      return unavailable;
+    }
     return { ok: true, data: responseData.data };
   } catch (err) {
     const serialized = serializeSellerAuthError(err);
+    if (isIndividualOtpRequest && process.env.NODE_ENV === "development") {
+      const safeHeaders = err?.response?.headers
+        ? Object.fromEntries(
+            Object.entries(err.response.headers).filter(
+              ([k]) => !["set-cookie", "authorization"].includes(k.toLowerCase()),
+            ),
+          )
+        : null;
+      console.error(
+        "[seller-auth:debug] otp-request:error",
+        sanitizeForLog({
+          status: serialized.status ?? null,
+          statusText: err?.response?.statusText ?? null,
+          errorName: err?.name,
+          axiosCode: err?.code,
+          errorMessage: err?.message,
+          responseHeaders: safeHeaders,
+          responseBody: err?.response?.data ?? null,
+          serialized,
+        }),
+      );
+    }
     logSellerAuthError(method, {
       status: serialized.status,
       name: err?.name,
