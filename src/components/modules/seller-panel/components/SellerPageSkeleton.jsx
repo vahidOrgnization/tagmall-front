@@ -312,28 +312,77 @@ export function sellerSkeletonVariant(pathname) {
   return "dashboard";
 }
 
-export default function SellerPageSkeleton({ variant = "dashboard" }) {
-  if (variant === "messages") {
-    return <div role="status" aria-busy="true" aria-label="در حال بارگذاری پیام‌ها" className="motion-reduce:[&_[data-slot=skeleton]]:animate-none"><Messages /></div>;
-  }
+function SidebarSkeleton() {
+  return (
+    <>
+      <div className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-border-subtle bg-surface px-6 lg:hidden">
+        <Skeleton className="h-9 w-[133px] rounded-md" />
+        <Skeleton className="size-10 rounded-lg" />
+      </div>
+
+      <aside
+        aria-hidden="true"
+        className="hidden w-[300px] shrink-0 flex-col border-l border-border-subtle bg-surface p-8 lg:flex lg:min-h-screen"
+      >
+        <Skeleton className="h-10 w-[133px] rounded-md" />
+
+        <div className="my-10 flex items-center gap-2">
+          <Skeleton className="size-12 shrink-0 rounded-md" />
+          <Line width="w-32" height="h-4" />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 10 }, (_, index) => (
+            <div key={index} className="flex h-[50px] items-center gap-3 px-4">
+              <Skeleton className="size-5 shrink-0 rounded-sm" />
+              <Line width={index % 2 === 0 ? "w-28" : "w-24"} height="h-4" />
+            </div>
+          ))}
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export default function SellerPageSkeleton({ variant = "dashboard", withSidebar = false }) {
+  const content =
+    variant === "messages" ? (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="در حال بارگذاری پیام‌ها"
+        className="flex-1 motion-reduce:[&_[data-slot=skeleton]]:animate-none"
+      >
+        <Messages />
+      </div>
+    ) : (
+      <div
+        role="status"
+        aria-label="در حال بارگذاری صفحه"
+        aria-busy="true"
+        className="mx-auto flex w-full max-w-[1140px] flex-1 flex-col gap-6 px-4 pb-28 pt-5 sm:p-6 lg:p-10 lg:pb-10 motion-reduce:[&_[data-slot=skeleton]]:animate-none"
+      >
+        <Header />
+        {variant === "dashboard" && <Dashboard />}
+        {["products", "orders", "users", "campaigns"].includes(variant) && (
+          <Listing kind={variant} />
+        )}
+        {variant === "finance" && <Finance />}
+        {variant === "order-detail" && <Detail order />}
+        {variant === "product-detail" && <Detail />}
+        {variant === "product-create" && <ProductCreate />}
+        {variant === "campaign-editor" && <Form />}
+        {variant === "profile" && <Profile />}
+        {variant === "branches" && <Branches />}
+      </div>
+    );
+
+  if (!withSidebar) return content;
 
   return (
-    <div
-      role="status"
-      aria-label="در حال بارگذاری صفحه"
-      aria-busy="true"
-      className="mx-auto flex w-full max-w-[1140px] flex-1 flex-col gap-6 px-4 pb-28 pt-5 sm:p-6 lg:p-10 lg:pb-10 motion-reduce:[&_[data-slot=skeleton]]:animate-none"
-    >
-      <Header />
-      {variant === "dashboard" && <Dashboard />}
-      {["products", "orders", "users", "campaigns"].includes(variant) && <Listing kind={variant} />}
-      {variant === "finance" && <Finance />}
-      {variant === "order-detail" && <Detail order />}
-      {variant === "product-detail" && <Detail />}
-      {variant === "product-create" && <ProductCreate />}
-      {variant === "campaign-editor" && <Form />}
-      {variant === "profile" && <Profile />}
-      {variant === "branches" && <Branches />}
+    <div className="flex min-h-dvh w-full flex-col bg-surface-muted bg-pattern-diagonal lg:flex-row">
+      <SidebarSkeleton />
+      <div className="flex min-w-0 flex-1 flex-col">{content}</div>
     </div>
   );
 }

@@ -287,10 +287,10 @@ function SellerSidebar() {
         aria-modal={isMobile && mobileSidebarOpen ? true : undefined}
         aria-label={isMobile && mobileSidebarOpen ? "منوی فروشنده" : undefined}
         className={`
-          fixed top-0 right-0 bottom-0 z-50 print:hidden ${showMenuHeader ? "w-full lg:w-[300px]" : "w-[300px]"} bg-surface ${hasDashboardNavigationStyle ? "" : "border-l border-border-subtle"}
+          fixed top-0 right-0 bottom-0 z-50 print:hidden ${showMenuHeader ? "w-full lg:w-[300px]" : "w-[300px]"} bg-surface border-l border-border-subtle
           flex flex-col p-8 ${isDashboard ? "max-lg:p-0" : ""} transition-transform ${mobileSidebarOpen ? "duration-300" : "duration-150"} ease-in-out has-[:focus-visible]:transition-none motion-reduce:transition-none
           lg:static lg:translate-x-0 lg:z-10 lg:shrink-0 lg:min-h-screen lg:self-stretch
-          ${isMessageCenter ? "font-extralight lg:h-dvh lg:min-h-0 lg:border-l-0 lg:ring-1 lg:ring-inset lg:ring-border-default" : ""}
+          ${isMessageCenter ? "lg:h-dvh lg:min-h-0" : ""}
           ${mobileSidebarOpen ? "translate-x-0 shadow-modal" : "translate-x-full lg:translate-x-0"}
         `}
       >
@@ -324,11 +324,9 @@ function SellerSidebar() {
 
         {/* User Profile Block */}
         <div
-          className={`flex items-center ${hasDashboardNavigationStyle ? "gap-2" : "gap-3"} mt-10 ${isMessageCenter || hasProfileNavigationStyle || hasDashboardNavigationStyle ? "mb-10" : "mb-8"} ${isDashboard ? "max-lg:mx-4 max-lg:my-4 max-lg:gap-3 max-lg:px-2" : ""}`}
+          className={`flex items-center gap-2 mt-10 mb-10 ${isDashboard ? "max-lg:mx-4 max-lg:my-4 max-lg:gap-3 max-lg:px-2" : ""}`}
         >
-          <div
-          className={`relative w-12 h-12 overflow-hidden shrink-0 ${hasDashboardNavigationStyle ? "rounded-[8px]" : `border border-border-subtle ${isMessageCenter || hasProfileNavigationStyle ? "rounded-md" : "rounded-full"}`}`}
-          >
+          <div className="relative w-12 h-12 overflow-hidden shrink-0 rounded-md">
             {avatar ? (
               <Image src={avatar} alt="" fill sizes="48px" unoptimized className="object-cover" />
             ) : (
@@ -338,9 +336,7 @@ function SellerSidebar() {
             )}
           </div>
           <div className="truncate">
-            <p
-              className={`text-body text-text-primary truncate ${isMessageCenter ? "font-extralight" : hasProfileNavigationStyle ? "font-normal" : hasDashboardNavigationStyle ? "[font-weight:325]" : "font-semibold"}`}
-            >
+            <p className="text-body text-text-primary truncate [font-weight:325]">
               {sellerName}
             </p>
           </div>
@@ -399,12 +395,12 @@ function SellerSidebar() {
                   relative h-[50px] px-4 rounded-md flex items-center justify-between transition-colors ${isDashboard ? "max-lg:h-[54px] max-lg:shrink-0" : ""} ${isMessageCenter ? "shrink-0" : ""}
                   ${
                     isActive
-                    ? `bg-primary-50 text-primary ${isUsers ? "[font-weight:325]" : isMessageCenter ? "font-extralight" : hasProfileNavigationStyle || isDashboard ? "font-normal" : "font-medium"}`
+                      ? "bg-primary-50 text-primary font-normal"
                       : "text-text-primary hover:bg-surface-subtle"
                   }
                 `}
               >
-                <div className={`flex items-center ${isUsers || item.id === "users" || isDashboard ? "gap-3" : "gap-3.5"}`}>
+                <div className="flex items-center gap-3">
                   <span
                     className={`
                       flex items-center justify-center
@@ -414,7 +410,7 @@ function SellerSidebar() {
                   >
                     {isActive && item.id === "users" ? (
                       <Image src="/assets/figma-seller-users/user-plus.svg" alt="" width={20} height={20} />
-                    ) : <SellerSidebarIcon item={item} orders={isOrders} compact={hasDashboardNavigationStyle} />}
+                    ) : <SellerSidebarIcon item={item} orders={isOrders} compact />}
                   </span>
                   <span
                     className="text-body leading-[26px] [font-weight:325]"
@@ -431,7 +427,7 @@ function SellerSidebar() {
 
                 {item.id === "messages" && unreadCount > 0 && (
                   <span
-                    className={`w-[18px] h-[18px] ${hasDashboardNavigationStyle ? "rounded-[8px] bg-[#ef4444] text-[12px] leading-[18px] [font-weight:325]" : "rounded-full bg-error text-[11px] font-medium"} text-white flex items-center justify-center ${hasDashboardNavigationStyle || isMessageCenter || hasProfileNavigationStyle ? "absolute right-2 top-1.5" : ""} ${isDashboard ? "max-lg:left-4 max-lg:right-auto max-lg:rounded-full max-lg:top-4" : ""}`}
+                    className={`w-[18px] h-[18px] rounded-md bg-figma-error text-[12px] leading-[18px] [font-weight:325] text-white flex items-center justify-center absolute right-2 top-1.5 ${isDashboard ? "max-lg:left-4 max-lg:right-auto max-lg:rounded-full max-lg:top-4" : ""}`}
                   >
                     {toPersianNumber(unreadCount)}
                   </span>

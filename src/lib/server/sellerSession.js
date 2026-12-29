@@ -50,7 +50,8 @@ function serializeSellerAuthError(error) {
 }
 
 export async function requestSellerAuth({ url, method, data, params, accessToken, deviceId }) {
-  const baseURL = process.env.SELLER_API_BASE_URL?.replace(/\/+$/, "");
+  const baseURL = (process.env.SELLER_API_BASE_URL || "https://backend.tagmall.ir/api/v1/seller")
+    .replace(/\/+$/, "");
 
   if (!baseURL || (process.env.NODE_ENV === "production" && !baseURL.startsWith("https://"))) {
     return unavailable;
@@ -72,7 +73,8 @@ export async function requestSellerAuth({ url, method, data, params, accessToken
       data,
       params,
       headers,
-      timeout: 12000,
+      // shortcut: temporarily raised to 30s until backend latency is tuned
+      timeout: 30000,
       maxRedirects: 0,
     });
     const responseData = response.data;

@@ -28,6 +28,7 @@ function LoginOtp({
   const [timeLeft, setTimeLeft] = useState(() => getOtpExpirySeconds(otpExpireTime));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [otpStatus, setOtpStatus] = useState("idle");
   const isResendActive = timeLeft === 0;
   const verificationInFlight = useRef(false);
   const resendInFlight = useRef(false);
@@ -64,6 +65,7 @@ function LoginOtp({
       const duration = getOtpExpirySeconds(responseData.expires_in_seconds);
       setOtp("");
       setError("");
+      setOtpStatus("idle");
       setTimeLeft(duration);
       toast.success("کد تایید مجدداً ارسال شد");
     } catch (requestError) {
@@ -78,24 +80,33 @@ function LoginOtp({
     verificationInFlight.current = true;
     setIsLoading(true);
     setError("");
+    setOtpStatus("verifying");
+
+    const failWithAnimation = async (message) => {
+      setError(message);
+      setOtpStatus("error");
+      await new Promise((resolve) => window.setTimeout(resolve, 520));
+      setOtp("");
+      setOtpStatus("idle");
+    };
 
     try {
       const { checkRes, checkErr } = await checkAuthValidation({ otp, mobile: phoneNumber });
       const valid = parseAuthBoolean(checkRes?.data?.valid);
 
       if (!checkRes?.data || valid === null) {
-        setError(getAuthErrorMessage(checkErr, "بررسی کد تأیید انجام نشد."));
-        setOtp("");
+        await failWithAnimation(getAuthErrorMessage(checkErr, "بررسی کد تأیید انجام نشد."));
         return;
       }
 
       if (!valid) {
-        setError("کد تایید وارد شده صحیح نمی‌باشد.");
-        setOtp("");
+        await failWithAnimation("کد تایید وارد شده صحیح نمی‌باشد.");
         return;
       }
 
       if (isNewUser) {
+        setOtpStatus("success");
+        await new Promise((resolve) => window.setTimeout(resolve, 600));
         setEnteredOtp(otp);
         handleNextStep();
         return;
@@ -104,10 +115,15 @@ function LoginOtp({
       const { registerRes, registerErr } = await registerUser({ mobile: phoneNumber, otp });
       if (!registerRes?.data) {
         toast.error(getAuthErrorMessage(registerErr, "ورود به سامانه انجام نشد."));
+        setOtpStatus("error");
+        await new Promise((resolve) => window.setTimeout(resolve, 520));
         setOtp("");
+        setOtpStatus("idle");
         return;
       }
 
+      setOtpStatus("success");
+      await new Promise((resolve) => window.setTimeout(resolve, 600));
       await persistAuthSession({
         authData: registerRes.data,
         setAuthenticated,
@@ -117,8 +133,7 @@ function LoginOtp({
       onSuccess?.();
       setLoginOpen(false);
     } catch (requestError) {
-      setError(getAuthErrorMessage(requestError, "ورود به سامانه انجام نشد."));
-      setOtp("");
+      await failWithAnimation(getAuthErrorMessage(requestError, "ورود به سامانه انجام نشد."));
     } finally {
       verificationInFlight.current = false;
       setIsLoading(false);
@@ -150,6 +165,7 @@ function LoginOtp({
   const handleOtpChange = (val) => {
     setOtp(val);
     if (error) setError("");
+    if (otpStatus === "error") setOtpStatus("idle");
   };
 
   return (
@@ -189,6 +205,8 @@ function LoginOtp({
           value={otp}
           setValue={handleOtpChange}
           length={5}
+          autoFocus
+          status={otpStatus}
           error={error}
           disabled={isLoading}
         />
