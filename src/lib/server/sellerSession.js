@@ -81,9 +81,8 @@ function logSellerAuthDebug(label, details) {
 }
 
 export async function requestSellerAuth({ url, method, data, params, accessToken, deviceId }) {
-  const baseURL = process.env.SELLER_API_BASE_URL?.replace(/\/+$/, "");
-  const isIndividualOtpRequest =
-    url === "/auth/otp/request" && data?.seller_type === "INDIVIDUAL";
+  const baseURL = (process.env.SELLER_API_BASE_URL || "https://backend.tagmall.ir/api/v1/seller")
+    .replace(/\/+$/, "");
 
   if (!baseURL || (process.env.NODE_ENV === "production" && !baseURL.startsWith("https://"))) {
     if (isIndividualOtpRequest) {
@@ -111,7 +110,8 @@ export async function requestSellerAuth({ url, method, data, params, accessToken
       data,
       params,
       headers,
-      timeout: 12000,
+      // shortcut: temporarily raised to 30s until backend latency is tuned
+      timeout: 30000,
       maxRedirects: 0,
     });
     const responseData = response.data;

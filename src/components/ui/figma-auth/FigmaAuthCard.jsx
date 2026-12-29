@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
 import Image from "next/image";
+import { OtpInput } from "@/components/ui/otp";
 
 const AUTH_VARIANTS = {
   phone: {
@@ -145,71 +145,16 @@ export function FigmaAuthField({
   );
 }
 
-function OtpFields({ code, onCodeChange }) {
-  const [localCode, setLocalCode] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
-  const inputRefs = useRef([]);
-  const resolvedCode = code ?? localCode;
-
-  function updateCode(index, nextCharacter) {
-    const characters = resolvedCode.split("");
-    characters[index] = nextCharacter.slice(-1);
-    const nextCode = characters.join("").slice(0, 5);
-    if (code === undefined) setLocalCode(nextCode);
-    onCodeChange?.(nextCode);
-    if (nextCharacter && index < 4) {
-      setActiveIndex(index + 1);
-      inputRefs.current[index + 1]?.focus();
-    }
-  }
-
-  return (
-    <div
-      dir="ltr"
-      role="group"
-      aria-label="کد تأیید پیامکی"
-      className="flex h-[61.7143px] w-full items-center justify-between [flex:0_0_auto]"
-    >
-      {Array.from({ length: 5 }, (_, index) => {
-        const active = activeIndex === index;
-        const sizeClassName = index === 3 ? "h-[61.7143px]" : "h-[60px]";
-        const borderClassName = active
-          ? "border border-primary"
-          : index === 3
-            ? "border-[0.857143px] border-border-default"
-            : "border-[0.833333px] border-border-default";
-        return (
-          <input
-            key={index}
-            ref={(element) => {
-              inputRefs.current[index] = element;
-            }}
-            aria-label={`رقم ${index + 1} کد تأیید`}
-            autoComplete={index === 0 ? "one-time-code" : "off"}
-            inputMode="numeric"
-            maxLength={1}
-            onChange={(event) => updateCode(index, event.target.value)}
-            onFocus={() => setActiveIndex(index)}
-            onKeyDown={(event) => {
-              if (event.key === "Backspace" && !resolvedCode[index] && index > 0) {
-                setActiveIndex(index - 1);
-                inputRefs.current[index - 1]?.focus();
-              }
-            }}
-            type="text"
-            value={resolvedCode[index] ?? ""}
-            className={`box-border w-[60px] shrink-0 rounded-[16px] bg-transparent p-0 text-center font-[inherit] text-lg font-normal leading-6 tracking-[0] text-text-primary outline-none [flex:0_0_60px] ${sizeClassName} ${borderClassName}`}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 function OtpForm({ code, onCodeChange }) {
   return (
     <div className="flex w-full flex-col gap-3 [flex:0_0_auto]">
-      <OtpFields code={code} onCodeChange={onCodeChange} />
+      <OtpInput
+        variant="boxes"
+        value={code}
+        onChange={onCodeChange}
+        length={5}
+        boxesClassName="h-[61.7143px]"
+      />
       <div dir="ltr" className="flex h-[22px] w-full items-center justify-between [flex:0_0_auto]">
         <p
           dir="rtl"

@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { redirect, usePathname, useRouter } from "next/navigation";
 import { getSellerPanelSession, logoutSeller } from "@/lib/server/actions/seller-auth";
 import SellerPageSkeleton, { sellerSkeletonVariant } from "@/components/modules/seller-panel/components/SellerPageSkeleton";
 import toast from "react-hot-toast";
@@ -64,6 +64,9 @@ export default function SellerSessionGate({ children }) {
   const [session, setSession] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const hasSessionRef = useRef(false);
+  const lastLoadedAtRef = useRef(0);
+  const backgroundFailuresRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,20 +78,32 @@ export default function SellerSessionGate({ children }) {
         const result = await withSellerLock(() => (cancelled ? null : getSellerPanelSession()));
         if (cancelled || !result) return;
         if (result.ok) {
+          hasSessionRef.current = true;
+          lastLoadedAtRef.current = Date.now();
+          backgroundFailuresRef.current = 0;
           setSession(result.data);
           setError("");
         } else if (result.status === 401) {
+          hasSessionRef.current = false;
           setSession(null);
           router.replace("/seller/login");
         } else if (result.status === 403) {
+          hasSessionRef.current = false;
           setSession(null);
           setError(result.message || "دسترسی به پنل فروشنده مجاز نیست.");
         } else {
-          setError(result.message || "بازیابی نشست فروشنده انجام نشد.");
+          // Ignore a single transient background refresh blip; show warning if it persists
+          backgroundFailuresRef.current += 1;
+          if (!hasSessionRef.current || backgroundFailuresRef.current >= 2) {
+            setError(result.message || "بازیابی نشست فروشنده انجام نشد.");
+          }
         }
       } catch {
         if (!cancelled) {
-          setError("بازیابی نشست فروشنده انجام نشد.");
+          backgroundFailuresRef.current += 1;
+          if (!hasSessionRef.current || backgroundFailuresRef.current >= 2) {
+            setError("بازیابی نشست فروشنده انجام نشد.");
+          }
         }
       } finally {
         running = false;
@@ -97,9 +112,9 @@ export default function SellerSessionGate({ children }) {
     void load();
     const timer = window.setInterval(() => {
       if (!document.hidden) void load();
-    }, 60000);
+    }, 180000);
     function onVisible() {
-      if (!document.hidden) void load();
+      if (!document.hidden && Date.now() - lastLoadedAtRef.current >= 60000) void load();
     }
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -118,7 +133,7 @@ export default function SellerSessionGate({ children }) {
   );
   if (!session) return (
     <div className="theme-new yekan-bakh-ui flex min-h-dvh bg-surface-muted">
-      <SellerPageSkeleton variant={sellerSkeletonVariant(pathname)} />
+      <SellerPageSkeleton variant={sellerSkeletonVariant(pathname)} withSidebar />
     </div>
   );
   const warning = error && (
@@ -133,7 +148,9 @@ export default function SellerSessionGate({ children }) {
       </button>
     </div>
   );
-  if (session.onboarding) {
+  const showDashboard = session.onboarding?.status === "ONBOARDING";
+  if (showDashboard && pathname !== "/seller") redirect("/seller");
+  if (session.onboarding && !showDashboard) {
     const state = session.onboarding;
     return (
       <>
